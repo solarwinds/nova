@@ -3,22 +3,21 @@
     @switch (name) { @case ('selectionMode') {
     <p>
         This string option allows you to select whether to enable selection and,
-        if so, what type. Default is <code>none</code>. The values currently
-        supported for this option are listed{{
-            forComponent ? "" : " below for each type of component"
-
-
+        if so, what type. Default is
+        <code>none</code>. The values currently supported for this option are
+        listed{{
+                    forComponent ? "" : " below for each type of component"
 
         }}:
     </p>
     <ng-container
         *ngTemplateOutlet="
-            helpRenderer;
-            context: {
-                tpl: selectionModeTpl,
-                types: [componentType.list, componentType.table]
-            }
-        "></ng-container>
+                    helpRenderer;
+                    context: {
+                        tpl: selectionModeTpl,
+                        types: [componentType.list, componentType.table]
+                    }
+                "></ng-container>
     <ng-template #selectionModeTpl let-type="type">
         <ul>
             <li>
@@ -110,7 +109,7 @@
                         </li>
                     </ol>
                     <p>
-                        <b>Note 1:</b>To preselect rows in a table or to
+                        <b>Note 1:</b> To preselect rows in a table or to
                         programmatically change the selection you can use the
                         <code>selection</code> input which is of type
                         <code
@@ -154,7 +153,6 @@
                     </p>
                 </nui-expander>
             </li>
-            } @if (type === componentType.list) {
             <li>
                 <nui-expander [open]="false" header="single">
                     <p>
@@ -163,7 +161,6 @@
                     </p>
                 </nui-expander>
             </li>
-            } @if (type === componentType.list) {
             <li>
                 <nui-expander
                     [open]="false"
@@ -174,12 +171,11 @@
                     </p>
                 </nui-expander>
             </li>
-            } @if (type === componentType.list) {
             <li>
                 <nui-expander
                     [open]="false"
                     header="radioWithNonRequiredSelection">
-                    <p>Enables single-selection with deselection allowed.</p>
+                    <p> Enables single-selection with deselection allowed. </p>
                 </nui-expander>
             </li>
             }
@@ -205,19 +201,24 @@
                 </p>
                 <ng-container
                     *ngTemplateOutlet="
-                        helpRenderer;
-                        context: {
-                            tpl: pagingModeVSTpl,
-                            types: [componentType.list, componentType.table]
-                        }
-                    "></ng-container>
+                                helpRenderer;
+                                context: {
+                                    tpl: pagingModeVSTpl,
+                                    types: [
+                                        componentType.list,
+                                        componentType.table
+                                    ]
+                                }
+                            "></ng-container>
                 <ng-template #pagingModeVSTpl let-type="type">
                     @if (type === componentType.list) {
                     <p>
                         The <code>nui-repeat</code> used inside this schematic
                         allows you to manage the virtual viewport by exposing
                         its
-                        <code>{{ getRepeatPropKey("viewportRef") }}</code>
+                        <code>{{
+                                        getRepeatPropKey("viewportRef")
+                        }}</code>
                         property which is an instance of
                         <code
                             ><a
@@ -231,7 +232,9 @@
                             ></code
                         >
                         to handle the viewport management duties via the
-                        <code>{{ getRepeatPropKey("viewportRef") }}</code>
+                        <code>{{
+                                        getRepeatPropKey("viewportRef")
+                        }}</code>
                         property.
                     </p>
                     } @if (type === componentType.table) { The
@@ -281,11 +284,10 @@
                                 non-visible dom elements (eg: Tabs, Accordion)
                                 virtual scroll will not work properly. The
                                 solution is not do initiate the viewport until
-                                it is visible using *ngIf, *ngSwitch.
+                                it is visible using &#64;if or &#64;switch.
                             </li>
                         </ol>
                     </nui-message>
-                    } @if (type === componentType.table) {
                     <p>
                         To make the scrolling working with
                         <code>nui-table</code> start with declaring the
@@ -308,7 +310,9 @@
                     </p>
                     <nui-example-code
                         language="typescript"
-                        [code]="tableScrollingSetup.viewportManagerImport" />
+                        [code]="
+                                        tableScrollingSetup.viewportManagerImport
+                                    " />
                     <br />
                     <p>
                         Provide VirtualViewportManager on a component level
@@ -316,7 +320,9 @@
                     </p>
                     <nui-example-code
                         language="typescript"
-                        [code]="tableScrollingSetup.provideViewport" />
+                        [code]="
+                                        tableScrollingSetup.provideViewport
+                                    " />
                     <br />
                     <p>
                         Inject VirtualViewportManager type in the
@@ -334,7 +340,7 @@
                         language="typescript"
                         [code]="tableScrollingSetup.viewChildren" />
                     <br />
-                    <p>Register the virtual scroll filter on dataSource:</p>
+                    <p> Register the virtual scroll filter on dataSource: </p>
                     <nui-example-code
                         language="typescript"
                         [code]="tableScrollingSetup.registerScroll" />
@@ -345,7 +351,9 @@
                     </p>
                     <nui-example-code
                         language="typescript"
-                        [code]="tableScrollingSetup.oninitSubscribeBusy" />
+                        [code]="
+                                        tableScrollingSetup.oninitSubscribeBusy
+                                    " />
                     <br />
                     <p>
                         Start setting up the
@@ -353,15 +361,18 @@
                     </p>
                     <nui-example-code
                         language="typescript"
-                        [code]="tableScrollingSetup.ngAfterViewInitStart" />
+                        [code]="
+                                        tableScrollingSetup.ngAfterViewInitStart
+                                    " />
                     <br />
                     Setting up the viewportManager listener and dataSource
                     handler in the
                     <code>ngAfterViewInit</code>:
                     <ol>
                         <li>
-                            Use the <strong>setViewport</strong> method to
-                            initialize <code>VirtualViewportManager</code>.
+                            Use the
+                            <strong>setViewport</strong> method to initialize
+                            <code>VirtualViewportManager</code>.
                         </li>
                         <li>
                             Chain the
@@ -390,8 +401,8 @@
                         </li>
                         <li>
                             Finally, call
-                            <code>datasource.applyFilters()</code> to trigger
-                            fetching of the data.
+                            <code>datasource.applyFilters()</code>
+                            to trigger fetching of the data.
                         </li>
                         <li>
                             To avoid having two listeners (the next page
@@ -404,14 +415,16 @@
                             <code>totalItems</code> update, assigning new data,
                             and triggering the change detector. <br />
                             <b>Alternative</b>: You can subscribe to the
-                            <code>this.dataSource.outputsSubject</code>code> in
-                            the ngOnInit method using the same RxJS pipe
+                            <code>this.dataSource.outputsSubject</code>
+                            in the ngOnInit method using the same RxJS pipe
                             operators.
                         </li>
                     </ol>
                     <nui-example-code
                         language="typescript"
-                        [code]="tableScrollingSetup.ngAfterViewInitViewport" />
+                        [code]="
+                                        tableScrollingSetup.ngAfterViewInitViewport
+                                    " />
                     <br />
                     }
                 </ng-template>
@@ -504,11 +517,11 @@
                         <code>&#64;ViewChild</code>.
                     </li>
                     <li>
-                        In your component's <code>ngAfterViewInit</code>, pass
-                        the paginator to the
+                        In your component's
+                        <code>ngAfterViewInit</code>, pass the paginator to the
                         <code>componentTree</code>
-                        property of <code>ClientSideDataSource</code>. Then,
-                        invoke the
+                        property of
+                        <code>ClientSideDataSource</code>. Then, invoke the
                         <code>applyFilters</code>
                         method of
                         <a
@@ -550,8 +563,8 @@
                         in the output handler.
                     </li>
                     <li>
-                        Unsubscribe from the <code>outputsSubject</code> in your
-                        component's
+                        Unsubscribe from the
+                        <code>outputsSubject</code> in your component's
                         <code>ngOnDestroy</code>
                         method.
                     </li>
@@ -665,15 +678,15 @@
                     <p>
                         Create a method that will fetch the data and perhaps
                         convert the response to an expected format. It should
-                        have two parameters, <code>start</code> and
-                        <code>end</code>, which are the current values of the
-                        scrolling indices within the scrolling viewport. The
-                        calculation <code>end - start</code> will give you the
-                        number of items to fetch. If your API supports returning
-                        data by page, the <code>page</code> variable will be
-                        useful in that case, but if not, use the
-                        <code>end</code> index as the starting point for the
-                        next chunk of data.<br />
+                        have two parameters,
+                        <code>start</code> and <code>end</code>, which are the
+                        current values of the scrolling indices within the
+                        scrolling viewport. The calculation
+                        <code>end - start</code> will give you the number of
+                        items to fetch. If your API supports returning data by
+                        page, the <code>page</code> variable will be useful in
+                        that case, but if not, use the <code>end</code> index as
+                        the starting point for the next chunk of data.<br />
                         Next, prepare the URI to be fetched. It can, and
                         probably will, vary by API implementation. Your goal
                         here is to return the requested number of items.
@@ -797,11 +810,12 @@
     @if (for(componentType.table)) {
     <p>To use sorting in a table you need to:</p>
     <ol>
-        <li>Set <code>[sortable]="true"</code> on <code>nui-table</code>.</li>
+        <li> Set <code>[sortable]="true"</code> on <code>nui-table</code>. </li>
         <li>Get table component via <code>&#64;ViewChild</code>.</li>
         <li>
             Set up the filtering component tree. To get table filtering
-            components use <code>getFilterComponents()</code>
+            components use
+            <code>getFilterComponents()</code>
             function of table component. This will give filtering mechanism an
             ability to receive data for sorting at the moment you'll call
             <code>applyFilters</code> method of
@@ -878,14 +892,20 @@
 <ng-template #helpRenderer let-types="types" let-tpl="tpl">
     @switch (forComponent ? forComponent : 'shared') { @default {
     <ng-container
-        *ngTemplateOutlet="tpl; context: { type: forComponent }"></ng-container>
+        *ngTemplateOutlet="
+                    tpl;
+                    context: { type: forComponent }
+                "></ng-container>
     } @case ('shared') {
     <ul>
         @for (type of types; track type) {
         <li>
             <nui-expander [open]="false" header="{{ type }}">
                 <ng-container
-                    *ngTemplateOutlet="tpl; context: { type: type }"></ng-container>
+                    *ngTemplateOutlet="
+                                    tpl;
+                                    context: { type: type }
+                                "></ng-container>
             </nui-expander>
         </li>
         }
