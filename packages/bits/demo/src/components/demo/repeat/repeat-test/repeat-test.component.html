@@ -4,6 +4,7 @@
     @for (tab of tabs; track tab) {
     <nui-tab-heading
         [tabId]="tab.id"
+        [ariaControls]="'panel-' + tab.id"
         [active]="currentTabId === tab.id"
         [ariaControls]="'panel-' + tab.id">
         {{tab.title}}
