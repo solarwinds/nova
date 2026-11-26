@@ -1,5 +1,4 @@
-@for (group of itemsSource; track group; let last = $last) { @if (group.header)
-{
+@for (group of itemsSource; track group) { @if (group.header) {
 <div
     class="nui-menu-item nui-menu-item--header"
     (click)="stopClickPropagation($event)">
@@ -13,9 +12,7 @@
     [hidden]="item.hidden"
     [type]="item.itemClass"
     (click)="handleClick(item)">
-    <ng-container>
-        {{ getDisplayValue(item) }}
-    </ng-container>
+    {{ getDisplayValue(item) }}
 </nui-menu-action>
 } } @case ('link') { @if (!item.removed) {
 <nui-menu-link
@@ -25,27 +22,21 @@
     [icon]="item.icon"
     [hidden]="item.hidden"
     (click)="handleClick(item)">
-    <ng-container>
-        {{ getDisplayValue(item) }}
-    </ng-container>
+    {{ getDisplayValue(item) }}
 </nui-menu-link>
 } } @case ('option') {
 <nui-menu-option
     [disabled]="item.disabled"
     [checked]="item.checked"
-    (click)="handleClick(item)">
-    <ng-container>
-        {{ getDisplayValue(item) }}
-    </ng-container>
+    (actionDone)="handleClick(item)">
+    {{ getDisplayValue(item) }}
 </nui-menu-option>
 } @case ('switch') {
 <nui-menu-switch
     [disabled]="item.disabled"
     [checked]="item.checked"
     (click)="handleClick(item)">
-    <ng-container>
-        {{ getDisplayValue(item) }}
-    </ng-container>
+    {{ getDisplayValue(item) }}
 </nui-menu-switch>
 } @default {
 <nui-menu-item
@@ -53,7 +44,7 @@
     (actionDone)="handleClick(item)">
     {{ getDisplayValue(item) }}
 </nui-menu-item>
-} } } @if (!last) {
+} } } @if (!$last) {
 <div
     class="nui-menu-popup-divider--container"
     (click)="stopClickPropagation($event)">
