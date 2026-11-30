@@ -100,13 +100,36 @@ test.describe(`Visual Tests: Charts - ${name}`, () => {
 
         await lineChartInScrollContainer.getLocator().scrollIntoViewIfNeeded();
         await waitForChartLayout(page);
-        await lineChartInScrollContainer
+        const scrollContainer = page.locator(".scrollable-container");
+        const xAxisDateLabels = lineChartInScrollContainer
             .getLocator()
-            .locator(".mouse-interactive-area")
-            .hover();
+            .locator(
+                ".sw-axis-x-labels:not(.tick-hidden-text) .tick:not(.tick-hidden-text) text"
+            )
+            .filter({ hasText: /\S/ });
+        await scrollContainer.evaluate(container => {
+            container.scrollTo(0, container.scrollHeight);
+        });
+
+        const interactiveArea = lineChartInScrollContainer
+            .getLocator()
+            .locator(".mouse-interactive-area");
+        const hoverBox = await interactiveArea.boundingBox();
+        if (!hoverBox) {
+            throw new Error("Line chart interactive area is missing");
+        }
+        // Move directly so locator.hover() cannot auto-scroll the nested fixture.
+        await page.mouse.move(
+            hoverBox.x + hoverBox.width / 2,
+            hoverBox.y + hoverBox.height / 2
+        );
         await expect(tooltips).toHaveCount(2);
         await waitForChartLayout(page);
         await expect(tooltips).toHaveText([/Series 1:\s*15/, /Series 2:\s*70/]);
+        await expect(xAxisDateLabels.first()).toBeVisible();
+        for (const label of await xAxisDateLabels.all()) {
+            await expect(label).toBeInViewport({ ratio: 1 });
+        }
         await camera.say.cheese(
             `${name} - Default look with line chart in scroll container hovered`
         );
