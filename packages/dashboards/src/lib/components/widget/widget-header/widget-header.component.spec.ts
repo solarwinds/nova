@@ -146,6 +146,23 @@ describe("WidgetHeaderComponent", () => {
         });
     });
 
+    describe("link configuration > ", () => {
+        it("uses the link tooltip as aria-label of the link", () => {
+            component.url = "http://example.com";
+            component.editMode = false;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+
+            const linkEl = bannerElement.querySelector(
+                ".nui-widget-header__action-link"
+            ) as HTMLElement;
+
+            expect(linkEl.getAttribute("aria-label")).toBe(
+                component.linkTooltip
+            );
+        });
+    });
+
     describe("title icon", () => {
         it("shows the title icon on the right side of the title when provided", () => {
             component.title = "Widget title";

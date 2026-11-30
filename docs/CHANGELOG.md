@@ -4,6 +4,8 @@
 
 ### Fixes
 
+- `@nova-ui/dashboards` | Screen readers now announce the tooltip text instead of the icon name for the icon-only Explore link in the widget header (WCAG 2.4.4).
+
 ## [20.0.14] 📅 2026-11-26
 
 ### Fixes

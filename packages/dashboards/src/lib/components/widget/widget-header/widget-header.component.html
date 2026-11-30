@@ -95,10 +95,11 @@
             <div class="nui-widget__header__content-actions">
                 <a
                     *ngIf="url && !editMode"
+                    class="nui-widget-header__action-link"
                     nui-button
                     displayStyle="action"
                     [href]="url"
-                    [attr.aria-label]="linkTooltip"
+                    [ariaLabel]="linkTooltip"
                     (click)="prepareLink($event)"
                     (mouseenter)="prepareLink($event)"
                     icon="external-link"
