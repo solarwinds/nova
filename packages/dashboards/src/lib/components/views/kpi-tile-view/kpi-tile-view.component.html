@@ -1,16 +1,18 @@
 <div class="w-100 h-100" nui-busy [busy]="loading">
     @if (link) {
-    <ng-container>
-        <a class="nui-kpi-indicator" [href]="link">
-            <ng-container [ngTemplateOutlet]="kpiContent"></ng-container>
-        </a>
-    </ng-container>
-    } @if (!link) {
-    <ng-container>
-        <div class="nui-kpi-indicator" (click)="onInteraction()">
-            <ng-container [ngTemplateOutlet]="kpiContent"></ng-container>
-        </div>
-    </ng-container>
+    <a class="nui-kpi-indicator" [href]="link">
+        <ng-container [ngTemplateOutlet]="kpiContent"></ng-container>
+    </a>
+    } @else {
+    <div
+        class="nui-kpi-indicator"
+        [attr.role]="isInteractive ? 'button' : null"
+        [attr.tabindex]="isInteractive ? 0 : null"
+        [attr.aria-label]="isInteractive ? accessibleName : null"
+        (click)="onInteraction()"
+        (keydown)="onKeydown($event)">
+        <ng-container [ngTemplateOutlet]="kpiContent"></ng-container>
+    </div>
     }
 </div>
 
@@ -47,13 +49,13 @@
                     [scaleOUT$]="getScaleBroker('value')?.in$">
                     <ng-container
                         *ngTemplateOutlet="
-                            valueTemplate;
-                            context: {
-                                $implicit: value,
-                                label: label,
-                                units: units
-                            }
-                        "></ng-container>
+                                valueTemplate;
+                                context: {
+                                    $implicit: value,
+                                    label: label,
+                                    units: units
+                                }
+                            "></ng-container>
                 </span>
             </div>
             } @else {
