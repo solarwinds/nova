@@ -11,9 +11,9 @@
             class="nui-kpi-indicator"
             [attr.role]="isInteractive ? 'button' : null"
             [attr.tabindex]="isInteractive ? 0 : null"
+            [attr.aria-label]="isInteractive ? accessibleName : null"
             (click)="onInteraction()"
-            (keydown.enter)="onInteraction()"
-            (keydown.space)="$event.preventDefault(); onInteraction()">
+            (keydown)="onKeydown($event)">
             <ng-container [ngTemplateOutlet]="kpiContent"></ng-container>
         </div>
     </ng-container>
@@ -63,21 +63,19 @@
                 </span>
             </div>
             } @else {
-            <ng-template #kpiValueRaw>
-                <div
-                    class="nui-kpi-indicator__value nui-kpi-indicator__zoom-container__row"
-                    [style.font-size]="fontSize"
-                    [title]="value">
-                    <span
-                        nuiZoomContent
-                        [useZoom]="false"
-                        [margin]="margin"
-                        [scaleIN$]="getScaleBroker('value')?.out$"
-                        [scaleOUT$]="getScaleBroker('value')?.in$">
-                        {{ value }}
-                    </span>
-                </div>
-            </ng-template>
+            <div
+                class="nui-kpi-indicator__value nui-kpi-indicator__zoom-container__row"
+                [style.font-size]="fontSize"
+                [title]="value">
+                <span
+                    nuiZoomContent
+                    [useZoom]="false"
+                    [margin]="margin"
+                    [scaleIN$]="getScaleBroker('value')?.out$"
+                    [scaleOUT$]="getScaleBroker('value')?.in$">
+                    {{ value }}
+                </span>
+            </div>
             } @if (units) {
             <div
                 class="nui-kpi-indicator__units nui-kpi-indicator__zoom-container__row"

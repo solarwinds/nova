@@ -9,7 +9,7 @@
         @for (item of dataPoints | keyvalue; track item) {
         <div>
             <strong>{{ item.key }}: </strong>
-            <code>{{ item.value.data | json }}</code>
+            <code>{{ formatPopoverData(item.value.data) }}</code>
         </div>
         }
     </div>

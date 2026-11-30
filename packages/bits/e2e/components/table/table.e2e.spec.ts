@@ -915,12 +915,11 @@ test.describe("USERCONTROL table >", () => {
             ).toBeFocused();
 
             await clickRemoveRowButton();
-            await expect
-                .poll(() => tableColumnsAddRemove.getRowsCount())
-                .toBe(4);
-            await expect
-                .poll(() => tableColumnsAddRemove.getCellText(1, 0))
-                .toBe("NUI-222");
+            const rows = tableColumnsAddRemove.getLocator().locator("tbody tr");
+            await expect(rows).toHaveCount(4);
+            await expect(tableColumnsAddRemove.getCell(1, 0)).toHaveText(
+                "NUI-222"
+            );
         });
     });
 });

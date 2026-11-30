@@ -44,6 +44,7 @@ import _isUndefined from "lodash/isUndefined";
 import { Subscription } from "rxjs";
 
 import { DOCUMENT_CLICK_EVENT } from "../../constants/event.constants";
+import { _uniqueId } from "../../functions/unique-id";
 import { EventBusService } from "../../services/event-bus.service";
 import { NuiFormFieldControl } from "../form-field/public-api";
 
@@ -122,6 +123,7 @@ export class RadioGroupComponent
     @ContentChildren(forwardRef(() => RadioComponent), { descendants: true })
     private children: QueryList<RadioComponent>;
     private _value: any = null;
+    private readonly generatedName = _uniqueId("nui-radio-group-");
     private selectedRadio: RadioComponent | null = null;
     private subscriptions = new Array<Subscription>();
     constructor(private renderer: Renderer2) {}
@@ -130,7 +132,7 @@ export class RadioGroupComponent
         this.renderer.setAttribute(
             child.inputViewContainer.element.nativeElement,
             "name",
-            this.name
+            this.name || this.generatedName
         );
         this.subscriptions.push(this.subscribeToRadioEvent(child));
         // timeout to prevent "expression changed after it has been checked" error
@@ -234,6 +236,9 @@ export class RadioGroupComponent
     standalone: false,
 })
 export class RadioComponent implements OnInit, OnDestroy {
+    public readonly inputId = _uniqueId("nui-radio-input-");
+    public readonly hintId = `${this.inputId}-hint`;
+
     /**
      * Sets the radio instance value
      */

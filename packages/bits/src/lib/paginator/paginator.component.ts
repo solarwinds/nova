@@ -45,8 +45,8 @@ import _min from "lodash/min";
 import _range from "lodash/range";
 import { Subject } from "rxjs";
 
-import { IPaginatorItem } from "./public-api";
 import { PaginatorFocusService } from "./paginator-focus.service";
+import { IPaginatorItem } from "./public-api";
 import {
     IFilter,
     IFilterPub,
@@ -78,6 +78,7 @@ const containerPaddingsWithScroll = 37;
         "role": "navigation",
         "[attr.aria-label]": "ariaLabel",
     },
+    // eslint-disable-next-line @angular-eslint/prefer-standalone -- Preserve the existing NgModule-based library API.
     standalone: false,
 })
 export class PaginatorComponent
@@ -183,6 +184,7 @@ export class PaginatorComponent
     private mainRangeStart: number;
     private mainRangeEnd: number;
 
+    /* eslint-disable @angular-eslint/prefer-inject -- Preserve the public constructor signature for existing consumers. */
     public constructor(
         private logger: LoggerService,
         private popupContainer: PopupContainerService,
@@ -194,6 +196,7 @@ export class PaginatorComponent
             () => this.dotsPagesPerRow
         );
     }
+    /* eslint-enable @angular-eslint/prefer-inject */
 
     /** Keeps DOM nodes (and focus) stable across page changes. */
     public trackItem = (index: number, item: IPaginatorItem): unknown =>
@@ -379,8 +382,7 @@ ${this.pageSizeSet[0]}. To set the desired initial page size, include it as part
     }
 
     /**
-     * Keyboard handling for the "..." trigger: Escape closes the popup and Tab enters it directly,
-     * which matters when the popup is appended to the body and is not next to the trigger in the DOM.
+     * Escape closes the ellipsis popup; Tab enters it even when it is appended to the body.
      */
     public onDotsKeydown(
         event: KeyboardEvent,
@@ -391,9 +393,8 @@ ${this.pageSizeSet[0]}. To set the desired initial page size, include it as part
     }
 
     /**
-     * Keyboard handling inside the popup: Escape closes it, and tabbing past its first or last
-     * button returns focus to the trigger so the native Tab continues from the trigger's place.
-     * Virtualized lists follow logical pages rather than the currently rendered slice.
+     * At a popup boundary, returns focus to the trigger so native Tab can continue.
+     * Virtualized lists follow logical pages rather than the rendered slice.
      */
     public onPopupKeydown(
         event: KeyboardEvent,

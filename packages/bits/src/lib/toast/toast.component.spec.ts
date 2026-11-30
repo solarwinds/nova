@@ -175,19 +175,32 @@ describe("components >", () => {
             tick(300);
             componentInstance.ngOnDestroy();
         }));
-
         it("should cancel pending activation when destroyed", fakeAsync(() => {
             const componentInstance = createComponent();
             const activate = spyOn(
                 componentInstance,
                 "activateToast"
             ).and.callThrough();
-
             toastRef.activate();
             componentInstance.ngOnDestroy();
             tick();
             expect(activate).not.toHaveBeenCalled();
             expect(componentInstance["state"]).toEqual("inactive");
+        }));
+
+        it("should cancel pending activation when removed", fakeAsync(() => {
+            const componentInstance = createComponent();
+            const activate = spyOn(
+                componentInstance,
+                "activateToast"
+            ).and.callThrough();
+            toastRef.activate();
+            componentInstance.remove();
+            tick();
+            expect(activate).not.toHaveBeenCalled();
+            expect(componentInstance["state"]).toEqual("removed");
+            tick(300);
+            componentInstance.ngOnDestroy();
         }));
 
         it("After remove toast should be removed", fakeAsync(() => {
@@ -197,6 +210,7 @@ describe("components >", () => {
             expect(componentInstance["state"]).toEqual("active");
             const remove = spyOn(toastService, "remove").and.callThrough();
             componentInstance.remove();
+            tick();
             expect(componentInstance["state"]).toEqual("removed");
             expect(componentInstance.fadeOut).toBe(true);
             tick(299);

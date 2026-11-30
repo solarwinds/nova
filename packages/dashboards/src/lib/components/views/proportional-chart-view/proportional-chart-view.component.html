@@ -40,7 +40,7 @@
         <nui-legend
             class="w-100 m-auto"
             [interactive]="false"
-            (mouseleave)="chartAssist.resetVisibleSeries()"
+            (mouseleave)="onLegendMouseLeave()"
             [orientation]="
                 legendShouldBeAlignedRight() ? 'vertical' : 'horizontal'
             ">
@@ -49,6 +49,7 @@
             {
             <nui-legend-series
                 class="proportional-chart__legend-series"
+                [focusable]="!interactive"
                 [ngClass]="
                     (prioritizedGridRows.right || prioritizedGridRows.bottom) &&
                     'description-min-width--unset'
@@ -60,12 +61,25 @@
                 [seriesRenderState]="
                     chartAssist.renderStatesIndex[legendSeries.id]?.state
                 "
-                (mouseenter)="chartAssist.emphasizeSeries(legendSeries.id)"
+                (mouseenter)="onLegendSeriesMouseEnter(legendSeries)"
+                (focusin)="onLegendSeriesFocus(legendSeries, $event)"
+                (focusout)="onLegendFocusOut()"
                 (click)="onInteraction(legendSeries)"
                 [class.nui-proportional-chart-view__legend--interactive]="
                     interactive
                 ">
-                @if (legendItemTemplate) {
+                @if (interactive) {
+                <button
+                    legendAction
+                    type="button"
+                    class="proportional-chart__legend-action"
+                    [attr.aria-label]="
+                        legendSeries.name +
+                        ' ' +
+                        (computeLegendTileValue(legendSeries.data[0])
+                            | nuiDashboardUnitConversion)
+                    "></button>
+                } @if (legendItemTemplate) {
                 <div description>
                     <ng-container
                         *ngTemplateOutlet="
@@ -77,6 +91,9 @@
                         "></ng-container>
                 </div>
                 } @else {
+                <ng-container
+                    *ngTemplateOutlet="legendDefaultTile"></ng-container>
+                }
                 <ng-template #legendDefaultTile>
                     <nui-rich-legend-tile
                         [value]="
@@ -120,7 +137,6 @@
                         }
                     </div>
                 </ng-template>
-                }
             </nui-legend-series>
             }
         </nui-legend>

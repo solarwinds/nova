@@ -18,6 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
+import { A11yModule } from "@angular/cdk/a11y";
 import { ComponentPortal, PortalModule } from "@angular/cdk/portal";
 import {
     ApplicationRef,
@@ -35,7 +36,7 @@ import {
     TestBed,
     tick,
 } from "@angular/core/testing";
-import { Router } from "@angular/router";
+import { NavigationEnd, Router } from "@angular/router";
 import { RouterTestingModule } from "@angular/router/testing";
 import { CompactType, Gridster, GridsterItem } from "angular-gridster2";
 import { of, Subject } from "rxjs";
@@ -71,10 +72,6 @@ class MockComponentFactoryResolver {
             },
         };
     }
-}
-
-class MockInjector implements Injector {
-    get(token: any, notFoundValue?: any): any {}
 }
 
 class MockRenderer implements Partial<Renderer2> {
@@ -161,10 +158,12 @@ describe("ConfiguratorService > ", () => {
     let widgetTypesService: WidgetTypesService;
     let configuratorHostElement: HTMLElement;
     let configuratorComponentRef: ComponentRef<ConfiguratorComponent>;
+    let triggerButton: HTMLButtonElement | undefined;
 
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [
+                A11yModule,
                 Gridster,
                 GridsterItem,
                 PortalModule,
@@ -189,7 +188,8 @@ describe("ConfiguratorService > ", () => {
         dashboardFixture.detectChanges();
         const appRef = TestBed.inject(ApplicationRef) as ApplicationRef;
         const router = TestBed.inject(Router);
-        appRef.attachView = (): void => {};
+        spyOn(appRef, "attachView");
+        spyOn(appRef, "detachView");
 
         configuratorHostElement = document.createElement("div");
         configuratorComponentRef = {
@@ -216,7 +216,7 @@ describe("ConfiguratorService > ", () => {
                 configuratorComponentRef
             ) as ComponentFactoryResolver,
             widgetTypesService,
-            new MockInjector(),
+            TestBed.inject(Injector),
             appRef,
             mockLoggerService,
             new MockRendererFactory() as RendererFactory2,
@@ -236,6 +236,8 @@ describe("ConfiguratorService > ", () => {
         if (document.body.contains(configuratorHostElement)) {
             document.body.removeChild(configuratorHostElement);
         }
+        triggerButton?.remove();
+        triggerButton = undefined;
     });
 
     describe("open > ", () => {
@@ -246,6 +248,44 @@ describe("ConfiguratorService > ", () => {
             ).and.callThrough();
             service.open(configuratorArgs);
             expect(spy).toHaveBeenCalled();
+        });
+
+        it("should restore focus to the connected trigger when closed", () => {
+            triggerButton = document.createElement("button");
+            document.body.appendChild(triggerButton);
+            triggerButton.focus();
+
+            service.open(configuratorArgs);
+            triggerButton.blur();
+            expect(document.activeElement).not.toBe(triggerButton);
+            service.close();
+
+            expect(triggerButton.isConnected).toBe(true);
+            expect(document.activeElement).toBe(triggerButton);
+        });
+
+        it("should not restore focus when navigation closes the configurator", () => {
+            const router = TestBed.inject(Router);
+            const navigationEvents = new Subject<NavigationEnd>();
+            spyOnProperty(router, "events", "get").and.returnValue(
+                navigationEvents.asObservable()
+            );
+
+            triggerButton = document.createElement("button");
+            document.body.appendChild(triggerButton);
+            triggerButton.focus();
+            const triggerFocusSpy = spyOn(
+                triggerButton,
+                "focus"
+            ).and.callThrough();
+            const closeSpy = spyOn(service, "close").and.callThrough();
+
+            service.open(configuratorArgs);
+            triggerFocusSpy.calls.reset();
+            navigationEvents.next(new NavigationEnd(1, "/next", "/next"));
+
+            expect(closeSpy).toHaveBeenCalledWith(false);
+            expect(triggerFocusSpy).not.toHaveBeenCalled();
         });
     });
 

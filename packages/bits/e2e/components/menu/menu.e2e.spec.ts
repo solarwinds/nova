@@ -27,6 +27,14 @@ test.describe("USERCONTROL Menu", () => {
     let menu: MenuAtom;
     let appendToBody: MenuAtom;
 
+    const menuContentOf = async (menuAtom: MenuAtom) =>
+        Helpers.page.locator(
+            `#${await menuAtom
+                .getMenuButton()
+                .getLocator()
+                .getAttribute("aria-controls")}`
+        );
+
     test.beforeEach(async ({ page }) => {
         await Helpers.prepareBrowser("menu/menu-test", page);
         menu = Atom.find<MenuAtom>(
@@ -70,6 +78,107 @@ test.describe("USERCONTROL Menu", () => {
             await option1.clickItem();
             await expect(menu.getSelectedCheckboxElements()).toHaveCount(0);
         });
+        test("keeps a visible, accessible focus and keyboard control after selecting an option", async ({
+            page,
+        }) => {
+            const actions: string[] = [];
+            page.on("console", message => {
+                if (message.text() === "Action Done") {
+                    actions.push(message.text());
+                }
+            });
+            await menu.toggleMenu();
+            const option = menu
+                .getMenuItemByContainingText("Menu Item1")
+                .getLocator();
+            const nextOption = menu
+                .getMenuItemByContainingText("Menu Item2")
+                .getLocator();
+            const input = option.locator("input[type=checkbox]");
+
+            await option.scrollIntoViewIfNeeded();
+            await option.click();
+            await nextOption.hover();
+            const menuContent = await menuContentOf(menu);
+            await expect(menuContent).toBeFocused();
+            await expect(menuContent).toHaveAttribute(
+                "aria-activedescendant",
+                (await option.getAttribute("id"))!
+            );
+            await expect(option).toContainClass("nui-menu-item--active");
+            await expect(option).toHaveRole("menuitemcheckbox");
+            await expect(option).toHaveAccessibleName("Menu Item1");
+            await expect(option).toHaveAttribute("aria-checked", "true");
+            await expect(input).toBeHidden();
+            await expect(option.getByRole("checkbox")).toHaveCount(0);
+            await expect(option).not.toHaveCSS("box-shadow", "none");
+
+            await Helpers.pressKey("Space");
+            await expect(option).toHaveAttribute("aria-checked", "false");
+            await Helpers.pressKey("Enter");
+            await expect(option).toHaveAttribute("aria-checked", "true");
+            await expect(menuContent).toBeFocused();
+            await expect(menu.getSelectedCheckboxElements()).toHaveCount(1);
+            await expect.poll(() => actions.length).toBe(3);
+            await menu.isMenuOpened();
+
+            await Helpers.pressKey("ArrowDown");
+            await expect(nextOption).toContainClass("nui-menu-item--active");
+            await expect(menuContent).toBeFocused();
+            await expect(menuContent).toHaveAttribute(
+                "aria-activedescendant",
+                (await nextOption.getAttribute("id"))!
+            );
+            await Helpers.pressKey("Escape");
+            await menu.isMenuClosed();
+            await expect(menu.getMenuButton().getLocator()).toBeFocused();
+        });
+
+        test("keeps disabled options unchanged when clicked", async () => {
+            await menu.toggleMenu();
+            const option = menu
+                .getMenuItemByContainingText("Disabled option")
+                .getLocator();
+            await option.scrollIntoViewIfNeeded();
+            await option.click();
+            await expect(option).toHaveAttribute("aria-checked", "false");
+            await expect(option).not.toContainClass("nui-menu-item--active");
+            await expect(menu.getSelectedCheckboxElements()).toHaveCount(0);
+            await menu.isMenuOpened();
+        });
+
+        for (const key of ["Escape", "Tab", "Shift+Tab"]) {
+            test(`closes after ${key} following an option click`, async () => {
+                await menu.toggleMenu();
+                const option = menu
+                    .getMenuItemByContainingText("Menu Item1")
+                    .getLocator();
+                await option.click();
+                const menuContent = await menuContentOf(menu);
+                await expect(menuContent).toBeFocused();
+                await expect(menuContent).toHaveAttribute(
+                    "aria-activedescendant",
+                    (await option.getAttribute("id"))!
+                );
+                await Helpers.pressKey(key);
+                await menu.isMenuClosed();
+                if (key === "Escape") {
+                    await expect(
+                        menu.getMenuButton().getLocator()
+                    ).toBeFocused();
+                } else if (key === "Tab") {
+                    await expect(
+                        appendToBody.getMenuButton().getLocator()
+                    ).toBeFocused();
+                } else {
+                    expect(
+                        await Helpers.page.evaluate(
+                            () => document.activeElement === document.body
+                        )
+                    ).toBe(true);
+                }
+            });
+        }
     });
 
     test.describe("accessibility", () => {
@@ -90,7 +199,7 @@ test.describe("USERCONTROL Menu", () => {
             await expect(item).toHaveClass(/nui-menu-item--active/);
             await expect(menuContent).toHaveAttribute(
                 "aria-activedescendant",
-                await item.getAttribute("id")
+                (await item.getAttribute("id"))!
             );
             await expect(item).toHaveAttribute("aria-checked", "true");
 
@@ -113,7 +222,7 @@ test.describe("USERCONTROL Menu", () => {
                     .getMenuItemByContainingText("Switch unchecked")
                     .getLocator();
                 const switchBar = item.locator(".nui-switch__bar");
-                const itemId = await item.getAttribute("id");
+                const itemId = (await item.getAttribute("id"))!;
                 await expect(switchBar).toHaveAttribute("tabindex", "-1");
 
                 await item.locator(target).click();
@@ -195,7 +304,7 @@ test.describe("USERCONTROL Menu", () => {
             const checkboxItem = menu
                 .getMenuItemByContainingText("Menu Item1")
                 .getLocator();
-            const checkboxItemId = await checkboxItem.getAttribute("id");
+            const checkboxItemId = (await checkboxItem.getAttribute("id"))!;
             for (let i = 0; i < (await menu.getAllMenuItems().count()); i++) {
                 const activeItemId = await menuContent.getAttribute(
                     "aria-activedescendant"
@@ -249,6 +358,52 @@ test.describe("USERCONTROL Menu", () => {
     });
 
     test.describe("> key navigation", () => {
+        for (const target of ["label", ".nui-switch__bar"]) {
+            test(`should keep switch keyboard activation local after clicking ${target}`, async () => {
+                const button = menu.getMenuButton().getLocator();
+                await button.focus();
+                await Helpers.pressKey("ArrowDown");
+                await menu.isMenuOpened();
+                const menuId = await button.getAttribute("aria-controls");
+                const menuContent = Helpers.page.locator(`#${menuId}`);
+                await expect(menuContent).toBeFocused();
+                const item = menu
+                    .getMenuItemByContainingText("Switch unchecked")
+                    .getLocator();
+                const switchBar = item.locator(".nui-switch__bar");
+                const itemId = (await item.getAttribute("id"))!;
+                await expect(switchBar).toHaveAttribute("tabindex", "-1");
+
+                await item.locator(target).click();
+                await expect(item).toHaveAttribute("aria-checked", "true");
+                await expect(switchBar).toHaveAttribute("aria-checked", "true");
+
+                for (const { key, checked } of [
+                    { key: "Enter", checked: "false" },
+                    { key: "Space", checked: "true" },
+                    { key: "Enter", checked: "false" },
+                    { key: "Space", checked: "true" },
+                ]) {
+                    await Helpers.pressKey(key);
+                    await expect(item).toHaveAttribute("aria-checked", checked);
+                    await expect(switchBar).toHaveAttribute(
+                        "aria-checked",
+                        checked
+                    );
+                    await expect(button).toHaveAttribute(
+                        "aria-expanded",
+                        "true"
+                    );
+                    await expect(menuContent).toBeFocused();
+                    await expect(menuContent).toHaveAttribute(
+                        "aria-activedescendant",
+                        itemId
+                    );
+                    await expect(item).toHaveClass(/nui-menu-item--active/);
+                }
+            });
+        }
+
         test.describe("> basic", () => {
             test("should NOT open menu when focused by TAB key", async () => {
                 // Focus the menu button using TAB - should only move focus, not open menu
@@ -435,6 +590,46 @@ test.describe("USERCONTROL Menu", () => {
         });
 
         test.describe("> append-to-body", () => {
+            test("keeps projected options accessible and keyboard-operable after a click", async () => {
+                await appendToBody.toggleMenu();
+                const menuContent = await menuContentOf(appendToBody);
+                const option = menuContent.getByRole("menuitemcheckbox", {
+                    name: "First from second group",
+                });
+                const nextOption = menuContent.getByRole("menuitemcheckbox", {
+                    name: "Another menu item",
+                });
+                await option.scrollIntoViewIfNeeded();
+                await option.click();
+                await nextOption.hover();
+                await expect(menuContent).toBeFocused();
+                await expect(menuContent).toHaveAttribute(
+                    "aria-activedescendant",
+                    (await option.getAttribute("id"))!
+                );
+                await expect(option).toHaveAttribute("aria-checked", "true");
+                await expect(option.getByRole("checkbox")).toHaveCount(0);
+                await Helpers.switchDarkTheme("on");
+                await expect(option).not.toHaveCSS("box-shadow", "none");
+
+                await Helpers.pressKey("Space");
+                await expect(option).toHaveAttribute("aria-checked", "false");
+                await Helpers.pressKey("ArrowDown");
+                await expect(nextOption).toContainClass(
+                    "nui-menu-item--active"
+                );
+                await expect(menuContent).toBeFocused();
+                await expect(menuContent).toHaveAttribute(
+                    "aria-activedescendant",
+                    (await nextOption.getAttribute("id"))!
+                );
+                await Helpers.pressKey("Escape");
+                await appendToBody.isMenuClosed();
+                await expect(
+                    appendToBody.getMenuButton().getLocator()
+                ).toBeFocused();
+            });
+
             test("should focus the menu container when opened with the keyboard", async () => {
                 const button = appendToBody.getMenuButton().getLocator();
                 await button.focus();
@@ -450,7 +645,6 @@ test.describe("USERCONTROL Menu", () => {
                     "aria-activedescendant",
                     /\S+/
                 );
-
                 await Helpers.pressKey("Escape");
                 await expect(button).toHaveAttribute("aria-expanded", "false");
                 await expect(menuContent).toBeHidden();
