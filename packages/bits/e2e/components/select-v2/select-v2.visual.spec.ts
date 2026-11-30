@@ -67,6 +67,7 @@ test.describe(`Visual tests: ${name}`, () => {
          * 3. Hover effect over the regular item is verified
          * 4. Form field validation is triggered on focus out
          */
+        await Helpers.page.locator(".select-test-focus-drop").focus();
         await Helpers.pressKey("Tab", 3);
         await expect(selectBasic.input).toBeFocused();
         await selectBasic.toBeOpened();
