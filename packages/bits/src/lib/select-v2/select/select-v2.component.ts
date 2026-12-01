@@ -37,8 +37,7 @@ import {
     ViewEncapsulation,
 } from "@angular/core";
 import { NG_VALUE_ACCESSOR } from "@angular/forms";
-import { merge } from "rxjs";
-import { takeUntil } from "rxjs/operators";
+import { mergeWith, takeUntil } from "rxjs/operators";
 
 import { NuiFormFieldControl, OptionValueType } from "../../public-api";
 import { BaseSelectV2 } from "../base-select-v2";
@@ -119,15 +118,14 @@ export class SelectV2Component
 
         // options may be received after value changes, that's why
         // we check "selectedOptions" and "valueChanged" to be set per "value" again in "handleValueChange"
-        merge(
-            this.optionsChanged(),
-            this.valueChanged.pipe(takeUntil(this.destroy$))
-        ).subscribe(() => {
-            if (!this.multiselect) {
-                this.defineDisplayText();
-            }
-            this.cdRef.markForCheck();
-        });
+        this.optionsChanged()
+            .pipe(mergeWith(this.valueChanged.pipe(takeUntil(this.destroy$))))
+            .subscribe(() => {
+                if (!this.multiselect) {
+                    this.defineDisplayText();
+                }
+                this.cdRef.markForCheck();
+            });
     }
 
     public override ngAfterViewInit(): void {

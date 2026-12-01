@@ -37,7 +37,7 @@ import {
 import { AbstractControl, FormGroup } from "@angular/forms";
 import _forOwn from "lodash/forOwn";
 import _isNull from "lodash/isNull";
-import { merge } from "rxjs";
+import { mergeWith } from "rxjs/operators";
 
 import { NuiFormFieldControl } from "./public-api";
 import { extractTouchedChanges } from "./touched-changes-helper";
@@ -147,23 +147,27 @@ export class FormFieldComponent
 
     public ngAfterContentInit(): void {
         if (this.control) {
-            merge(
-                this.control.valueChanges,
-                this.control.statusChanges,
-                extractTouchedChanges(this.control)
-            ).subscribe(() => {
-                this.validationMessages.forEach(message => {
-                    if (_isNull(this.control.errors)) {
-                        message.show = false;
-                    } else {
-                        message.show = !!this.control.errors[message.for];
+            this.control.valueChanges
+                .pipe(
+                    mergeWith(
+                        this.control.statusChanges,
+                        extractTouchedChanges(this.control)
+                    )
+                )
+                .subscribe(() => {
+                    this.validationMessages.forEach(message => {
+                        if (_isNull(this.control.errors)) {
+                            message.show = false;
+                        } else {
+                            message.show = !!this.control.errors[message.for];
+                        }
+                    });
+
+                    if (this.nuiFormControl) {
+                        this.nuiFormControl.isInErrorState =
+                            this.control.invalid;
                     }
                 });
-
-                if (this.nuiFormControl) {
-                    this.nuiFormControl.isInErrorState = this.control.invalid;
-                }
-            });
         }
     }
 

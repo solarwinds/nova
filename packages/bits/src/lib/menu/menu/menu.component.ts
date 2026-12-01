@@ -145,7 +145,7 @@ export class MenuComponent implements AfterViewInit, OnChanges, OnDestroy {
         return this.ariaLabel || (this.title ? null : "Menu");
     }
 
-    private menuKeyControlListeners: Function[] = [];
+    private menuKeyControlListeners: Array<() => void> = [];
     private focusMonitorSubscription: Subscription;
     private focusMenuWhenOpened = false;
     constructor(

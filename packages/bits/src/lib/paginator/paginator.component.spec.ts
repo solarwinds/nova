@@ -32,8 +32,8 @@ import {
 import { By } from "@angular/platform-browser";
 import noop from "lodash/noop";
 
-import { PaginatorComponent } from "./paginator.component";
 import { PaginatorFocusService } from "./paginator-focus.service";
+import { PaginatorComponent } from "./paginator.component";
 import { NuiPaginatorModule } from "./paginator.module";
 import { LoggerService } from "../../services/log-service";
 import { PopupComponent } from "../popup-adapter/popup-adapter.component";

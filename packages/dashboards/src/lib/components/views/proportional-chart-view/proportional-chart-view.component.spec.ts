@@ -24,8 +24,8 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { UnitConversionService } from "@nova-ui/bits";
 import { NuiChartsModule } from "@nova-ui/charts";
 
-import { NuiDashboardViewsModule } from "../views.module";
 import { IProportionalDataItem } from "../types";
+import { NuiDashboardViewsModule } from "../views.module";
 import { ProportionalChartViewComponent } from "./proportional-chart-view.component";
 
 @Component({
@@ -373,19 +373,24 @@ describe("ProportionalChartViewComponent", () => {
     });
 
     it("should update chart when data changes", () => {
-        fixture.componentRef.setInput("data", mockData);
+        host.data = mockData;
+        fixture.changeDetectorRef.markForCheck();
 
         fixture.detectChanges();
 
         const chartAssist1 = component.chartAssist;
 
-        fixture.componentRef.setInput("data", [
-            { id: "x", name: "X", value: 100, color: "#fff" },
-        ]);
+        host.data = [{ id: "x", name: "X", value: 100, color: "#fff" }];
+        fixture.changeDetectorRef.markForCheck();
 
         fixture.detectChanges();
 
-        expect(component.chartAssist).toBeTruthy();
+        expect(component.chartAssist).not.toBe(chartAssist1);
+        expect(
+            component.chartAssist.chart
+                .getDataManager()
+                .chartSeriesSet.map(series => series.id)
+        ).toEqual(["x"]);
     });
 
     it("should clean up on destroy", () => {

@@ -38,7 +38,9 @@ import {
 import _isNil from "lodash/isNil";
 import _isUndefined from "lodash/isUndefined";
 import { fromEvent, Subscription } from "rxjs";
-import { filter, pluck } from "rxjs/operators";
+// The imported map operator is called with a projection closure, not the deprecated thisArg overload.
+// eslint-disable-next-line import/no-deprecated
+import { filter, map } from "rxjs/operators";
 
 import { TableColumnDefDirective } from "./table-column-def.directive";
 import { TableColumnWidthOverlayController } from "./table-column-width-overlay.controller";
@@ -461,7 +463,9 @@ export class TableHeaderCellComponent
                                 value.eventPhase === "start";
                             return value.columnIndex === this.currentCellIndex;
                         }),
-                        pluck("eventPhase")
+                        // The projection overload is used; only the unused thisArg overload is deprecated.
+                        // eslint-disable-next-line import/no-deprecated
+                        map(value => value.eventPhase)
                     )
                     .subscribe((eventPhase: TableResizePhase) => {
                         this.resizeEventPhase = eventPhase;

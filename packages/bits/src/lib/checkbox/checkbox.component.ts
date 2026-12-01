@@ -213,7 +213,7 @@ export class CheckboxComponent
     @ViewChild("checkboxLabel")
     public checkboxLabel: ElementRef;
 
-    private rendererListener: Function;
+    private rendererListener: () => void;
     private sub: Subscription;
     private contentObserverSubscription: Subscription | undefined;
     private readonly contentObserver = inject(ContentObserver);

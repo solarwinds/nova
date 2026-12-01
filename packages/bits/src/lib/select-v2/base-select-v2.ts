@@ -48,6 +48,8 @@ import isUndefined from "lodash/isUndefined";
 import last from "lodash/last";
 import pull from "lodash/pull";
 import { Observable, Subject } from "rxjs";
+// RxJS's lint rule flags the deprecated callback overload even though this file uses the observer form.
+// eslint-disable-next-line import/no-deprecated
 import { delay, takeUntil, tap } from "rxjs/operators";
 
 import {
@@ -479,10 +481,14 @@ export abstract class BaseSelectV2
         return this.allPopupItems.changes.pipe(
             takeUntil(this.destroy$),
             delay(0), // because we handle options as list of COMPONENTS, so we need to wait till next check
-            tap(() => {
-                this.handleValueChange(this.value);
-                this.validateValueWithSelectedOptions();
-                this.optionKeyControlService.setFirstItemActive();
+            // RxJS 7 types this observer form alongside the deprecated callback overload.
+            // eslint-disable-next-line import/no-deprecated
+            tap({
+                next: () => {
+                    this.handleValueChange(this.value);
+                    this.validateValueWithSelectedOptions();
+                    this.optionKeyControlService.setFirstItemActive();
+                },
             })
         );
     }

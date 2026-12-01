@@ -25,6 +25,7 @@
 - `@nova-ui/dashboards` | Provide independent keyboard reorder state through Angular DI for each supported configurator.
 - Accessibility regression tests now include WCAG 2.0 AA rules alongside later WCAG versions and synchronize popup dismissal and panel hover checks without fixed browser sleeps.
 - `@nova-ui/bits` | SelectV2 no longer treats falsy option values as missing. Existing `valueSelected` handlers retain their original types.
+- `@nova-ui/bits` | Use non-deprecated RxJS stream operators in form-field, SelectV2 and table resize handling without changing their behavior.
 - `@nova-ui/bits` | Improved keyboard access and focus visibility for overflowing tabs, hoverable and collapsible panels, and sortable table headers.
 - `@nova-ui/bits` | Exclude overflow scroll buttons from the tab list while preserving its accessible name and keyboard navigation. Cancel stale focus requests when the table column-width editor closes or its header is destroyed.
 - `@nova-ui/bits` | Added keyboard and non-dragging table column resizing, and keyboard resizing for LTR panels with resolvable numeric size bounds. Panel separators announce their size in whole pixels.
