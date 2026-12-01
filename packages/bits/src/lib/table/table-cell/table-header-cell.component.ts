@@ -18,10 +18,8 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Overlay } from "@angular/cdk/overlay";
 import { CdkHeaderCell } from "@angular/cdk/table";
 import {
-    afterNextRender,
     AfterViewInit,
     Component,
     ElementRef,
@@ -29,7 +27,6 @@ import {
     HostListener,
     inject,
     Input,
-    Injector,
     NgZone,
     OnChanges,
     OnDestroy,
@@ -44,9 +41,9 @@ import { fromEvent, Subscription } from "rxjs";
 import { filter, pluck } from "rxjs/operators";
 
 import { TableColumnDefDirective } from "./table-column-def.directive";
+import { TableColumnWidthOverlayController } from "./table-column-width-overlay.controller";
 import { IDragEvent } from "../../../common/directives/public-api";
 import { UtilService } from "../../../services/util.service";
-import { OVERLAY_WITH_POPUP_STYLES_CLASS } from "../../overlay/constants";
 import { OverlayComponent } from "../../overlay/overlay-component/overlay.component";
 import { SorterDirection } from "../../sorter/public-api";
 import { FIXED_WIDTH_CLASS } from "../constants";
@@ -69,6 +66,7 @@ import { NonResizableColumnTypes, TableAlignmentOptions } from "../types";
         role: "columnheader",
         class: "nui-table__table-header-cell",
     },
+    providers: [TableColumnWidthOverlayController],
     template: ` <ng-content></ng-content>
         @if (sortingState.isColumnSorted) {
         <nui-icon
@@ -190,8 +188,9 @@ export class TableHeaderCellComponent
     public columnWidthOverlay: OverlayComponent;
     @ViewChild("columnWidthInput")
     private columnWidthInput: ElementRef<HTMLInputElement>;
-    private readonly overlay = inject(Overlay);
-    private readonly injector = inject(Injector);
+    private readonly columnWidthOverlayController = inject(
+        TableColumnWidthOverlayController
+    );
 
     public get columnLabel(): string {
         const header = this.elementRef.nativeElement;
@@ -570,43 +569,10 @@ export class TableHeaderCellComponent
         );
         this.isColumnWidthInvalid = false;
         popup.toggleReference.focus();
-        popup.overlayConfig = {
-            width: 280,
-            maxWidth: "calc(100vw - 16px)",
-            panelClass: [OVERLAY_WITH_POPUP_STYLES_CLASS],
-            positionStrategy: this.overlay
-                .position()
-                .flexibleConnectedTo(popup.toggleReference)
-                .withFlexibleDimensions(false)
-                .withPush(true)
-                .withViewportMargin(8)
-                .withPositions([
-                    {
-                        originX: "end",
-                        originY: "bottom",
-                        overlayX: "end",
-                        overlayY: "top",
-                    },
-                    {
-                        originX: "end",
-                        originY: "top",
-                        overlayX: "end",
-                        overlayY: "bottom",
-                    },
-                ]),
-        };
-        popup.show();
-        afterNextRender(
-            () => {
-                if (popup.showing) {
-                    this.columnWidthInput.nativeElement.value = String(
-                        this.columnWidth
-                    );
-                    this.columnWidthInput.nativeElement.focus();
-                    this.columnWidthInput.nativeElement.select();
-                }
-            },
-            { injector: this.injector }
+        this.columnWidthOverlayController.open(
+            popup,
+            this.columnWidthInput.nativeElement,
+            this.columnWidth
         );
     }
 
@@ -628,14 +594,10 @@ export class TableHeaderCellComponent
     }
 
     public closeColumnWidth(restoreFocus = true): void {
-        const popup = this.columnWidthOverlay;
-        if (!popup?.showing) {
-            return;
-        }
-        popup.hide();
-        if (restoreFocus && popup.toggleReference.isConnected) {
-            popup.toggleReference.focus();
-        }
+        this.columnWidthOverlayController.close(
+            this.columnWidthOverlay,
+            restoreFocus
+        );
     }
 
     public ngOnDestroy(): void {

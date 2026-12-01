@@ -24,6 +24,7 @@ import {
 } from "@angular/cdk/scrolling";
 import { CdkTableModule } from "@angular/cdk/table";
 import {
+    ChangeDetectorRef,
     ElementRef,
     NO_ERRORS_SCHEMA,
     RendererFactory2,
@@ -917,9 +918,11 @@ describe("components >", () => {
 
             describe("numeric column width", () => {
                 let header: TableHeaderCellComponent;
+                let headerChangeDetector: ChangeDetectorRef;
                 let popup: jasmine.SpyObj<OverlayComponent>;
                 let input: HTMLInputElement;
                 let trigger: HTMLButtonElement;
+                let popupShowing: boolean;
 
                 beforeEach(() => {
                     const headerDebug = fixture.debugElement
@@ -932,14 +935,22 @@ describe("components >", () => {
                         throw new Error("Name header was not rendered");
                     }
                     header = headerDebug.componentInstance;
+                    headerChangeDetector =
+                        headerDebug.injector.get(ChangeDetectorRef);
                     tableStateHandlerService = headerDebug.injector.get(
                         TableStateHandlerService
                     );
                     popup = jasmine.createSpyObj<OverlayComponent>(
                         "columnWidthOverlay",
-                        ["hide", "show"],
+                        ["hide", "show", "getOverlayRef"],
                         { showing: true }
                     );
+                    popupShowing = true;
+                    Object.defineProperty(popup, "showing", {
+                        get: () => popupShowing,
+                    });
+                    popup.hide.and.callFake(() => (popupShowing = false));
+                    popup.show.and.callFake(() => (popupShowing = true));
                     trigger = document.createElement("button");
                     fixture.nativeElement.appendChild(trigger);
                     popup.toggleReference = trigger;
@@ -947,7 +958,19 @@ describe("components >", () => {
                     input = document.createElement("input");
                     input.type = "number";
                     fixture.nativeElement.appendChild(input);
+                    popup.getOverlayRef.and.returnValue(
+                        jasmine.createSpyObj("overlayRef", [], {
+                            overlayElement: input,
+                        })
+                    );
                 });
+
+                function openColumnWidth(): void {
+                    popupShowing = false;
+                    header["columnWidthInput"] = new ElementRef(input);
+                    header.openColumnWidth();
+                    headerChangeDetector.markForCheck();
+                }
 
                 [46, 120, 2000].forEach(width => {
                     it(`should apply ${width}px only to the selected column and restore focus`, () => {
@@ -958,6 +981,7 @@ describe("components >", () => {
                             "setColumnWidth"
                         ).and.callThrough();
                         input.value = String(width);
+                        input.focus();
                         const event = new Event("submit", { cancelable: true });
 
                         header.applyColumnWidth(event, input);
@@ -1012,15 +1036,73 @@ describe("components >", () => {
                     expect(document.activeElement).toBe(trigger);
                 });
 
-                it("should not steal focus when dismissed by an outside click", () => {
+                it("should not steal focus already moved outside when dismissed", () => {
                     const outside = document.createElement("button");
                     fixture.nativeElement.appendChild(outside);
                     outside.focus();
 
-                    header.closeColumnWidth(false);
+                    header.closeColumnWidth();
 
                     expect(popup.hide).toHaveBeenCalledTimes(1);
                     expect(document.activeElement).toBe(outside);
+                });
+
+                it("should focus the width input after the overlay renders", () => {
+                    const inputFocus = spyOn(input, "focus").and.callThrough();
+
+                    openColumnWidth();
+                    expect(document.activeElement).toBe(trigger);
+
+                    fixture.detectChanges();
+
+                    expect(inputFocus).toHaveBeenCalledTimes(1);
+                    expect(input.value).toBe(String(header.columnWidth));
+                    expect(document.activeElement).toBe(input);
+                });
+
+                it("should not steal focus moved outside before the overlay renders", () => {
+                    const inputFocus = spyOn(input, "focus").and.callThrough();
+                    const outside = document.createElement("button");
+                    fixture.nativeElement.appendChild(outside);
+
+                    openColumnWidth();
+                    outside.focus();
+                    fixture.detectChanges();
+
+                    expect(inputFocus).not.toHaveBeenCalled();
+                    expect(document.activeElement).toBe(outside);
+                });
+
+                it("should cancel stale initial focus when the overlay is closed and reopened", () => {
+                    const inputFocus = spyOn(input, "focus").and.callThrough();
+
+                    openColumnWidth();
+                    header.closeColumnWidth(false);
+                    openColumnWidth();
+                    fixture.detectChanges();
+
+                    expect(inputFocus).toHaveBeenCalledTimes(1);
+                    expect(document.activeElement).toBe(input);
+                });
+
+                it("should cancel pending initial focus when the header is destroyed", () => {
+                    const inputFocus = spyOn(input, "focus").and.callThrough();
+                    document.body.appendChild(trigger);
+                    document.body.appendChild(input);
+                    popup.hide.and.stub();
+
+                    openColumnWidth();
+                    fixture.destroy();
+
+                    const nextFixture =
+                        TestBed.createComponent(ResizeTableComponent);
+                    nextFixture.detectChanges();
+
+                    expect(inputFocus).not.toHaveBeenCalled();
+
+                    nextFixture.destroy();
+                    trigger.remove();
+                    input.remove();
                 });
             });
         });
