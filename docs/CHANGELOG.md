@@ -4,6 +4,8 @@
 
 ### Fixes
 
+- `@nova-ui/dashboards` | Improved accessible names for icon-only Explore links in widget headers (WCAG 2.4.4).
+
 ## [20.0.14] 📅 2026-11-26
 
 ### Fixes
