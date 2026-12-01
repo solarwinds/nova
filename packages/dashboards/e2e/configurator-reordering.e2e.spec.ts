@@ -272,11 +272,13 @@ for (const surface of ["columns", "items", "rules"] as const) {
                 await expect(
                     root.locator("[aria-live='polite']").first()
                 ).toContainText("Original order restored");
-                expect(
-                    await actualHandle!.evaluate(
-                        element => element === document.activeElement
+                await expect
+                    .poll(async () =>
+                        actualHandle!.evaluate(
+                            element => element === document.activeElement
+                        )
                     )
-                ).toBe(true);
+                    .toBe(true);
                 await expect(
                     root.getByRole("button", {
                         name: /^Reorder /,

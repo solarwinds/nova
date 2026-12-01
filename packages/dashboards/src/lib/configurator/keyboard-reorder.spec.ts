@@ -1,6 +1,7 @@
 import {
     ChangeDetectorRef,
     DestroyableInjector,
+    inject,
     Injector,
     NO_ERRORS_SCHEMA,
     runInInjectionContext,
@@ -57,14 +58,20 @@ describe("Configurator keyboard reordering", () => {
 
     function createWithReorder<T>(create: () => T): T {
         const injector = Injector.create({
+            parent: TestBed.inject(Injector),
             providers: [KeyboardReorder],
         });
         reorderInjectors.push(injector);
         return runInInjectionContext(injector, create);
     }
 
+    const createController = (): KeyboardReorder<string> =>
+        createWithReorder(() =>
+            inject<KeyboardReorder<string>>(KeyboardReorder)
+        );
+
     it("requires configuration before handling keys", () => {
-        const controller = new KeyboardReorder<string>();
+        const controller = createController();
 
         expect(() =>
             controller.onKeydown(new KeyboardEvent("keydown"), "item")
@@ -74,7 +81,7 @@ describe("Configurator keyboard reordering", () => {
     });
 
     it("rejects configuring a controller more than once", () => {
-        const controller = new KeyboardReorder<string>();
+        const controller = createController();
         const configuration: [
             () => string[],
             (from: number, to: number) => void,
@@ -212,7 +219,7 @@ describe("Configurator keyboard reordering", () => {
                 .and.callFake((from: number, to: number) => {
                     items.splice(to, 0, ...items.splice(from, 1));
                 });
-            controller = new KeyboardReorder<string>();
+            controller = createController();
             controller.configure(
                 () => items,
                 move,
@@ -255,14 +262,59 @@ describe("Configurator keyboard reordering", () => {
             expect(move).not.toHaveBeenCalled();
         });
 
-        it("keeps the moved handle scrolled into view", () => {
-            spyOn(handle, "scrollIntoView");
+        it("scrolls to the latest move only after rendering", () => {
+            const scroll = spyOn(handle, "scrollIntoView");
             press("Enter");
             press("ArrowDown");
-            expect(handle.scrollIntoView).toHaveBeenCalledWith({
+            press("ArrowDown");
+
+            expect(scroll).not.toHaveBeenCalled();
+            TestBed.tick();
+
+            expect(scroll).toHaveBeenCalledOnceWith({
                 block: "nearest",
                 inline: "nearest",
             });
+        });
+
+        it("does not scroll the moved handle if it loses focus before rendering", () => {
+            const scroll = spyOn(handle, "scrollIntoView");
+            press("Enter");
+            press("ArrowDown");
+            handle.blur();
+
+            TestBed.tick();
+
+            expect(scroll).not.toHaveBeenCalled();
+        });
+
+        it("restores focus when returning the handle to its original DOM position drops focus", () => {
+            press("Enter");
+            press("ArrowDown");
+            press("Escape");
+            document.body.prepend(handle);
+            expect(document.activeElement).toBe(document.body);
+
+            TestBed.tick();
+
+            expect(document.activeElement).toBe(handle);
+        });
+
+        it("leaves focus on another control if it was focused before the restored order renders", () => {
+            const other = document.createElement("button");
+            document.body.appendChild(other);
+            try {
+                press("Enter");
+                press("ArrowDown");
+                press("Escape");
+                other.focus();
+
+                TestBed.tick();
+
+                expect(document.activeElement).toBe(other);
+            } finally {
+                other.remove();
+            }
         });
 
         it("does not capture arrows before pickup or modified keys", () => {

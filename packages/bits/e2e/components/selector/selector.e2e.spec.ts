@@ -69,7 +69,7 @@ test.describe("USERCONTROL Selector", () => {
         await expect(selectionElement).toContainText(SelectionType.All);
 
         await subject.select(SelectionType.None);
-        await expect(selectionElement).toContainText(SelectionType.None);
+        await expect(selectionElement).toHaveText(SelectionType.None);
 
         await subject.select(SelectionType.All);
         await subject.select(SelectionType.AllPages);

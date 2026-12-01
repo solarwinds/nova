@@ -1,4 +1,11 @@
-import { Injectable } from "@angular/core";
+import {
+    AfterRenderRef,
+    afterNextRender,
+    inject,
+    Injectable,
+    Injector,
+    OnDestroy,
+} from "@angular/core";
 
 interface KeyboardReorderContext<T> {
     getItems: () => T[];
@@ -9,7 +16,7 @@ interface KeyboardReorderContext<T> {
 
 /** Keyboard-only interaction for existing configurator drag handles. */
 @Injectable()
-export class KeyboardReorder<T> {
+export class KeyboardReorder<T> implements OnDestroy {
     public activeItem: T | undefined;
     public announcement = "";
 
@@ -18,6 +25,8 @@ export class KeyboardReorder<T> {
     private handle: HTMLElement | undefined;
     private moving = false;
     private reorderContext?: KeyboardReorderContext<T>;
+    private readonly injector = inject(Injector);
+    private pendingScroll?: AfterRenderRef;
 
     public configure(
         getItems: () => T[],
@@ -98,8 +107,12 @@ export class KeyboardReorder<T> {
                 const originalIndex = this.originalOrder.indexOf(
                     this.activeItem
                 );
-                this.applyMove(items.indexOf(this.activeItem), originalIndex);
+                const handle = this.applyMove(
+                    items.indexOf(this.activeItem),
+                    originalIndex
+                );
                 this.clear();
+                this.scrollAfterRender(handle, true);
                 this.announcement = $localize`Reordering cancelled. Original order restored.`;
             } else if (pickup) {
                 this.finish();
@@ -113,7 +126,7 @@ export class KeyboardReorder<T> {
                             : $localize`Item is already last.`;
                     return;
                 }
-                this.applyMove(from, to);
+                this.scrollAfterRender(this.applyMove(from, to));
                 this.expectedOrder = [...context.getItems()];
                 this.announcement = $localize`Item moved to position ${
                     to + 1
@@ -124,6 +137,7 @@ export class KeyboardReorder<T> {
             items.includes(item) &&
             !context.isDisabled(item)
         ) {
+            this.cancelPendingScroll();
             this.activeItem = item;
             this.originalOrder = [...items];
             this.expectedOrder = [...items];
@@ -150,7 +164,11 @@ export class KeyboardReorder<T> {
         }
     }
 
-    private applyMove(from: number, to: number): void {
+    public ngOnDestroy(): void {
+        this.cancelPendingScroll();
+    }
+
+    private applyMove(from: number, to: number): HTMLElement | undefined {
         const context = this.context;
         this.moving = true;
         try {
@@ -158,16 +176,54 @@ export class KeyboardReorder<T> {
                 context.move(from, to);
             }
             this.handle?.focus({ preventScroll: true });
-            this.handle?.scrollIntoView({
-                block: "nearest",
-                inline: "nearest",
-            });
+            return this.handle;
         } finally {
             this.moving = false;
         }
     }
 
+    private scrollAfterRender(
+        handle: HTMLElement | undefined,
+        restoreFocus = false
+    ): void {
+        this.cancelPendingScroll();
+        if (!handle?.matches(":focus")) {
+            return;
+        }
+        // The tracked handle keeps its identity, but Angular moves it during render.
+        this.pendingScroll = afterNextRender(
+            {
+                write: () => {
+                    this.pendingScroll = undefined;
+                    if (!handle.isConnected) {
+                        return;
+                    }
+                    const document = handle.ownerDocument;
+                    if (
+                        restoreFocus &&
+                        document.activeElement === document.body
+                    ) {
+                        handle.focus({ preventScroll: true });
+                    }
+                    if (handle.matches(":focus")) {
+                        handle.scrollIntoView({
+                            block: "nearest",
+                            inline: "nearest",
+                        });
+                    }
+                },
+            },
+            { injector: this.injector }
+        );
+    }
+
+    private cancelPendingScroll(): void {
+        this.pendingScroll?.destroy();
+        this.pendingScroll = undefined;
+    }
+
     private clear(): void {
+        this.cancelPendingScroll();
         this.activeItem = undefined;
         this.originalOrder = undefined;
         this.expectedOrder = undefined;

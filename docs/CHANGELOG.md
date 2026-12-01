@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [21.0.7] 📅 2026-11-27
+
 ### Fixes
 
 - `@nova-ui/dashboards` | Improved link accessibility in widget headers (WCAG 2.4.4).
@@ -32,6 +34,7 @@
 - `@nova-ui/dashboards` | Added keyboard activation and visible focus to interactive KPI and risk-score tiles while preserving native links.
 - `@nova-ui/dashboards` | Improved widget editor and Remove Widget menu focus management, keyboard navigation, and dismissal.
 - `@nova-ui/dashboards` | Preserve KPI data sources after reordering and saving. Restore focus after saving a widget only while the editor still owns the focus request.
+- `@nova-ui/dashboards` | Keep the focused keyboard reorder handle visible after its row moves to a new position.
 - `@nova-ui/dashboards` | Added keyboard reordering to dynamic items, table columns V2, and background-color rules. Generic drag/repeat components and click/tap reordering without dragging remain outside this fix.
 - `@nova-ui/bits` | Improve checkbox and switch accessible names, checkbox descriptions and states, and form-field updates in OnPush hosts. Explicit accessible names now take precedence over form-field captions.
 - `@nova-ui/bits` | Keep form-field help references separate from consumer-provided descriptions. Custom templates in control subclasses should render `resolvedAriaDescribedby` (or `descriptionIds` for checkboxes) to retain field help.

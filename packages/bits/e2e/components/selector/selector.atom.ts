@@ -1,7 +1,7 @@
 import { Locator } from "playwright-core";
 
 import { Atom, IAtomClass } from "../../atom";
-import { Helpers } from "../../setup";
+import { expect, Helpers } from "../../setup";
 import { ButtonAtom } from "../button/button.atom";
 import { CheckboxAtom } from "../checkbox/checkbox.atom";
 import { MenuPopupAtom } from "../menu-popup/menu-popup.atom";
@@ -30,25 +30,13 @@ export class SelectorAtom extends Atom {
     }
 
     public async select(selectionType: SelectionType): Promise<void> {
-        if (!((await this.getPopupAtom.getPopupBox.count()) > 0)) {
-            await this.getToggle.click();
-        }
-        await this.itemByText(selectionType).isVisible();
-        // https://playwright.dev/docs/actionability#receives-events
-        await this.itemByText(selectionType).click({ force: true });
+        await this.selectItem(this.itemByText(selectionType));
     }
 
     public async selectAppendedToBodyItem(
         selectionType: SelectionType
     ): Promise<void> {
-        if (!((await this.getPopupAtom.getPopupBoxDetached.count()) > 0)) {
-            await this.getToggle.click();
-        }
-        await this.appendedToBodyItemByText(selectionType).isVisible();
-        // https://playwright.dev/docs/actionability#receives-events
-        await this.appendedToBodyItemByText(selectionType).click({
-            force: true,
-        });
+        await this.selectItem(this.appendedToBodyItemByText(selectionType));
     }
 
     public get getCheckbox(): CheckboxAtom {
@@ -80,7 +68,14 @@ export class SelectorAtom extends Atom {
         return this.getLocator().locator(".nui-selector__toggle");
     }
 
-    private async isOpened(): Promise<void> {
-        await this.getPopupAtom.isOpened();
+    private async selectItem(item: Locator): Promise<void> {
+        const toggle = this.getToggle;
+        if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+            await toggle.click();
+        }
+        await expect(toggle).toHaveAttribute("aria-expanded", "true");
+        // Click inside the item's padding; the default point can hit the menu wrapper.
+        await item.click({ position: { x: 8, y: 8 } });
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
     }
 }
