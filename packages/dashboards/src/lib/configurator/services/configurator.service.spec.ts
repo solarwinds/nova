@@ -25,6 +25,7 @@ import {
     ComponentFactory,
     ComponentFactoryResolver,
     ComponentRef,
+    ElementRef,
     Injector,
     Renderer2,
     RendererFactory2,
@@ -181,7 +182,9 @@ describe("ConfiguratorService > ", () => {
             ],
             providers: [WidgetTypesService],
         });
-        dashboardFixture = TestBed.createComponent(DashboardComponent);
+        dashboardFixture = TestBed.createComponent(DashboardComponent, {
+            inferTagName: true,
+        });
         dashboardComponent = dashboardFixture.componentInstance;
         dashboardComponent.dashboard = { widgets: {}, positions: {} };
         dashboardComponent.gridsterConfig = { ...DEFAULT_GRIDSTER_CONFIG };
@@ -201,9 +204,7 @@ describe("ConfiguratorService > ", () => {
                 formPortalAttached: new Subject<any>(),
                 handleSubmitError: () => {},
             } as ConfiguratorComponent,
-            hostView: {
-                rootNodes: [configuratorHostElement],
-            } as any,
+            location: new ElementRef(configuratorHostElement),
             destroy: () => {},
         } as ComponentRef<ConfiguratorComponent>;
 
@@ -232,6 +233,7 @@ describe("ConfiguratorService > ", () => {
     });
 
     afterEach(() => {
+        service.ngOnDestroy();
         dashboardFixture.destroy();
         if (document.body.contains(configuratorHostElement)) {
             document.body.removeChild(configuratorHostElement);
@@ -287,6 +289,74 @@ describe("ConfiguratorService > ", () => {
             expect(closeSpy).toHaveBeenCalledWith(false);
             expect(triggerFocusSpy).not.toHaveBeenCalled();
         });
+
+        it("should keep focus on an external control when closing", () => {
+            triggerButton = document.createElement("button");
+            const external = document.createElement("button");
+            dashboardFixture.nativeElement.append(triggerButton, external);
+            triggerButton.focus();
+
+            service.open(configuratorArgs);
+            external.focus();
+            service.close();
+
+            expect(document.activeElement).toBe(external);
+        });
+
+        for (const scenario of [
+            "restore",
+            "new editor",
+            "external focus",
+            "destroyed",
+            "expired",
+        ] as const) {
+            it(`should ${
+                scenario === "restore"
+                    ? "restore focus after replacing the widget"
+                    : `cancel focus restoration: ${scenario}`
+            }`, fakeAsync(() => {
+                const widget = document.createElement("nui-widget");
+                const updated = getUpdatedWidget();
+                spyOn(dashboardComponent, "updateWidget");
+                widget.setAttribute("widget-id", updated.id);
+                triggerButton = document.createElement("button");
+                triggerButton.className = "nui-widget-header__action-edit";
+                widget.appendChild(triggerButton);
+                dashboardFixture.nativeElement.appendChild(widget);
+                triggerButton.focus();
+                expect(document.activeElement).toBe(triggerButton);
+
+                service.open(configuratorArgs).subscribe();
+                triggerButton.remove();
+                configuratorComponentRef.instance.result.next(updated);
+                const external = document.createElement("button");
+                if (scenario === "new editor") {
+                    service.open(configuratorArgs);
+                } else if (scenario === "external focus") {
+                    dashboardFixture.nativeElement.appendChild(external);
+                    external.focus();
+                    external.blur();
+                } else if (scenario === "destroyed") {
+                    service.ngOnDestroy();
+                }
+
+                tick(0);
+                if (scenario === "expired") {
+                    tick(1000);
+                }
+
+                const replacement = document.createElement("button");
+                replacement.className = "nui-widget-header__action-edit";
+                widget.appendChild(replacement);
+                dashboardFixture.changeDetectorRef.markForCheck();
+                dashboardFixture.detectChanges();
+
+                expect(document.activeElement).toBe(
+                    scenario === "restore" ? replacement : document.body
+                );
+                flush();
+            }));
+        }
     });
 
     describe("handleSubmit >", () => {

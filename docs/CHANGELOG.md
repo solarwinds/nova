@@ -22,14 +22,16 @@
 - `@nova-ui/charts` | Provide keyboard tooltip interaction state per chart through Angular DI without changing the opt-in behavior, and explicitly type the resize callback.
 - `@nova-ui/dashboards` | Provide independent keyboard reorder state through Angular DI for each supported configurator.
 - Accessibility regression tests now include WCAG 2.0 AA rules alongside later WCAG versions and synchronize popup dismissal and panel hover checks without fixed browser sleeps.
-- `@nova-ui/bits` | Preserved numeric zero values when selecting a SelectV2 option and updating its options, and added numbers to the option value type.
+- `@nova-ui/bits` | SelectV2 no longer treats falsy option values as missing. Existing `valueSelected` handlers retain their original types.
 - `@nova-ui/bits` | Improved keyboard access and focus visibility for overflowing tabs, hoverable and collapsible panels, and sortable table headers.
+- `@nova-ui/bits` | Exclude overflow scroll buttons from the tab list while preserving its accessible name and keyboard navigation. Cancel stale focus requests when the table column-width editor closes or its header is destroyed.
 - `@nova-ui/bits` | Added keyboard and non-dragging table column resizing, and keyboard resizing for LTR panels with resolvable numeric size bounds. Panel separators announce their size in whole pixels.
 - `@nova-ui/bits` | Preserved native activation of host-referenced popups.
 - `@nova-ui/charts` | Added opt-in keyboard tooltip inspection for aligned chart series and optional focusable legend series for focus-driven emphasis, with related examples and documentation.
 - `@nova-ui/dashboards` | Separated timeseries legend visibility controls from drilldown links, and added keyboard access and focus emphasis to interactive proportional chart legends.
 - `@nova-ui/dashboards` | Added keyboard activation and visible focus to interactive KPI and risk-score tiles while preserving native links.
 - `@nova-ui/dashboards` | Improved widget editor and Remove Widget menu focus management, keyboard navigation, and dismissal.
+- `@nova-ui/dashboards` | Preserve KPI data sources after reordering and saving. Restore focus after saving a widget only while the editor still owns the focus request.
 - `@nova-ui/dashboards` | Added keyboard reordering to dynamic items, table columns V2, and background-color rules. Generic drag/repeat components and click/tap reordering without dragging remain outside this fix.
 - `@nova-ui/bits` | Improve checkbox and switch accessible names, checkbox descriptions and states, and form-field updates in OnPush hosts. Explicit accessible names now take precedence over form-field captions.
 - `@nova-ui/bits` | Keep form-field help references separate from consumer-provided descriptions. Custom templates in control subclasses should render `resolvedAriaDescribedby` (or `descriptionIds` for checkboxes) to retain field help.

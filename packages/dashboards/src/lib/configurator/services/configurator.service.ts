@@ -23,17 +23,18 @@ import {
     ApplicationRef,
     ComponentFactoryResolver,
     ComponentRef,
-    EmbeddedViewRef,
     Injectable,
     Injector,
+    OnDestroy,
     Optional,
     Renderer2,
     RendererFactory2,
 } from "@angular/core";
 import { NavigationEnd, Router } from "@angular/router";
+import { CompactType } from "angular-gridster2";
 import cloneDeep from "lodash/cloneDeep";
 import isFunction from "lodash/isFunction";
-import { EMPTY, Observable, of, Subject } from "rxjs";
+import { EMPTY, Observable, of, Subject, Subscription, timer } from "rxjs";
 import { catchError, filter, switchMap, takeUntil } from "rxjs/operators";
 
 import { LoggerService, uuid } from "@nova-ui/bits";
@@ -44,14 +45,15 @@ import { IWidget } from "../../components/widget/types";
 import { WidgetUpdateOperation } from "../../configurator/services/types";
 import { WidgetTypesService } from "../../services/widget-types.service";
 import { ConfiguratorComponent } from "../components/configurator/configurator.component";
-import { CompactType } from "angular-gridster2";
 
 @Injectable()
-export class ConfiguratorService {
+export class ConfiguratorService implements OnDestroy {
+    private static readonly focusRestoreTimeoutMs = 1000;
     private renderer: Renderer2;
-    private componentRef: ComponentRef<ConfiguratorComponent>;
+    private componentRef?: ComponentRef<ConfiguratorComponent>;
     private close$: Subject<void> = new Subject<void>();
     private restoreFocus?: () => boolean;
+    private pendingFocus?: Subscription;
 
     constructor(
         private componentFactoryResolver: ComponentFactoryResolver,
@@ -66,8 +68,10 @@ export class ConfiguratorService {
     }
 
     public open(configurator: IConfigurator): Observable<void> {
+        this.cancelFocusRestore();
+        this.restoreFocus = undefined;
         const trigger = document.activeElement;
-        if (trigger instanceof HTMLElement) {
+        if (trigger instanceof HTMLElement && trigger !== document.body) {
             const dashboard = trigger.closest("nui-dashboard");
             const widgetId = trigger
                 .closest("nui-widget")
@@ -76,6 +80,9 @@ export class ConfiguratorService {
                 ".nui-widget-header__action-edit"
             );
             this.restoreFocus = () => {
+                if (dashboard && !dashboard.isConnected) {
+                    return true;
+                }
                 if (trigger.isConnected) {
                     trigger.focus({ preventScroll: true });
                     return true;
@@ -133,37 +140,114 @@ export class ConfiguratorService {
     }
 
     public close(restoreFocus = true): void {
-        if (!this.renderer) {
+        const editor = this.componentRef;
+        if (!editor) {
             return;
         }
 
-        this.close$.next();
+        const host: HTMLElement = editor.location.nativeElement;
+        const hadEditorFocus = this.canRestoreFocus(host);
         const restore = this.restoreFocus;
         this.restoreFocus = undefined;
-        this.renderer.removeChild(
-            document.body,
-            (this.componentRef.hostView as EmbeddedViewRef<any>)
-                .rootNodes[0] as HTMLElement
-        );
-        this.appRef.detachView(this.componentRef.hostView);
-        this.componentRef.destroy();
+        this.componentRef = undefined;
+        this.close$.next();
+        this.renderer.removeChild(document.body, host);
+        this.appRef.detachView(editor.hostView);
+        editor.destroy();
 
-        this.renderer.removeStyle(document.body, "overflow");
-        if (restoreFocus) {
-            restore?.();
+        if (!this.componentRef) {
+            this.renderer.removeStyle(document.body, "overflow");
+            if (restoreFocus && hadEditorFocus && this.canRestoreFocus(host)) {
+                restore?.();
+            }
         }
+    }
+
+    public ngOnDestroy(): void {
+        this.cancelFocusRestore();
+    }
+
+    private canRestoreFocus(host: HTMLElement): boolean {
+        return (
+            document.activeElement === document.body ||
+            host.contains(document.activeElement)
+        );
+    }
+
+    private cancelFocusRestore(): void {
+        this.pendingFocus?.unsubscribe();
+        this.pendingFocus = undefined;
+    }
+
+    private prepareFocusRestore(host: HTMLElement): (() => void) | undefined {
+        const restore = this.restoreFocus;
+        if (!restore || !this.canRestoreFocus(host)) {
+            return undefined;
+        }
+
+        this.cancelFocusRestore();
+        const pending = new Subscription();
+        this.pendingFocus = pending;
+        pending.add(() => {
+            if (this.pendingFocus === pending) {
+                this.pendingFocus = undefined;
+            }
+        });
+        const onFocusIn = (event: FocusEvent) => {
+            if (event.target instanceof Node && !host.contains(event.target)) {
+                pending.unsubscribe();
+            }
+        };
+        document.addEventListener("focusin", onFocusIn, true);
+        pending.add(() =>
+            document.removeEventListener("focusin", onFocusIn, true)
+        );
+        if (this.router) {
+            pending.add(
+                this.router.events
+                    .pipe(filter(event => event instanceof NavigationEnd))
+                    .subscribe(() => pending.unsubscribe())
+            );
+        }
+        // A widget can be removed or never render an edit button.
+        pending.add(
+            timer(ConfiguratorService.focusRestoreTimeoutMs).subscribe(() =>
+                pending.unsubscribe()
+            )
+        );
+
+        return () => {
+            if (pending.closed) {
+                return;
+            }
+            const renderRef = afterEveryRender(
+                () => {
+                    if (!this.canRestoreFocus(host) || restore()) {
+                        pending.unsubscribe();
+                    }
+                },
+                { injector: this.injector }
+            );
+            pending.add(() => renderRef.destroy());
+        };
     }
 
     public handleSubmit =
         (confSource: IConfiguratorSource, trySubmit: WidgetUpdateOperation) =>
-        (source: Observable<IWidget>): Observable<void> =>
-            source.pipe(
-                this.trySubmit(trySubmit, confSource),
-                this.updateDashboard(confSource.dashboardComponent)
+        (source: Observable<IWidget>): Observable<void> => {
+            const editor = this.componentRef;
+            return source.pipe(
+                this.trySubmit(trySubmit, confSource, editor),
+                this.updateDashboard(confSource.dashboardComponent, editor)
             );
+        };
 
     private trySubmit =
-        (trySubmit: WidgetUpdateOperation, confSource: IConfigurator) =>
+        (
+            trySubmit: WidgetUpdateOperation,
+            confSource: IConfigurator,
+            editor: ComponentRef<ConfiguratorComponent> | undefined
+        ) =>
         (source: Observable<IWidget>) =>
             source.pipe(
                 // eslint-disable-next-line import/no-deprecated
@@ -172,7 +256,9 @@ export class ConfiguratorService {
                         return trySubmit(widget, confSource).pipe(
                             catchError((err: any) => {
                                 this.logger.error(err);
-                                this.componentRef.instance.handleSubmitError();
+                                if (editor && editor === this.componentRef) {
+                                    editor.instance.handleSubmitError();
+                                }
                                 return EMPTY;
                             })
                         );
@@ -183,12 +269,20 @@ export class ConfiguratorService {
             );
 
     private updateDashboard =
-        (dashboardComponent: DashboardComponent) =>
+        (
+            dashboardComponent: DashboardComponent,
+            editor: ComponentRef<ConfiguratorComponent> | undefined
+        ) =>
         (source: Observable<IWidget>) =>
             new Observable<void>(observer =>
                 source.subscribe((widget: IWidget) => {
                     if (widget) {
-                        const restoreFocus = this.restoreFocus;
+                        const restoreAfterRender =
+                            editor && editor === this.componentRef
+                                ? this.prepareFocusRestore(
+                                      editor.location.nativeElement
+                                  )
+                                : undefined;
                         widget.id = widget.id || uuid();
 
                         let widgetToSet: IWidget;
@@ -234,27 +328,13 @@ export class ConfiguratorService {
                                     compactType: originalCompactType,
                                 };
                             });
-                            if (!restoreFocus) {
-                                return;
-                            }
-                            // Widget headers can be rendered asynchronously after the widget itself.
-                            const renderRef = afterEveryRender(
-                                () => {
-                                    if (
-                                        document.activeElement !==
-                                            document.body ||
-                                        restoreFocus()
-                                    ) {
-                                        renderRef.destroy();
-                                    }
-                                },
-                                // The originating widget and its injector were destroyed above.
-                                { injector: this.appRef.injector }
-                            );
+                            restoreAfterRender?.();
                         });
                     }
 
-                    this.close(!widget);
+                    if (editor === this.componentRef) {
+                        this.close(!widget);
+                    }
                     observer.next();
                 })
             );
@@ -269,8 +349,7 @@ export class ConfiguratorService {
         this.appRef.attachView(componentRef.hostView);
         this.renderer.appendChild(
             document.body,
-            (componentRef.hostView as EmbeddedViewRef<any>)
-                .rootNodes[0] as HTMLElement
+            componentRef.location.nativeElement
         );
         this.renderer.setStyle(document.body, "overflow", "hidden");
         if (this.router) {

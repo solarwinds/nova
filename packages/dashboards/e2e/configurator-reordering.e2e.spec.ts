@@ -185,6 +185,7 @@ for (const surface of ["columns", "items", "rules"] as const) {
                 .getByRole("button", { name: "Save Changes", exact: true })
                 .click();
             await expect(dialog).toHaveCount(0);
+            await expect(edit).toBeFocused();
             await edit.click();
             if (surface === "rules") {
                 await root
