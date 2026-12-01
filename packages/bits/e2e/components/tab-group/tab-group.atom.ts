@@ -12,7 +12,7 @@ export class TabGroupAtom extends Atom {
 
     public async toHaveTabInView(tab: Locator): Promise<void> {
         await expect
-            .poll(() =>
+            .poll(async () =>
                 tab.evaluate(element => {
                     const viewport =
                         element.closest("[role='tablist']")?.parentElement;

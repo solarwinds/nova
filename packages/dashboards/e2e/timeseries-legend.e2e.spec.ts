@@ -36,7 +36,7 @@ test.describe("Timeseries legend controls", () => {
         expect(toggleBounds?.height).toBe(tileBounds?.height);
         expect(
             await action.evaluate(
-                element => element.closest('[role="checkbox"]') === null
+                element => element.closest("[role='checkbox']") === null
             )
         ).toBe(true);
 

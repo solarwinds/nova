@@ -18,10 +18,10 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Helpers, expect, test } from "../../setup";
-import { Atom } from "../../atom";
 import { TabHeadingGroupAtom } from "./tab-heading-group.atom";
 import { TabHeadingAtom } from "./tab-heading.atom";
+import { Atom } from "../../atom";
+import { Helpers, expect, test } from "../../setup";
 
 test.describe("a11y: tab-heading-group", () => {
     // target-size disabled: TODO: NUI-6279 - Fix interactive element target sizes

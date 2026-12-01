@@ -122,6 +122,7 @@ interface InfoPopupState {
 
         <div style="height: 1200px" aria-hidden="true"></div>
     `,
+    // eslint-disable-next-line @angular-eslint/prefer-standalone -- Keep this demo component in its existing NgModule.
     standalone: false,
 })
 export class PopupHostToggleTestComponent {

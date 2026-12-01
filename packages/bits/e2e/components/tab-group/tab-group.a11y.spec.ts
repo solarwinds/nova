@@ -1,6 +1,6 @@
+import { TabGroupAtom } from "./tab-group.atom";
 import { Atom } from "../../atom";
 import { Helpers, expect, test } from "../../setup";
-import { TabGroupAtom } from "./tab-group.atom";
 
 test.describe("a11y: overflowing tab group", () => {
     test("should expose every tab after keyboard navigation", async ({

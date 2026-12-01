@@ -38,6 +38,7 @@ import { TableStateHandlerService } from "../table-state-handler.service";
             <button type="button" nuiTableResizer [columnIndex]="1"></button>
         </div>
     `,
+    // eslint-disable-next-line @angular-eslint/prefer-standalone -- TestBed declares this host component in an NgModule.
     standalone: false,
 })
 class TableResizerTestingComponent {

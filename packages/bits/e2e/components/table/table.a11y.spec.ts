@@ -87,7 +87,7 @@ test.describe("a11y: table", () => {
             element.style.width = "400px";
         });
         await expect
-            .poll(() =>
+            .poll(async () =>
                 container.evaluate(
                     element => element.scrollWidth > element.clientWidth
                 )
@@ -108,7 +108,7 @@ test.describe("a11y: table", () => {
         await expect(lastHeader).toBeFocused();
         await expect(lastHeader).toBeInViewport();
         await expect
-            .poll(() => container.evaluate(element => element.scrollLeft))
+            .poll(async () => container.evaluate(element => element.scrollLeft))
             .toBeGreaterThan(0);
         await expect(lastHeader).toHaveCSS("box-shadow", /inset/);
         expect(
@@ -448,14 +448,14 @@ test.describe("a11y: table", () => {
             await Helpers.page.mouse.up();
 
             await expect
-                .poll(() =>
+                .poll(async () =>
                     nameHeader.evaluate(
                         element => element.getBoundingClientRect().width
                     )
                 )
                 .toBeCloseTo(initialWidth + 30, 0);
             await expect
-                .poll(() =>
+                .poll(async () =>
                     nameBodyCell.evaluate(
                         element => element.getBoundingClientRect().width
                     )

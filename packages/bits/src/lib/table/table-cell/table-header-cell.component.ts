@@ -409,6 +409,7 @@ export class TableHeaderCellComponent
         this.tableStateHandlerService.draggedOverCell.next(undefined);
     }
 
+    /* eslint-disable @angular-eslint/prefer-inject -- Preserve the public constructor signature for existing consumers. */
     constructor(
         private columnDef: TableColumnDefDirective,
         private elementRef: ElementRef<HTMLElement>,
@@ -426,6 +427,7 @@ export class TableHeaderCellComponent
             columnType: this.columnDef.type || "default",
         };
     }
+    /* eslint-enable @angular-eslint/prefer-inject */
 
     public ngOnInit(): void {
         const alignment = this.alignment

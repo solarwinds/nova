@@ -1,6 +1,6 @@
+import { TabGroupAtom } from "./tab-group.atom";
 import { Atom } from "../../atom";
 import { Helpers, expect, test } from "../../setup";
-import { TabGroupAtom } from "./tab-group.atom";
 
 test.describe("USERCONTROL tab group", () => {
     for (const theme of ["light", "dark", "forced-colors"]) {

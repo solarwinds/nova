@@ -47,6 +47,7 @@ import { NuiFormFieldModule } from "../form-field/form-field.module";
             {{ content }}
         </nui-checkbox>
     `,
+    // eslint-disable-next-line @angular-eslint/prefer-standalone -- TestBed declares this host component in an NgModule.
     standalone: false,
 })
 class CheckboxHostComponent {
@@ -72,6 +73,7 @@ class CheckboxHostComponent {
             </nui-checkbox>
         </nui-form-field>
     `,
+    // eslint-disable-next-line @angular-eslint/prefer-standalone -- TestBed declares this host component in an NgModule.
     standalone: false,
 })
 class CheckboxFormFieldHostComponent {

@@ -93,7 +93,7 @@ export class TabHeadingGroupAtom extends Atom {
 
     public async toHaveTabInView(tab: TabHeadingAtom): Promise<void> {
         await expect
-            .poll(() =>
+            .poll(async () =>
                 tab.getLocator().evaluate(element => {
                     const viewport = element.closest(
                         ".nui-tab-headings__container"
