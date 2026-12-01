@@ -455,6 +455,10 @@ describe("Configurator keyboard reordering", () => {
                     remove = () => component.removeItem(component.items[0], 0);
                     destroy = () => component.ngOnDestroy();
                     disable = () => component.form.disable();
+                    component.form.valueChanges.subscribe(
+                        (forms: { id: string }[]) =>
+                            valueEvents.push(forms.map(form => form.id))
+                    );
                 } else if (kind === "columns") {
                     const manager =
                         jasmine.createSpyObj<ConfiguratorDataSourceManagerService>(
@@ -555,6 +559,15 @@ describe("Configurator keyboard reordering", () => {
                     press("ArrowDown");
                     expect(valueEvents).toEqual([["b", "a", "c"]]);
                 });
+            }
+
+            if (kind === "items") {
+                it("publishes only the complete new item order", fakeAsync(() => {
+                    press("Enter");
+                    press("ArrowDown");
+                    flush();
+                    expect(valueEvents).toEqual([["b", "a", "c"]]);
+                }));
             }
 
             it("does not pick up a disabled row", () => {

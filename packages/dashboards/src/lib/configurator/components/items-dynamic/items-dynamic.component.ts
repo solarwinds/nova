@@ -221,8 +221,8 @@ export class ItemsDynamicComponent
 
     private moveFormValues(index: number, toIndex: number) {
         const oldValue = this.form.at(index);
-        this.form.removeAt(index);
-        this.form.insert(toIndex, oldValue);
+        this.form.removeAt(index, { emitEvent: false });
+        this.form.insert(toIndex, oldValue, { emitEvent: false });
     }
 
     public ngOnDestroy(): void {
