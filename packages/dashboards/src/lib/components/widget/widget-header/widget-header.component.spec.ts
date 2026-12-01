@@ -147,17 +147,29 @@ describe("WidgetHeaderComponent", () => {
     });
 
     describe("link configuration > ", () => {
-        it("uses the link tooltip as aria-label of the link", () => {
+        const getLink = (): HTMLElement => {
             component.url = "http://example.com";
             component.editMode = false;
             fixture.changeDetectorRef.markForCheck();
             fixture.detectChanges();
 
-            const linkEl = bannerElement.querySelector(
+            return bannerElement.querySelector(
                 ".nui-widget-header__action-link"
             ) as HTMLElement;
+        };
 
-            expect(linkEl.getAttribute("aria-label")).toBe(
+        it("includes the widget title in the aria-label of the link", () => {
+            component.title = "CPU usage";
+
+            expect(getLink().getAttribute("aria-label")).toBe(
+                "Explore CPU usage"
+            );
+        });
+
+        it("uses the link tooltip as aria-label when the widget has no title", () => {
+            component.title = "";
+
+            expect(getLink().getAttribute("aria-label")).toBe(
                 component.linkTooltip
             );
         });
