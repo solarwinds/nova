@@ -61,7 +61,10 @@ import { TabHeadingComponent } from "../tab-heading/tab-heading.component";
 })
 class TestTabHeadingComponent {
     public isVertical = false;
-    public currentTabId: string;
+    // The group auto-selects the first enabled tab and emits `selected` during
+    // the first change detection pass. Starting with that same value keeps the
+    // [active] binding stable and avoids NG0100 in Angular 21.
+    public currentTabId = "1";
     public tabsetContent: any[] = [];
 
     @ViewChild(TabHeadingGroupComponent, { static: true })
@@ -331,6 +334,9 @@ describe("components >", () => {
         it("should skip disabled tabs during arrow navigation", () => {
             subject.addTab(true); // Tab 3 (disabled)
             subject.addTab(false); // Tab 4 (enabled)
+            // The fixture already ran CD after creation (Angular 21), so the
+            // host must be marked dirty for @for to pick up the new tabs.
+            componentFixture.changeDetectorRef.markForCheck();
             componentFixture.detectChanges();
 
             const tabs =
@@ -358,6 +364,7 @@ describe("components >", () => {
 
         it("should navigate vertically with ArrowDown and ArrowUp", () => {
             subject.isVertical = true;
+            componentFixture.changeDetectorRef.markForCheck();
             componentFixture.detectChanges();
 
             const tabs =

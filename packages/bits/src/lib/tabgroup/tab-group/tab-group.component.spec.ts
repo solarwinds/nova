@@ -81,6 +81,17 @@ describe("components > tab group", () => {
     let componentFixture: ComponentFixture<TestTabGroupComponent>;
     let subject: TestTabGroupComponent;
 
+    /**
+     * Angular 21 fixtures use zoneless change detection: a plain property
+     * change on the host component leaves its view clean, so the update pass
+     * skips it and the no-changes pass throws NG0100. Mark the host dirty
+     * before running change detection after mutating it.
+     */
+    const updateHost = () => {
+        componentFixture.changeDetectorRef.markForCheck();
+        componentFixture.detectChanges();
+    };
+
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [NuiTabsModule],
@@ -124,7 +135,7 @@ describe("components > tab group", () => {
 
     it("should expose semantic state and activate a tab with Enter and Space", () => {
         subject.secondDisabled = true;
-        componentFixture.detectChanges();
+        updateHost();
 
         const tablist =
             componentFixture.nativeElement.querySelector("[role='tablist']");
@@ -167,7 +178,7 @@ describe("components > tab group", () => {
         expect(panels[0].getAttribute("tabindex")).toBe("0");
 
         subject.vertical = true;
-        componentFixture.detectChanges();
+        updateHost();
         expect(tablist.getAttribute("aria-orientation")).toBe("vertical");
     });
 
@@ -189,7 +200,7 @@ describe("components > tab group", () => {
 
     it("should not activate a disabled tab with keyboard input", () => {
         subject.secondDisabled = true;
-        componentFixture.detectChanges();
+        updateHost();
 
         const tabs =
             componentFixture.nativeElement.querySelectorAll("[role='tab']");
@@ -312,7 +323,7 @@ describe("components > tab group", () => {
 
     it("should skip disabled tabs during arrow navigation", () => {
         subject.secondDisabled = true;
-        componentFixture.detectChanges();
+        updateHost();
 
         const tabs =
             componentFixture.nativeElement.querySelectorAll("[role='tab']");
@@ -337,7 +348,7 @@ describe("components > tab group", () => {
 
     it("should navigate vertically with ArrowDown and ArrowUp", () => {
         subject.vertical = true;
-        componentFixture.detectChanges();
+        updateHost();
 
         const tabs =
             componentFixture.nativeElement.querySelectorAll("[role='tab']");

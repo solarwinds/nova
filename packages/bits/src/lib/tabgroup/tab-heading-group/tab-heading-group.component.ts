@@ -97,7 +97,11 @@ export class TabHeadingGroupComponent
             this._ro.observe(this.el.nativeElement);
         });
 
-        this.subscribeToSelection();
+        queueMicrotask(() => {
+            this.setActiveTab();
+            this.subscribeToSelection();
+            this.checkTraverse();
+        });
 
         this._changesSubscription = this._tabs.changes.subscribe(
             (changedTabs: any) => {

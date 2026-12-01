@@ -51,7 +51,13 @@ module.exports = function (config) {
                     "--headless",
                     "--disable-translate",
                     "--disable-extensions",
+                    // Pin the browser locale so number/date formatting in tests
+                    // doesn't depend on the developer machine's OS language.
+                    "--lang=en-US",
                 ],
+                prefs: {
+                    "intl.accept_languages": "en-US,en",
+                },
             },
         },
         files: [

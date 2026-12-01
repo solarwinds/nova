@@ -85,7 +85,7 @@ describe("components >", () => {
                     bubbles: true,
                 })
             );
-            subject.disabled = true;
+            componentFixture.componentRef.setInput("disabled", true);
             componentFixture.detectChanges();
             tab.dispatchEvent(
                 new KeyboardEvent("keydown", {
@@ -99,14 +99,18 @@ describe("components >", () => {
         });
 
         it("should expose the disabled state to assistive technology", () => {
-            subject.disabled = true;
+            // setInput() marks the view dirty. Assigning subject.disabled
+            // directly would leave the root view clean under Angular 21's
+            // zoneless fixtures, so the class.disabled host binding changing
+            // between renders would throw NG0100.
+            componentFixture.componentRef.setInput("disabled", true);
             componentFixture.detectChanges();
 
             const tab =
                 componentFixture.nativeElement.querySelector("[role='tab']");
             expect(tab.getAttribute("aria-disabled")).toBe("true");
 
-            subject.disabled = false;
+            componentFixture.componentRef.setInput("disabled", false);
             componentFixture.detectChanges();
             expect(tab.getAttribute("aria-disabled")).toBeNull();
         });
