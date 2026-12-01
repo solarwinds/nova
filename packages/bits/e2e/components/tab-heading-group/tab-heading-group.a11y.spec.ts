@@ -48,6 +48,14 @@ test.describe("a11y: tab-heading-group", () => {
         await page.keyboard.press("End");
         await expect(lastTab.getLocator()).toBeFocused();
         await group.toHaveTabInView(lastTab);
+
+        const tabGroup = page.locator(
+            "#nui-demo-visual-tabgroup-responsive nui-tab-heading-group"
+        );
+        const tabList = tabGroup.locator("[role='tablist']");
+        await expect(tabGroup).toHaveAttribute("role", "group");
+        await expect(tabList.locator("[role='button']")).toHaveCount(0);
+
         await runA11yScan(
             "#nui-demo-visual-tabgroup-responsive",
             rulesToDisable

@@ -26,6 +26,8 @@
     <div class="nui-tab-headings">
         <div
             class="nui-tab-headings__container"
+            role="tablist"
+            [attr.aria-orientation]="vertical ? 'vertical' : null"
             #resizableArea
             [class.flex-column]="vertical">
             <ng-content></ng-content>

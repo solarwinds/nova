@@ -30,7 +30,11 @@ import { NuiTabsModule } from "../tabs.module";
  */
 @Component({
     selector: "nui-test-tab-heading-group-cmp",
-    template: ` <nui-tab-heading-group
+    template: ` <span id="test-tab-group-label">Test tab group</span>
+        <nui-tab-heading-group
+            id="test-tab-heading-group"
+            aria-label="Test tab group"
+            [attr.aria-labelledby]="labelledBy"
             [vertical]="isVertical"
             (selected)="updateContent($event)">
             @for (tab of tabsetContent; track tab) {
@@ -58,6 +62,7 @@ import { NuiTabsModule } from "../tabs.module";
 })
 class TestTabHeadingComponent {
     public isVertical = false;
+    public labelledBy: string | null = "test-tab-group-label";
     public currentTabId: string;
     public tabsetContent: any[] = [];
 
@@ -259,6 +264,44 @@ describe("components >", () => {
             expect(tab.id).toBe("tab-1");
             expect(tab.getAttribute("aria-controls")).toBe(panel.id);
             expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+        });
+
+        it("should scope tablist semantics and its accessible name to the tabs", async () => {
+            componentFixture.detectChanges();
+            await componentFixture.whenStable();
+            componentFixture.detectChanges();
+
+            const group: HTMLElement =
+                componentFixture.nativeElement.querySelector(
+                    "nui-tab-heading-group"
+                );
+            const tabList =
+                group.querySelector<HTMLElement>("[role='tablist']")!;
+
+            expect(group.getAttribute("role")).toBe("group");
+            expect(group.id).toBe("test-tab-heading-group");
+            expect(tabList.getAttribute("aria-label")).toBe("Test tab group");
+            expect(tabList.getAttribute("aria-labelledby")).toBe(
+                "test-tab-group-label"
+            );
+            expect(tabList.getAttribute("aria-orientation")).toBeNull();
+            expect(tabList.querySelectorAll("[role='tab']").length).toBe(2);
+            expect(tabList.querySelectorAll("[role='button']").length).toBe(0);
+
+            subject.isVertical = true;
+            componentFixture.changeDetectorRef.markForCheck();
+            componentFixture.detectChanges();
+
+            expect(tabList.getAttribute("aria-orientation")).toBe("vertical");
+
+            subject.labelledBy = null;
+            componentFixture.changeDetectorRef.markForCheck();
+            componentFixture.detectChanges();
+            expect(group.getAttribute("aria-labelledby")).toBeNull();
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+
+            expect(tabList.getAttribute("aria-labelledby")).toBeNull();
+            expect(tabList.getAttribute("aria-label")).toBe("Test tab group");
         });
 
         it("should keep only the active tab in the tab sequence", async () => {
