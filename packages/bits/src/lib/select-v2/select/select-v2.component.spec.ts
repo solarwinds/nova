@@ -38,6 +38,7 @@ import {
 } from "@angular/core/testing";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { By } from "@angular/platform-browser";
+import { take } from "rxjs";
 
 import { SelectV2Component } from "./select-v2.component";
 import { KEYBOARD_CODE } from "../../../constants/keycode.constants";
@@ -775,14 +776,17 @@ describe("components >", () => {
                     wrapperFixtureAsync.detectChanges();
                     tick();
                     const select = wrapperComponentAsync.select;
-                    const valueSelected = spyOn(select.valueSelected, "emit");
+                    let emittedValue: unknown;
+                    select.valueSelected
+                        .pipe(take(1))
+                        .subscribe(selected => (emittedValue = selected));
                     select.selectOption(select.options.first);
 
-                    expect(select.value).toBe(value);
+                    expect<unknown>(select.value).toBe(value);
                     expect(wrapperComponentAsync.selectControl.value).toBe(
                         value
                     );
-                    expect(valueSelected).toHaveBeenCalledWith(value);
+                    expect(emittedValue).toBe(value);
                     expect(select.displayText).toBe("Zero");
                     expect(select.isEmpty).toBe(false);
                 }));
@@ -805,9 +809,9 @@ describe("components >", () => {
                 wrapperFixtureAsync.detectChanges();
                 tick();
 
-                expect(wrapperComponentAsync.select.value).toBe(0);
+                expect<unknown>(wrapperComponentAsync.select.value).toBe(0);
                 expect(wrapperComponentAsync.selectControl.value).toBe(0);
-                expect(
+                expect<unknown>(
                     wrapperComponentAsync.select.getLastSelectedOption()?.value
                 ).toBe(0);
                 expect(wrapperComponentAsync.select.displayText).toBe("Zero");
