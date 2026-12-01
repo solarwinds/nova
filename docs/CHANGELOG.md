@@ -33,6 +33,7 @@
 - `@nova-ui/dashboards` | Separated timeseries legend visibility controls from drilldown links, and added keyboard access and focus emphasis to interactive proportional chart legends.
 - `@nova-ui/dashboards` | Added keyboard activation and visible focus to interactive KPI and risk-score tiles while preserving native links.
 - `@nova-ui/dashboards` | Improved widget editor and Remove Widget menu focus management, keyboard navigation, and dismissal.
+- `@nova-ui/dashboards` | Preserve the destructive icon color on the Remove Widget menu button.
 - `@nova-ui/dashboards` | Preserve KPI data sources after reordering and saving. Restore focus after saving a widget only while the editor still owns the focus request.
 - `@nova-ui/dashboards` | Keep the focused keyboard reorder handle visible after its row moves to a new position.
 - `@nova-ui/dashboards` | Added keyboard reordering to dynamic items, table columns V2, and background-color rules. Generic drag/repeat components and click/tap reordering without dragging remain outside this fix.

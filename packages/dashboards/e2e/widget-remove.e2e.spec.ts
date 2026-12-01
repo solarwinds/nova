@@ -1,5 +1,36 @@
 import { expect, Helpers, test } from "@nova-ui/bits/sdk/atoms-playwright";
 
+test.describe("Remove widget icon", () => {
+    test.beforeEach(async ({ page }) => {
+        await Helpers.prepareBrowser("test/kpi/error", page);
+        await page.locator("#edit-mode").click();
+    });
+
+    for (const [theme, criticalColor] of [
+        ["light", "rgb(221, 44, 0)"],
+        ["dark", "rgb(255, 63, 15)"],
+    ]) {
+        test(`should render the remove menu trigger icon in the critical color in ${theme} theme`, async ({
+            page,
+        }) => {
+            await page.evaluate(
+                dark =>
+                    document.documentElement.classList.toggle(
+                        "dark-nova-theme",
+                        dark
+                    ),
+                theme === "dark"
+            );
+            const trigger = page
+                .getByRole("button", { name: "Remove widget", exact: true })
+                .first();
+            await expect(
+                trigger.locator("nui-icon svg path").first()
+            ).toHaveCSS("fill", criticalColor);
+        });
+    }
+});
+
 test.describe("Remove widget menu", () => {
     test.beforeEach(async ({ page }) => {
         await Helpers.prepareBrowser("docs/widget-types/timeseries", page);
