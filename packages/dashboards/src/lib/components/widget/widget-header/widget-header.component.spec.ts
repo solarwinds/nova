@@ -123,6 +123,35 @@ describe("WidgetHeaderComponent", () => {
         });
     });
 
+    describe("link configuration > ", () => {
+        const getLink = (): HTMLElement => {
+            component.url = "http://example.com";
+            component.editMode = false;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+
+            return bannerElement.querySelector(
+                ".nui-widget-header__action-link"
+            ) as HTMLElement;
+        };
+
+        it("includes the widget title in the aria-label of the link", () => {
+            component.title = "CPU usage";
+
+            expect(getLink().getAttribute("aria-label")).toBe(
+                "Explore CPU usage"
+            );
+        });
+
+        it("uses the link tooltip as aria-label when the widget has no title", () => {
+            component.title = "";
+
+            expect(getLink().getAttribute("aria-label")).toBe(
+                component.linkTooltip
+            );
+        });
+    });
+
     describe("title icon", () => {
         it("shows the title icon on the right side of the title when provided", () => {
             component.title = "Widget title";
