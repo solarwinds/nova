@@ -164,14 +164,18 @@ describe("WidgetHeaderComponent", () => {
             expect(getLink().getAttribute("aria-label")).toBe(
                 "Explore CPU usage"
             );
+            expect(
+                bannerElement.querySelector("h2 a")?.textContent?.trim()
+            ).toBe("CPU usage");
         });
 
-        it("uses the link tooltip as aria-label when the widget has no title", () => {
+        it("renders only the Explore link with its fallback label when the widget has no title", () => {
             component.title = "";
 
             expect(getLink().getAttribute("aria-label")).toBe(
                 component.linkTooltip
             );
+            expect(bannerElement.querySelector("h2 a")).toBeNull();
         });
     });
 
