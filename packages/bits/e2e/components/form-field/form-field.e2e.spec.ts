@@ -314,11 +314,10 @@ test.describe("USERCONTROL form-field >", () => {
             );
         });
 
-        test("should be set for switch", async () => {
-            await expect(getAriaLabel(switchElement)).toHaveAttribute(
-                "aria-label",
-                "Switch"
-            );
+        test("uses the caption as the switch's accessible name", async () => {
+            await expect(
+                switchElement.getLocator().getByRole("checkbox")
+            ).toHaveAccessibleName("Switch");
         });
 
         test("should be set for radio-group", async () => {
