@@ -24,6 +24,7 @@ import {
 } from "@angular/cdk/scrolling";
 import { CdkTableModule } from "@angular/cdk/table";
 import {
+    ChangeDetectorRef,
     ElementRef,
     NO_ERRORS_SCHEMA,
     RendererFactory2,
@@ -36,6 +37,7 @@ import {
     TestBed,
     tick,
 } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { EMPTY, Subject } from "rxjs";
 
 import { TableHeaderCellComponent } from "./table-cell/table-header-cell.component";
@@ -72,6 +74,7 @@ import {
     UtilService,
 } from "../../public_api";
 import { ISelection } from "../../services/public-api";
+import { OverlayComponent } from "../overlay/overlay-component/overlay.component";
 import { SorterDirection } from "../sorter/public-api";
 
 describe("components >", () => {
@@ -911,6 +914,196 @@ describe("components >", () => {
                 expect(tableContainer.scrollWidth).toBe(
                     tableContainer.clientWidth
                 );
+            });
+
+            describe("numeric column width", () => {
+                let header: TableHeaderCellComponent;
+                let headerChangeDetector: ChangeDetectorRef;
+                let popup: jasmine.SpyObj<OverlayComponent>;
+                let input: HTMLInputElement;
+                let trigger: HTMLButtonElement;
+                let popupShowing: boolean;
+
+                beforeEach(() => {
+                    const headerDebug = fixture.debugElement
+                        .queryAll(By.directive(TableHeaderCellComponent))
+                        .find(
+                            cell =>
+                                cell.componentInstance.columnLabel === "Name"
+                        );
+                    if (!headerDebug) {
+                        throw new Error("Name header was not rendered");
+                    }
+                    header = headerDebug.componentInstance;
+                    headerChangeDetector =
+                        headerDebug.injector.get(ChangeDetectorRef);
+                    tableStateHandlerService = headerDebug.injector.get(
+                        TableStateHandlerService
+                    );
+                    popup = jasmine.createSpyObj<OverlayComponent>(
+                        "columnWidthOverlay",
+                        ["hide", "show", "getOverlayRef"],
+                        { showing: true }
+                    );
+                    popupShowing = true;
+                    Object.defineProperty(popup, "showing", {
+                        get: () => popupShowing,
+                    });
+                    popup.hide.and.callFake(() => (popupShowing = false));
+                    popup.show.and.callFake(() => (popupShowing = true));
+                    trigger = document.createElement("button");
+                    fixture.nativeElement.appendChild(trigger);
+                    popup.toggleReference = trigger;
+                    header.columnWidthOverlay = popup;
+                    input = document.createElement("input");
+                    input.type = "number";
+                    fixture.nativeElement.appendChild(input);
+                    popup.getOverlayRef.and.returnValue(
+                        jasmine.createSpyObj("overlayRef", [], {
+                            overlayElement: input,
+                        })
+                    );
+                });
+
+                function openColumnWidth(): void {
+                    popupShowing = false;
+                    header["columnWidthInput"] = new ElementRef(input);
+                    header.openColumnWidth();
+                    headerChangeDetector.markForCheck();
+                }
+
+                [46, 120, 2000].forEach(width => {
+                    it(`should apply ${width}px only to the selected column and restore focus`, () => {
+                        const assetWidth =
+                            tableStateHandlerService.getColumnWidth("asset");
+                        const setWidth = spyOn(
+                            tableStateHandlerService,
+                            "setColumnWidth"
+                        ).and.callThrough();
+                        input.value = String(width);
+                        input.focus();
+                        const event = new Event("submit", { cancelable: true });
+
+                        header.applyColumnWidth(event, input);
+
+                        expect(event.defaultPrevented).toBe(true);
+                        expect(setWidth).toHaveBeenCalledOnceWith(
+                            "name",
+                            width
+                        );
+                        expect(
+                            tableStateHandlerService.getColumnWidth("name")
+                        ).toBe(width);
+                        expect(
+                            tableStateHandlerService.getColumnWidth("asset")
+                        ).toBe(assetWidth);
+                        expect(header.columnWidthAnnouncement).toContain(
+                            String(width)
+                        );
+                        expect(popup.hide).toHaveBeenCalledTimes(1);
+                        expect(document.activeElement).toBe(trigger);
+                    });
+                });
+
+                ["", "45", "0", "-1", "Infinity"].forEach(value => {
+                    it(`should reject invalid width '${value}' without closing or applying`, () => {
+                        const setWidth = spyOn(
+                            tableStateHandlerService,
+                            "setColumnWidth"
+                        );
+                        input.value = value;
+
+                        header.applyColumnWidth(new Event("submit"), input);
+
+                        expect(header.isColumnWidthInvalid).toBe(true);
+                        expect(setWidth).not.toHaveBeenCalled();
+                        expect(popup.hide).not.toHaveBeenCalled();
+                        expect(document.activeElement).toBe(input);
+                    });
+                });
+
+                it("should cancel without changing width and return focus to the trigger", () => {
+                    const setWidth = spyOn(
+                        tableStateHandlerService,
+                        "setColumnWidth"
+                    );
+                    input.focus();
+
+                    header.closeColumnWidth();
+
+                    expect(setWidth).not.toHaveBeenCalled();
+                    expect(popup.hide).toHaveBeenCalledTimes(1);
+                    expect(document.activeElement).toBe(trigger);
+                });
+
+                it("should not steal focus already moved outside when dismissed", () => {
+                    const outside = document.createElement("button");
+                    fixture.nativeElement.appendChild(outside);
+                    outside.focus();
+
+                    header.closeColumnWidth();
+
+                    expect(popup.hide).toHaveBeenCalledTimes(1);
+                    expect(document.activeElement).toBe(outside);
+                });
+
+                it("should focus the width input after the overlay renders", () => {
+                    const inputFocus = spyOn(input, "focus").and.callThrough();
+
+                    openColumnWidth();
+                    expect(document.activeElement).toBe(trigger);
+
+                    fixture.detectChanges();
+
+                    expect(inputFocus).toHaveBeenCalledTimes(1);
+                    expect(input.value).toBe(String(header.columnWidth));
+                    expect(document.activeElement).toBe(input);
+                });
+
+                it("should not steal focus moved outside before the overlay renders", () => {
+                    const inputFocus = spyOn(input, "focus").and.callThrough();
+                    const outside = document.createElement("button");
+                    fixture.nativeElement.appendChild(outside);
+
+                    openColumnWidth();
+                    outside.focus();
+                    fixture.detectChanges();
+
+                    expect(inputFocus).not.toHaveBeenCalled();
+                    expect(document.activeElement).toBe(outside);
+                });
+
+                it("should cancel stale initial focus when the overlay is closed and reopened", () => {
+                    const inputFocus = spyOn(input, "focus").and.callThrough();
+
+                    openColumnWidth();
+                    header.closeColumnWidth(false);
+                    openColumnWidth();
+                    fixture.detectChanges();
+
+                    expect(inputFocus).toHaveBeenCalledTimes(1);
+                    expect(document.activeElement).toBe(input);
+                });
+
+                it("should cancel pending initial focus when the header is destroyed", () => {
+                    const inputFocus = spyOn(input, "focus").and.callThrough();
+                    document.body.appendChild(trigger);
+                    document.body.appendChild(input);
+                    popup.hide.and.stub();
+
+                    openColumnWidth();
+                    fixture.destroy();
+
+                    const nextFixture =
+                        TestBed.createComponent(ResizeTableComponent);
+                    nextFixture.detectChanges();
+
+                    expect(inputFocus).not.toHaveBeenCalled();
+
+                    nextFixture.destroy();
+                    trigger.remove();
+                    input.remove();
+                });
             });
         });
     });

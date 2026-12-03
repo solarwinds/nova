@@ -30,7 +30,11 @@ import { NuiTabsModule } from "../tabs.module";
  */
 @Component({
     selector: "nui-test-tab-heading-group-cmp",
-    template: ` <nui-tab-heading-group
+    template: ` <span id="test-tab-group-label">Test tab group</span>
+        <nui-tab-heading-group
+            id="test-tab-heading-group"
+            aria-label="Test tab group"
+            [attr.aria-labelledby]="labelledBy"
             [vertical]="isVertical"
             (selected)="updateContent($event)">
             @for (tab of tabsetContent; track tab) {
@@ -58,6 +62,7 @@ import { NuiTabsModule } from "../tabs.module";
 })
 class TestTabHeadingComponent {
     public isVertical = false;
+    public labelledBy: string | null = "test-tab-group-label";
     public currentTabId: string;
     public tabsetContent: any[] = [];
 
@@ -261,6 +266,44 @@ describe("components >", () => {
             expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
         });
 
+        it("should scope tablist semantics and its accessible name to the tabs", async () => {
+            componentFixture.detectChanges();
+            await componentFixture.whenStable();
+            componentFixture.detectChanges();
+
+            const group: HTMLElement =
+                componentFixture.nativeElement.querySelector(
+                    "nui-tab-heading-group"
+                );
+            const tabList =
+                group.querySelector<HTMLElement>("[role='tablist']")!;
+
+            expect(group.getAttribute("role")).toBe("group");
+            expect(group.id).toBe("test-tab-heading-group");
+            expect(tabList.getAttribute("aria-label")).toBe("Test tab group");
+            expect(tabList.getAttribute("aria-labelledby")).toBe(
+                "test-tab-group-label"
+            );
+            expect(tabList.getAttribute("aria-orientation")).toBeNull();
+            expect(tabList.querySelectorAll("[role='tab']").length).toBe(2);
+            expect(tabList.querySelectorAll("[role='button']").length).toBe(0);
+
+            subject.isVertical = true;
+            componentFixture.changeDetectorRef.markForCheck();
+            componentFixture.detectChanges();
+
+            expect(tabList.getAttribute("aria-orientation")).toBe("vertical");
+
+            subject.labelledBy = null;
+            componentFixture.changeDetectorRef.markForCheck();
+            componentFixture.detectChanges();
+            expect(group.getAttribute("aria-labelledby")).toBeNull();
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+
+            expect(tabList.getAttribute("aria-labelledby")).toBeNull();
+            expect(tabList.getAttribute("aria-label")).toBe("Test tab group");
+        });
+
         it("should keep only the active tab in the tab sequence", async () => {
             componentFixture.detectChanges();
             await componentFixture.whenStable();
@@ -271,6 +314,70 @@ describe("components >", () => {
 
             expect(tabs[0].tabIndex).toBe(0);
             expect(tabs[1].tabIndex).toBe(-1);
+        });
+
+        it("should reveal focused overflowing tabs without selecting them", () => {
+            componentFixture.detectChanges();
+            const host: HTMLElement = componentFixture.nativeElement;
+            const container = host.querySelector<HTMLElement>(
+                ".nui-tab-headings__container"
+            )!;
+            const viewport = container.parentElement!;
+            const tab = host.querySelectorAll<HTMLElement>("[role='tab']")[1];
+            spyOn(viewport, "getBoundingClientRect").and.returnValue(
+                new DOMRect(100, 0, 100, 50)
+            );
+            const tabRect = spyOn(tab, "getBoundingClientRect").and.returnValue(
+                new DOMRect(170, 0, 50, 50)
+            );
+            Object.defineProperty(viewport, "clientWidth", { value: 100 });
+            Object.defineProperty(container, "scrollWidth", { value: 300 });
+            container.style.marginLeft = "-180px";
+            tab.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+            expect(container.style.marginLeft).toBe("-200px");
+            expect(tab.getAttribute("aria-selected")).toBe("false");
+            expect(subject.tabHeadings.first.active).toBeTrue();
+
+            container.style.marginLeft = "-20px";
+            tabRect.and.returnValue(new DOMRect(80, 0, 50, 50));
+            tab.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+            expect(container.style.marginLeft).toBe("0px");
+        });
+
+        it("should not shift visible tabs or react to focus in nested tablists", () => {
+            componentFixture.detectChanges();
+            const host: HTMLElement = componentFixture.nativeElement;
+            const container = host.querySelector<HTMLElement>(
+                ".nui-tab-headings__container"
+            )!;
+            const tab = host.querySelectorAll<HTMLElement>("[role='tab']")[0];
+            spyOn(
+                container.parentElement!,
+                "getBoundingClientRect"
+            ).and.returnValue(new DOMRect(100, 0, 100, 50));
+            spyOn(tab, "getBoundingClientRect").and.returnValue(
+                new DOMRect(120, 0, 50, 50)
+            );
+            Object.defineProperty(container.parentElement!, "clientWidth", {
+                value: 100,
+            });
+            Object.defineProperty(container, "scrollWidth", { value: 300 });
+            container.style.marginLeft = "-50px";
+            tab.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+            expect(container.style.marginLeft).toBe("-50px");
+
+            const nestedList = document.createElement("div");
+            nestedList.setAttribute("role", "tablist");
+            const nestedTab = document.createElement("span");
+            nestedTab.setAttribute("role", "tab");
+            nestedList.appendChild(nestedTab);
+            container.appendChild(nestedList);
+            const measure = spyOn(nestedTab, "getBoundingClientRect");
+            nestedTab.dispatchEvent(
+                new FocusEvent("focusin", { bubbles: true })
+            );
+            expect(measure).not.toHaveBeenCalled();
+            expect(container.style.marginLeft).toBe("-50px");
         });
 
         it("should move focus with arrows, Home, and End including wrap-around", async () => {

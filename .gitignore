@@ -1,5 +1,6 @@
 .idea
 .vscode
+/.playwright-mcp/
 .angular/cache
 .tmp*
 node_modules

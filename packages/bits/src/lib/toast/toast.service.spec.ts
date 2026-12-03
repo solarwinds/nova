@@ -18,7 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { ComponentRef } from "@angular/core";
+import { ComponentRef, NgZone } from "@angular/core";
 import { fakeAsync, TestBed, tick } from "@angular/core/testing";
 
 import { IActiveToast, IToastService } from "./public-api";
@@ -32,6 +32,9 @@ import { NotificationService } from "../../services/notification-service";
 describe("services >", () => {
     describe("toast >", () => {
         let toastService: IToastService | any;
+        // Production removals reach the service from NgZone-tracked toast timers or UI events.
+        const removeInAngularZone = (toastId: number): boolean =>
+            TestBed.inject(NgZone).run(() => toastService.remove(toastId));
 
         const getToastElement = (toast: IActiveToast): HTMLElement => {
             const componentRef: ComponentRef<ToastComponent> =
@@ -349,6 +352,63 @@ describe("services >", () => {
             expect(toastService.currentlyActive).toEqual(0);
         }));
 
+        it("should reserve activation slots for synchronously created toasts", fakeAsync(() => {
+            toastService.setConfig({
+                maxOpened: 1,
+            });
+            const first = toastService.success({ message: "First" });
+            const second = toastService.info({ message: "Second" });
+            const third = toastService.warning({ message: "Third" });
+            const firstShown = jasmine.createSpy("firstShown");
+            const secondShown = jasmine.createSpy("secondShown");
+            const thirdShown = jasmine.createSpy("thirdShown");
+            first.onShown?.subscribe(firstShown);
+            second.onShown?.subscribe(secondShown);
+            third.onShown?.subscribe(thirdShown);
+
+            expect(toastService.currentlyActive).toEqual(1);
+            tick();
+            expect(firstShown).toHaveBeenCalledTimes(1);
+            expect(secondShown).not.toHaveBeenCalled();
+            expect(thirdShown).not.toHaveBeenCalled();
+            expect(toastService.currentlyActive).toEqual(1);
+
+            removeInAngularZone(first.toastId);
+            tick();
+            expect(secondShown).toHaveBeenCalledTimes(1);
+            expect(thirdShown).not.toHaveBeenCalled();
+            expect(toastService.currentlyActive).toEqual(1);
+
+            removeInAngularZone(second.toastId);
+            tick();
+            expect(thirdShown).toHaveBeenCalledTimes(1);
+            expect(toastService.currentlyActive).toEqual(1);
+
+            toastService.clear();
+            tick(300);
+            expect(toastService.toasts.length).toEqual(0);
+            expect(toastService.currentlyActive).toEqual(0);
+        }));
+
+        it("should not activate queued toasts when all toasts are cleared", fakeAsync(() => {
+            toastService.setConfig({ maxOpened: 1 });
+            const first = toastService.success({ message: "First" });
+            const queued = toastService.info({ message: "Queued" });
+            const firstHidden = jasmine.createSpy("firstHidden");
+            const queuedShown = jasmine.createSpy("queuedShown");
+            first.onHidden?.subscribe(firstHidden);
+            queued.onShown?.subscribe(queuedShown);
+
+            tick();
+            toastService.clear();
+            tick(300);
+
+            expect(firstHidden).toHaveBeenCalledTimes(1);
+            expect(queuedShown).not.toHaveBeenCalled();
+            expect(toastService.toasts.length).toEqual(0);
+            expect(toastService.currentlyActive).toEqual(0);
+        }));
+
         it("should reserve multiple available slots before activation", fakeAsync(() => {
             toastService.setConfig({ maxOpened: 2 });
             const first = toastService.success({ message: "First" });
@@ -559,6 +619,43 @@ describe("services >", () => {
             tick(400);
             expect(secondEvents.hidden).toHaveBeenCalledTimes(1);
             expect(getToastElement(second).isConnected).toBe(false);
+            expect(toastService.toasts.length).toEqual(0);
+            expect(toastService.currentlyActive).toEqual(0);
+        }));
+
+        it("should keep a queued slot reserved when removing via public events", fakeAsync(() => {
+            toastService.setConfig({ maxOpened: 1 });
+            const first = toastService.success({ message: "First" });
+            const queued = toastService.info({ message: "Queued" });
+            const next = toastService.warning({ message: "Next" });
+            const nextShown = jasmine.createSpy("nextShown");
+            next.onShown?.subscribe(nextShown);
+
+            tick();
+            toastService.remove(queued.toastId);
+            expect(toastService.currentlyActive).toEqual(1);
+            expect(nextShown).not.toHaveBeenCalled();
+
+            removeInAngularZone(first.toastId);
+            tick();
+            expect(nextShown).toHaveBeenCalledTimes(1);
+            expect(toastService.currentlyActive).toEqual(1);
+
+            toastService.clear();
+            tick(300);
+            expect(toastService.toasts.length).toEqual(0);
+            expect(toastService.currentlyActive).toEqual(0);
+        }));
+
+        it("should not activate a toast removed before its scheduled activation", fakeAsync(() => {
+            const toast = toastService.success({ message: "First" });
+            const shown = jasmine.createSpy("shown");
+            toast.onShown?.subscribe(shown);
+
+            toastService.remove(toast.toastId);
+            tick();
+
+            expect(shown).not.toHaveBeenCalled();
             expect(toastService.toasts.length).toEqual(0);
             expect(toastService.currentlyActive).toEqual(0);
         }));

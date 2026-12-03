@@ -34,6 +34,21 @@ export abstract class NuiFormFieldControl {
 
     public ariaDescribedby?: string;
 
+    /** Associates field help separately from any description supplied by the consumer. */
+    public setFormFieldDescription?(id: string | undefined): void;
+
     /** Unique id for the control. */
     public id?: string;
+
+    /** ID of the native labelable control, when different from the host ID. */
+    public nativeControlId?: string;
+
+    /** Sets an internal native control ID when the host ID would collide. */
+    public setFormFieldControlId?(id: string | undefined): void;
+
+    /** Associates the form-field caption without replacing an explicit name. */
+    public setFormFieldLabel?(
+        labelId: string | undefined,
+        caption?: string
+    ): void;
 }

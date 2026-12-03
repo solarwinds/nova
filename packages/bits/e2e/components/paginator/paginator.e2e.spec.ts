@@ -47,21 +47,6 @@ test.describe("USERCONTROL paginator", () => {
         return `${startItem}-${endItem} of ${totalItems}`;
     };
 
-    const getVisiblePageNumbers = async (
-        paginator: PaginatorAtom
-    ): Promise<number[]> => {
-        const buttonTexts = await paginator
-            .getLocator()
-            .locator(".nui-paginator__list > li > button.nui-button")
-            .evaluateAll(buttons =>
-                buttons
-                    .map(button => (button.textContent || "").trim())
-                    .filter(text => /^\d+$/.test(text))
-            );
-
-        return buttonTexts.map(text => parseInt(text, 10));
-    };
-
     const openVirtualizedPopup = async (page: Page, appendToBody: boolean) => {
         await page
             .locator("#nui-demo-virtualized-paginators")

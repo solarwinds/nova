@@ -18,12 +18,14 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
+import { A11yModule } from "@angular/cdk/a11y";
 import { ComponentPortal, PortalModule } from "@angular/cdk/portal";
 import {
     ApplicationRef,
     ComponentFactory,
     ComponentFactoryResolver,
     ComponentRef,
+    ElementRef,
     Injector,
     Renderer2,
     RendererFactory2,
@@ -35,7 +37,7 @@ import {
     TestBed,
     tick,
 } from "@angular/core/testing";
-import { Router } from "@angular/router";
+import { NavigationEnd, Router } from "@angular/router";
 import { RouterTestingModule } from "@angular/router/testing";
 import { CompactType, Gridster, GridsterItem } from "angular-gridster2";
 import { of, Subject } from "rxjs";
@@ -71,10 +73,6 @@ class MockComponentFactoryResolver {
             },
         };
     }
-}
-
-class MockInjector implements Injector {
-    get(token: any, notFoundValue?: any): any {}
 }
 
 class MockRenderer implements Partial<Renderer2> {
@@ -161,10 +159,12 @@ describe("ConfiguratorService > ", () => {
     let widgetTypesService: WidgetTypesService;
     let configuratorHostElement: HTMLElement;
     let configuratorComponentRef: ComponentRef<ConfiguratorComponent>;
+    let triggerButton: HTMLButtonElement | undefined;
 
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [
+                A11yModule,
                 Gridster,
                 GridsterItem,
                 PortalModule,
@@ -182,14 +182,17 @@ describe("ConfiguratorService > ", () => {
             ],
             providers: [WidgetTypesService],
         });
-        dashboardFixture = TestBed.createComponent(DashboardComponent);
+        dashboardFixture = TestBed.createComponent(DashboardComponent, {
+            inferTagName: true,
+        });
         dashboardComponent = dashboardFixture.componentInstance;
         dashboardComponent.dashboard = { widgets: {}, positions: {} };
         dashboardComponent.gridsterConfig = { ...DEFAULT_GRIDSTER_CONFIG };
         dashboardFixture.detectChanges();
         const appRef = TestBed.inject(ApplicationRef) as ApplicationRef;
         const router = TestBed.inject(Router);
-        appRef.attachView = (): void => {};
+        spyOn(appRef, "attachView");
+        spyOn(appRef, "detachView");
 
         configuratorHostElement = document.createElement("div");
         configuratorComponentRef = {
@@ -201,9 +204,7 @@ describe("ConfiguratorService > ", () => {
                 formPortalAttached: new Subject<any>(),
                 handleSubmitError: () => {},
             } as ConfiguratorComponent,
-            hostView: {
-                rootNodes: [configuratorHostElement],
-            } as any,
+            location: new ElementRef(configuratorHostElement),
             destroy: () => {},
         } as ComponentRef<ConfiguratorComponent>;
 
@@ -216,7 +217,7 @@ describe("ConfiguratorService > ", () => {
                 configuratorComponentRef
             ) as ComponentFactoryResolver,
             widgetTypesService,
-            new MockInjector(),
+            TestBed.inject(Injector),
             appRef,
             mockLoggerService,
             new MockRendererFactory() as RendererFactory2,
@@ -232,10 +233,13 @@ describe("ConfiguratorService > ", () => {
     });
 
     afterEach(() => {
+        service.ngOnDestroy();
         dashboardFixture.destroy();
         if (document.body.contains(configuratorHostElement)) {
             document.body.removeChild(configuratorHostElement);
         }
+        triggerButton?.remove();
+        triggerButton = undefined;
     });
 
     describe("open > ", () => {
@@ -247,6 +251,112 @@ describe("ConfiguratorService > ", () => {
             service.open(configuratorArgs);
             expect(spy).toHaveBeenCalled();
         });
+
+        it("should restore focus to the connected trigger when closed", () => {
+            triggerButton = document.createElement("button");
+            document.body.appendChild(triggerButton);
+            triggerButton.focus();
+
+            service.open(configuratorArgs);
+            triggerButton.blur();
+            expect(document.activeElement).not.toBe(triggerButton);
+            service.close();
+
+            expect(triggerButton.isConnected).toBe(true);
+            expect(document.activeElement).toBe(triggerButton);
+        });
+
+        it("should not restore focus when navigation closes the configurator", () => {
+            const router = TestBed.inject(Router);
+            const navigationEvents = new Subject<NavigationEnd>();
+            spyOnProperty(router, "events", "get").and.returnValue(
+                navigationEvents.asObservable()
+            );
+
+            triggerButton = document.createElement("button");
+            document.body.appendChild(triggerButton);
+            triggerButton.focus();
+            const triggerFocusSpy = spyOn(
+                triggerButton,
+                "focus"
+            ).and.callThrough();
+            const closeSpy = spyOn(service, "close").and.callThrough();
+
+            service.open(configuratorArgs);
+            triggerFocusSpy.calls.reset();
+            navigationEvents.next(new NavigationEnd(1, "/next", "/next"));
+
+            expect(closeSpy).toHaveBeenCalledWith(false);
+            expect(triggerFocusSpy).not.toHaveBeenCalled();
+        });
+
+        it("should keep focus on an external control when closing", () => {
+            triggerButton = document.createElement("button");
+            const external = document.createElement("button");
+            dashboardFixture.nativeElement.append(triggerButton, external);
+            triggerButton.focus();
+
+            service.open(configuratorArgs);
+            external.focus();
+            service.close();
+
+            expect(document.activeElement).toBe(external);
+        });
+
+        for (const scenario of [
+            "restore",
+            "new editor",
+            "external focus",
+            "destroyed",
+            "expired",
+        ] as const) {
+            it(`should ${
+                scenario === "restore"
+                    ? "restore focus after replacing the widget"
+                    : `cancel focus restoration: ${scenario}`
+            }`, fakeAsync(() => {
+                const widget = document.createElement("nui-widget");
+                const updated = getUpdatedWidget();
+                spyOn(dashboardComponent, "updateWidget");
+                widget.setAttribute("widget-id", updated.id);
+                triggerButton = document.createElement("button");
+                triggerButton.className = "nui-widget-header__action-edit";
+                widget.appendChild(triggerButton);
+                dashboardFixture.nativeElement.appendChild(widget);
+                triggerButton.focus();
+                expect(document.activeElement).toBe(triggerButton);
+
+                service.open(configuratorArgs).subscribe();
+                triggerButton.remove();
+                configuratorComponentRef.instance.result.next(updated);
+                const external = document.createElement("button");
+                if (scenario === "new editor") {
+                    service.open(configuratorArgs);
+                } else if (scenario === "external focus") {
+                    dashboardFixture.nativeElement.appendChild(external);
+                    external.focus();
+                    external.blur();
+                } else if (scenario === "destroyed") {
+                    service.ngOnDestroy();
+                }
+
+                tick(0);
+                if (scenario === "expired") {
+                    tick(1000);
+                }
+
+                const replacement = document.createElement("button");
+                replacement.className = "nui-widget-header__action-edit";
+                widget.appendChild(replacement);
+                dashboardFixture.changeDetectorRef.markForCheck();
+                dashboardFixture.detectChanges();
+
+                expect(document.activeElement).toBe(
+                    scenario === "restore" ? replacement : document.body
+                );
+                flush();
+            }));
+        }
     });
 
     describe("handleSubmit >", () => {

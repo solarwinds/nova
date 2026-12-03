@@ -8,9 +8,9 @@
         class="nui-risk-score-tile-indicator"
         [attr.role]="interactive ? 'button' : null"
         [tabindex]="interactive ? 0 : -1"
+        [attr.aria-label]="interactive ? accessibleName : null"
         (click)="onInteraction()"
-        (keydown.enter)="onInteraction()"
-        (keydown.space)="$event.preventDefault(); onInteraction()">
+        (keydown)="onKeydown($event)">
         <ng-container [ngTemplateOutlet]="riskScoreContent"></ng-container>
     </div>
     }

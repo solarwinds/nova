@@ -21,28 +21,48 @@
 import { RadioGroupAtom } from "./radio-group.atom";
 import { expect, Helpers, test } from "../../setup";
 
-const rulesToDisable: string[] = ["nested-interactive", "aria-required-attr"];
-
 test.describe("a11y: radio group", () => {
-    test.beforeEach(async ({ page }) => {
+    test("should check a11y of radio group", async ({ page, runA11yScan }) => {
         await Helpers.prepareBrowser(
             "radio-group/radio-group-visual-test",
             page
         );
+        await runA11yScan(RadioGroupAtom);
     });
 
-    test("should check a11y of radio group", async ({ runA11yScan }) => {
-        await runA11yScan(RadioGroupAtom, rulesToDisable);
+    test("should check radio labels, hints and a separate text editor", async ({
+        page,
+        runA11yScan,
+    }) => {
+        await Helpers.prepareBrowser("radio-group/radio-group-test", page);
+        await runA11yScan(RadioGroupAtom);
     });
 
     test("should keep preselected options checked in both color groups", async ({
         page,
     }) => {
+        await Helpers.prepareBrowser(
+            "radio-group/radio-group-visual-test",
+            page
+        );
+
+        const colorGroup = page.getByRole("radiogroup", {
+            name: "Color selection",
+            exact: true,
+        });
         await expect(
-            page.locator('#color-radio-group input[value="Green"]')
+            colorGroup.getByRole("radio", { name: "Green", exact: true })
         ).toBeChecked();
+
+        const inlineColorGroup = page.getByRole("radiogroup", {
+            name: "Inline color selection",
+            exact: true,
+        });
         await expect(
-            page.locator('#inline-color-radio-group input[value="Green"]')
+            inlineColorGroup.getByRole("radio", {
+                name: "Green",
+                exact: true,
+            })
         ).toBeChecked();
     });
 });

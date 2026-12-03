@@ -37,6 +37,7 @@ import {
 import { Subscription } from "rxjs";
 
 import { KEYBOARD_CODE } from "../../../constants/keycode.constants";
+import { scrollTabIntoView } from "../scroll-tab-into-view";
 import { TabHeadingComponent } from "../tab-heading/tab-heading.component";
 
 // <example-url>./../examples/index.html#/tabgroup</example-url>
@@ -46,15 +47,14 @@ import { TabHeadingComponent } from "../tab-heading/tab-heading.component";
     styleUrls: ["./tab-heading-group.component.less"],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        "role": "tablist",
-        "[attr.aria-orientation]": "vertical ? 'vertical' : null",
+        role: "group",
     },
     standalone: false,
 })
 export class TabHeadingGroupComponent implements OnDestroy, AfterViewInit {
     @ContentChildren(TabHeadingComponent) _tabs: QueryList<TabHeadingComponent>;
 
-    @ViewChild("resizableArea") resizableArea: ElementRef;
+    @ViewChild("resizableArea") resizableArea: ElementRef<HTMLElement>;
 
     /** If true tabs will be placed vertically */
     @Input() public vertical: boolean;
@@ -75,6 +75,7 @@ export class TabHeadingGroupComponent implements OnDestroy, AfterViewInit {
     private _traverseButtonsWidth = 60;
     private _traverseStepSize = 50;
     private _ro: ResizeObserver;
+    private labelObserver?: MutationObserver;
     private _tabSelectedSubscriptions: Subscription[] = [];
     private _changesSubscription: Subscription;
 
@@ -85,6 +86,7 @@ export class TabHeadingGroupComponent implements OnDestroy, AfterViewInit {
     ) {}
 
     public ngAfterViewInit(): void {
+        this.observeTabListLabel();
         // Observing the size of the component to check traverse
         this._ro = new ResizeObserver(entries =>
             entries.forEach(() => this.checkTraverse())
@@ -112,6 +114,30 @@ export class TabHeadingGroupComponent implements OnDestroy, AfterViewInit {
                 this.checkTraverse();
             }
         );
+    }
+
+    private observeTabListLabel(): void {
+        const host: HTMLElement = this.el.nativeElement;
+        const tabList = this.resizableArea.nativeElement;
+        const attributes = ["aria-label", "aria-labelledby"];
+        const syncLabel = () => {
+            for (const name of attributes) {
+                const value = host.getAttribute(name);
+                if (value === null) {
+                    tabList.removeAttribute(name);
+                } else {
+                    tabList.setAttribute(name, value);
+                }
+            }
+        };
+        // Existing consumers can bind the label via [attr.aria-label].
+        this.ngZone.runOutsideAngular(() => {
+            syncLabel();
+            this.labelObserver = new MutationObserver(syncLabel);
+            this.labelObserver.observe(host, {
+                attributeFilter: attributes,
+            });
+        });
     }
 
     public setActiveTab(): void {
@@ -169,8 +195,23 @@ export class TabHeadingGroupComponent implements OnDestroy, AfterViewInit {
 
         if (nextIndex >= 0) {
             event.preventDefault();
-            tabElements[nextIndex].focus();
+            tabElements[nextIndex].focus({ preventScroll: !this.vertical });
         }
+    }
+
+    public onFocusIn(event: FocusEvent): void {
+        if (this.vertical || !(event.target instanceof Element)) {
+            return;
+        }
+        const tab = event.target.closest<HTMLElement>("[role='tab']");
+        const tabList = this.resizableArea.nativeElement;
+        if (!tab || tab.closest("[role='tablist']") !== tabList) {
+            return;
+        }
+        const margin = scrollTabIntoView(tab, tabList);
+        this.setNewShift(margin);
+        this.rightTraverseEnabled = this.isTraverseRightAllowed(margin);
+        this.leftTraverseEnabled = this.isTraverseLeftAllowed(margin);
     }
 
     public checkTraverse(): void {
@@ -319,5 +360,6 @@ export class TabHeadingGroupComponent implements OnDestroy, AfterViewInit {
         this._changesSubscription?.unsubscribe();
         this._tabSelectedSubscriptions.forEach(sub => sub.unsubscribe());
         this._ro?.disconnect();
+        this.labelObserver?.disconnect();
     }
 }

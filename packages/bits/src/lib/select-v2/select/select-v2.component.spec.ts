@@ -38,6 +38,7 @@ import {
 } from "@angular/core/testing";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { By } from "@angular/platform-browser";
+import { take } from "rxjs";
 
 import { SelectV2Component } from "./select-v2.component";
 import { KEYBOARD_CODE } from "../../../constants/keycode.constants";
@@ -766,6 +767,58 @@ describe("components >", () => {
         });
 
         describe("reactive forms >", () => {
+            [0, "0", ""].forEach(value => {
+                it(`should preserve selected value ${JSON.stringify(
+                    value
+                )} (${typeof value})`, fakeAsync(() => {
+                    wrapperComponentAsync.items = [{ id: value, name: "Zero" }];
+                    wrapperFixtureAsync.changeDetectorRef.markForCheck();
+                    wrapperFixtureAsync.detectChanges();
+                    tick();
+                    const select = wrapperComponentAsync.select;
+                    let emittedValue: unknown;
+                    select.valueSelected
+                        .pipe(take(1))
+                        .subscribe(selected => (emittedValue = selected));
+                    select.selectOption(select.options.first);
+
+                    expect<unknown>(select.value).toBe(value);
+                    expect(wrapperComponentAsync.selectControl.value).toBe(
+                        value
+                    );
+                    expect(emittedValue).toBe(value);
+                    expect(select.displayText).toBe("Zero");
+                    expect(select.isEmpty).toBe(false);
+                }));
+            });
+
+            it("should preserve selected numeric zero after options change", fakeAsync(() => {
+                wrapperComponentAsync.items = [{ id: 0, name: "Zero" }];
+                wrapperFixtureAsync.changeDetectorRef.markForCheck();
+                wrapperFixtureAsync.detectChanges();
+                tick();
+                const select = wrapperComponentAsync.select;
+                select.selectOption(select.options.first);
+                const warn = spyOn(console, "warn");
+
+                wrapperComponentAsync.items = [
+                    { id: 1, name: "One" },
+                    { id: 0, name: "Zero" },
+                ];
+                wrapperFixtureAsync.changeDetectorRef.markForCheck();
+                wrapperFixtureAsync.detectChanges();
+                tick();
+
+                expect<unknown>(wrapperComponentAsync.select.value).toBe(0);
+                expect(wrapperComponentAsync.selectControl.value).toBe(0);
+                expect<unknown>(
+                    wrapperComponentAsync.select.getLastSelectedOption()?.value
+                ).toBe(0);
+                expect(wrapperComponentAsync.select.displayText).toBe("Zero");
+                expect(wrapperComponentAsync.select.isEmpty).toBe(false);
+                expect(warn).not.toHaveBeenCalled();
+            }));
+
             it("should set value through formControl", () => {
                 const itemToSet = wrapperWithFormControlComponent.items[3];
                 wrapperWithFormControlComponent.selectControl.setValue(

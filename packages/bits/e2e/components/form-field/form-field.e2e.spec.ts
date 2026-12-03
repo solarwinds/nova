@@ -314,11 +314,10 @@ test.describe("USERCONTROL form-field >", () => {
             );
         });
 
-        test("should be set for switch", async () => {
-            await expect(getAriaLabel(switchElement)).toHaveAttribute(
-                "aria-label",
-                "Switch"
-            );
+        test("uses the caption as the switch's accessible name", async () => {
+            await expect(
+                switchElement.getLocator().getByRole("checkbox")
+            ).toHaveAccessibleName("Switch");
         });
 
         test("should be set for radio-group", async () => {
@@ -396,6 +395,81 @@ test.describe("USERCONTROL form-field >", () => {
             "Dashboard description"
         );
         await expect(textbox.input).toHaveAccessibleName("Textbox");
+    });
+
+    test("does not repeat a checkbox caption that matches its label", async ({
+        page,
+    }) => {
+        const checkbox = page.locator(
+            "#nui-form-field-test-checkbox input[type=checkbox]"
+        );
+        await expect(checkbox).toHaveAccessibleName("Checkbox");
+    });
+
+    test("includes the caption and checkbox text in its accessible name", async ({
+        page,
+    }) => {
+        const field = page.locator("#nui-form-field-test-checkbox-caption");
+        const checkbox = field.getByRole("checkbox");
+        await expect(checkbox).toHaveAccessibleName("Convert to UTC");
+        await checkbox.focus();
+        await checkbox.press("Space");
+        await expect(checkbox).toBeChecked();
+    });
+
+    test("includes the caption and switch text in its accessible name", async ({
+        page,
+    }) => {
+        const field = page.locator("#nui-form-field-test-switch-caption");
+        const control = field.getByRole("checkbox");
+        await expect(control).toHaveAccessibleName(
+            "Notifications Email alerts"
+        );
+        await control.focus();
+        await control.press("Space");
+        await expect(control).toHaveAttribute("aria-checked", "true");
+        await expect(control).toHaveAccessibleName(
+            "Notifications Email alerts"
+        );
+    });
+
+    test("preserves explicit and caption-only switch names", async ({
+        page,
+    }) => {
+        const control = page
+            .locator("#nui-form-field-test-switch-explicit")
+            .getByRole("checkbox");
+        await expect(control).toHaveAccessibleName(
+            "Notifications Email alerts by email"
+        );
+        await expect(
+            page.locator("#nui-form-field-test-switch [role=checkbox]")
+        ).toHaveAccessibleName("Switch");
+    });
+
+    test("preserves caller descriptions when field hints are cleared", async ({
+        page,
+    }) => {
+        const field = page.locator("#nui-form-field-test-merged-description");
+        const input = field.locator("input");
+        const helpId = await field
+            .locator(".nui-form-field__help")
+            .getAttribute("id");
+        await expect(input).toHaveAccessibleDescription(
+            "Use your work email. Provide a value."
+        );
+        await expect(input).toHaveAttribute(
+            "aria-describedby",
+            `nui-form-field-caller-description ${helpId}`
+        );
+        await page
+            .getByRole("button", { name: "Clear field hints", exact: true })
+            .click();
+        await expect(input).toHaveAccessibleDescription("Use your work email.");
+        await expect(input).toHaveAttribute(
+            "aria-describedby",
+            "nui-form-field-caller-description"
+        );
     });
 
     test("describes supported controls from visible field help and removes cleared hints", async ({

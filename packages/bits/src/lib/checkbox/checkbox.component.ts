@@ -18,6 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
+import { ContentObserver } from "@angular/cdk/observers";
 import {
     AfterViewInit,
     ChangeDetectionStrategy,
@@ -26,6 +27,7 @@ import {
     ElementRef,
     EventEmitter,
     forwardRef,
+    inject,
     Input,
     OnDestroy,
     Output,
@@ -43,7 +45,10 @@ import {
     DOCUMENT_CLICK_EVENT,
 } from "../../constants/event.constants";
 import { KEYBOARD_CODE } from "../../constants/keycode.constants";
+import { _uniqueId } from "../../functions/unique-id";
 import { EventBusService } from "../../services/event-bus.service";
+import { FormFieldDescription } from "../form-field/form-field-description";
+import { formFieldCaptionRepeatsLabel } from "../form-field/form-field-label";
 import { NuiFormFieldControl } from "../form-field/public-api";
 
 @Component({
@@ -91,12 +96,12 @@ export class CheckboxComponent
      * Input to set aria label text
      */
     @Input() public get ariaLabel(): string {
-        return this._ariaLabel;
+        return this._ariaLabel ?? this.defaultAriaLabel;
     }
 
     // changing the value with regular @Input doesn't trigger change detection
     // so we need to do that manually in the setter
-    public set ariaLabel(value: string) {
+    public set ariaLabel(value: string | undefined) {
         if (value !== this._ariaLabel) {
             this._ariaLabel = value;
             this.changeDetector.markForCheck();
@@ -119,9 +124,15 @@ export class CheckboxComponent
     }
 
     private _ariaDescribedby: string;
+    private readonly formFieldDescription = new FormFieldDescription();
 
     /** Unique id for the control. */
     @Input() public id: string;
+
+    /** Native input ID; in a form field, use it to associate an external label. */
+    public get nativeControlId(): string | undefined {
+        return this.formFieldControlId ?? this.id;
+    }
 
     /**
      * Sets "name" attribute for inner input element of nui-checkbox
@@ -202,10 +213,19 @@ export class CheckboxComponent
     @ViewChild("checkboxLabel")
     public checkboxLabel: ElementRef;
 
-    private rendererListener: Function;
+    private rendererListener: () => void;
     private sub: Subscription;
+    private contentObserverSubscription: Subscription | undefined;
+    private readonly contentObserver = inject(ContentObserver);
 
-    private _ariaLabel: string = $localize`Checkbox`;
+    public readonly defaultAriaLabel = $localize`Checkbox`;
+    public readonly contentId = _uniqueId("nui-checkbox-content-");
+    public readonly hintId = _uniqueId("nui-checkbox-hint-");
+
+    private formFieldControlId: string | undefined;
+    private _ariaLabel: string | undefined;
+    private formFieldLabelId: string | undefined;
+    private formFieldCaption: string | undefined;
 
     private keysAction = [KEYBOARD_CODE.SPACE, KEYBOARD_CODE.ENTER].map(String);
 
@@ -216,6 +236,7 @@ export class CheckboxComponent
     ) {}
 
     public ngAfterViewInit(): void {
+        this.updateContentObserver();
         this.rendererListener = this.renderer.listen(
             this.inputViewContainer.element.nativeElement,
             "keydown",
@@ -245,11 +266,83 @@ export class CheckboxComponent
     }
 
     public getAriaChecked(): "true" | "false" | "mixed" {
+        if (this.indeterminate) {
+            return "mixed";
+        }
+
         if (this.checked) {
             return "true";
         }
 
-        return this.indeterminate ? "mixed" : "false";
+        return "false";
+    }
+
+    public get descriptionIds(): string | null {
+        return (
+            [
+                this.formFieldDescription.resolve(this.ariaDescribedby),
+                this.hint ? this.hintId : null,
+            ]
+                .filter(Boolean)
+                .join(" ") || null
+        );
+    }
+
+    public setFormFieldDescription(id: string | undefined): void {
+        if (this.formFieldDescription.set(id)) {
+            this.changeDetector.markForCheck();
+        }
+    }
+
+    public setFormFieldLabel(
+        labelId: string | undefined,
+        caption?: string
+    ): void {
+        if (
+            this.formFieldLabelId !== labelId ||
+            this.formFieldCaption !== caption
+        ) {
+            this.formFieldLabelId = labelId;
+            this.formFieldCaption = caption;
+            this.updateContentObserver();
+            this.changeDetector.markForCheck();
+        }
+    }
+
+    public setFormFieldControlId(id: string | undefined): void {
+        if (this.formFieldControlId !== id) {
+            this.formFieldControlId = id;
+            this.changeDetector.markForCheck();
+        }
+    }
+
+    public get labelIds(): string | null {
+        if (this.ariaLabelledby) {
+            return this.ariaLabelledby;
+        }
+        if (this._ariaLabel) {
+            return null;
+        }
+        const captionId = formFieldCaptionRepeatsLabel(
+            this.formFieldCaption,
+            this.checkboxContent?.nativeElement.textContent
+        )
+            ? undefined
+            : this.formFieldLabelId;
+        return [captionId, this.contentId].filter(Boolean).join(" ");
+    }
+
+    // OnPush does not see projected text changes, which decide whether the caption repeats it.
+    private updateContentObserver(): void {
+        const shouldObserve = !!this.formFieldCaption && !!this.checkboxContent;
+        if (shouldObserve && !this.contentObserverSubscription) {
+            this.contentObserverSubscription = this.contentObserver
+                .observe(this.checkboxContent.nativeElement)
+                .subscribe(() => this.changeDetector.markForCheck());
+        } else if (!shouldObserve && this.contentObserverSubscription) {
+            this.contentObserverSubscription.unsubscribe();
+            this.contentObserverSubscription = undefined;
+        }
     }
 
     /**
@@ -264,6 +357,8 @@ export class CheckboxComponent
      * @param event Changed nui-checkbox component
      */
     public changeHandler(event: CheckboxChangeEvent): void {
+        this.indeterminate = false;
+        this.changeDetector.markForCheck();
         this.valueChange.emit(event);
         const checked = !!event.target?.checked;
         this.onChange(checked);
@@ -303,6 +398,7 @@ export class CheckboxComponent
         if (this.sub) {
             this.sub.unsubscribe();
         }
+        this.contentObserverSubscription?.unsubscribe();
     }
 
     private handleKeyboardActions(): void {

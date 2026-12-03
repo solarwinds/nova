@@ -3,6 +3,8 @@
     <nui-radio-group
         id="fruit-radio-group"
         name="fruit"
+        ariaLabel="Fruit selection"
+        i18n-ariaLabel
         [(value)]="selectedFruit">
         @for (fruit of fruits; track fruit) {
         <nui-radio
@@ -19,6 +21,8 @@
     <nui-radio-group
         id="color-radio-group"
         name="color"
+        ariaLabel="Color selection"
+        i18n-ariaLabel
         [(value)]="selectedColor">
         @for (color of colors; track color) {
         <nui-radio
@@ -37,6 +41,8 @@
         class="nui-radio-group-inline"
         id="inline-color-radio-group"
         name="inline-color"
+        ariaLabel="Inline color selection"
+        i18n-ariaLabel
         [(value)]="selectedColor">
         @for (color of colors; track color) {
         <nui-radio
