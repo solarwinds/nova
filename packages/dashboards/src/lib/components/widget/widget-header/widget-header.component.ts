@@ -129,6 +129,15 @@ export class WidgetHeaderComponent implements OnInit, OnDestroy, AfterViewInit {
 
     public linkTooltip = $localize`Explore this data`;
 
+    public get trimmedTitle(): string {
+        return this.title?.trim() ?? "";
+    }
+
+    public get linkAriaLabel(): string {
+        const title = this.trimmedTitle;
+        return title ? $localize`Explore ${title}:title:` : this.linkTooltip;
+    }
+
     private readonly widgetConfigurationService = inject(
         WidgetConfigurationService,
         { optional: true }

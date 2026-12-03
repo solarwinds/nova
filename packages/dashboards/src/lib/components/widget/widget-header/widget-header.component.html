@@ -55,7 +55,7 @@
                     }
 
                     <!-- link version of the header -->
-                    @if (url && !editMode) {
+                    @if (trimmedTitle && url && !editMode) {
                     <h2
                         class="nui-text-widget nui-widget__header__content-title"
                         [attr.id]="titleId"
@@ -97,10 +97,11 @@
             <div class="nui-widget__header__content-actions">
                 @if (url && !editMode) {
                 <a
+                    class="nui-widget-header__action-link"
                     nui-button
                     displayStyle="action"
                     [href]="url"
-                    [attr.aria-label]="linkTooltip"
+                    [ariaLabel]="linkAriaLabel"
                     (click)="prepareLink($event)"
                     (mouseenter)="prepareLink($event)"
                     icon="external-link"
