@@ -55,7 +55,7 @@
                     }
 
                     <!-- link version of the header -->
-                    @if (title && url && !editMode) {
+                    @if (trimmedTitle && url && !editMode) {
                     <h2
                         class="nui-text-widget nui-widget__header__content-title"
                         [attr.id]="titleId"

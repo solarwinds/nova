@@ -146,13 +146,17 @@ describe("WidgetHeaderComponent", () => {
             ).toBe("CPU usage");
         });
 
-        it("renders only the Explore link with its fallback label when the widget has no title", () => {
-            component.title = "";
+        ["", " "].forEach(title => {
+            it(`renders only the Explore link with its fallback label for title ${JSON.stringify(
+                title
+            )}`, () => {
+                component.title = title;
 
-            expect(getLink().getAttribute("aria-label")).toBe(
-                component.linkTooltip
-            );
-            expect(bannerElement.querySelector("h2 a")).toBeNull();
+                expect(getLink().getAttribute("aria-label")).toBe(
+                    component.linkTooltip
+                );
+                expect(bannerElement.querySelector("h2 a")).toBeNull();
+            });
         });
     });
 
