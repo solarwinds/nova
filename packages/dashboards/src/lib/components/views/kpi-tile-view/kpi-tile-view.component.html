@@ -57,21 +57,19 @@
                 </span>
             </div>
             } @else {
-            <ng-template #kpiValueRaw>
-                <div
-                    class="nui-kpi-indicator__value nui-kpi-indicator__zoom-container__row"
-                    [style.font-size]="fontSize"
-                    [title]="value">
-                    <span
-                        nuiZoomContent
-                        [useZoom]="false"
-                        [margin]="margin"
-                        [scaleIN$]="getScaleBroker('value')?.out$"
-                        [scaleOUT$]="getScaleBroker('value')?.in$">
-                        {{ value }}
-                    </span>
-                </div>
-            </ng-template>
+            <div
+                class="nui-kpi-indicator__value nui-kpi-indicator__zoom-container__row"
+                [style.font-size]="fontSize"
+                [title]="value">
+                <span
+                    nuiZoomContent
+                    [useZoom]="false"
+                    [margin]="margin"
+                    [scaleIN$]="getScaleBroker('value')?.out$"
+                    [scaleOUT$]="getScaleBroker('value')?.in$">
+                    {{ value }}
+                </span>
+            </div>
             } @if (units) {
             <div
                 class="nui-kpi-indicator__units nui-kpi-indicator__zoom-container__row"
