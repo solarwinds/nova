@@ -1,5 +1,11 @@
 # Changelog
 
+## [21.0.7] 📅 2026-12-01
+
+### Added
+
+- `@nova-ui/bits` | Added `panel-collapse` and `panel-expand` icons.
+
 ## [21.0.5] 📅 2026-12-01
 
 ### Fixes
