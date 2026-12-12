@@ -50,6 +50,31 @@ describe("components >", () => {
             expect(subject.severityIcon).toBe(`severity_${subject.severity}`);
         });
 
+        it("uses the requested heading level for the dialog title", () => {
+            subject.title = "Dialog title";
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector("h1").textContent).toBe(
+                "Dialog title"
+            );
+
+            subject.headingLevel = 2;
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector("h1")).toBeNull();
+            const heading: HTMLElement =
+                fixture.nativeElement.querySelector("h2.h1.dialog-title");
+            expect(heading.textContent).toBe("Dialog title");
+
+            subject.headingLevel = 1;
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector("h2")).toBeNull();
+            expect(fixture.nativeElement.querySelector("h1").textContent).toBe(
+                "Dialog title"
+            );
+        });
+
         it("should emit event outside from dialog header", () => {
             spyOn(subject.closed, "emit");
             const event = { event: {} as MouseEvent };
