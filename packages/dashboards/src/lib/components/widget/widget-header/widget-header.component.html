@@ -44,13 +44,18 @@
                 ">
                 <div class="nui-widget__header__content-title-row">
                     <!-- text only header with no url defined -->
-                    @if (!url || editMode) {
+                    @if (trimmedTitle && (!url || editMode)) {
                     <h2
                         class="nui-text-widget nui-widget__header__content-title"
                         [attr.id]="titleId"
                         [title]="title">
                         {{ title }}
                     </h2>
+                    } @else if (!trimmedTitle && (!url || editMode)) {
+                    <div
+                        class="h2 nui-text-widget nui-widget__header__content-title"
+                        [attr.id]="titleId"
+                        [title]="title"></div>
                     }
 
                     <!-- link version of the header -->

@@ -183,6 +183,30 @@ describe("WidgetHeaderComponent", () => {
         });
     });
 
+    describe("title", () => {
+        it("exposes a heading only when the title has text", () => {
+            const getHeading = (): HTMLElement | null =>
+                bannerElement.querySelector(
+                    "h2.nui-widget__header__content-title"
+                );
+
+            component.title = "  ";
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(getHeading()).toBeNull();
+
+            component.title = "CPU usage";
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(getHeading()?.textContent?.trim()).toBe("CPU usage");
+
+            component.title = "";
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(getHeading()).toBeNull();
+        });
+    });
+
     describe("title icon", () => {
         it("shows the title icon on the right side of the title when provided", () => {
             component.title = "Widget title";
@@ -373,13 +397,30 @@ describe("WidgetHeaderComponent titleId", () => {
         );
     });
 
-    it("returns null and omits the h2 id when the title is empty", () => {
+    it("returns null and omits the title id when the title is empty", () => {
         component.title = "";
         fixture.detectChanges();
 
-        const titleElement = fixture.nativeElement.querySelector("h2");
+        const titleElement = fixture.nativeElement.querySelector(
+            ".nui-widget__header__content-title"
+        );
 
         expect(component.titleId).toBeNull();
+        expect(titleElement.tagName).toBe("DIV");
         expect(titleElement.hasAttribute("id")).toBeFalse();
+    });
+
+    it("preserves the title id for a whitespace-only title", () => {
+        component.title = " ";
+        fixture.detectChanges();
+
+        const titleElement = fixture.nativeElement.querySelector(
+            ".nui-widget__header__content-title"
+        );
+
+        expect(titleElement.getAttribute("id")).toBe(
+            widgetConfigurationService.titleId
+        );
+        expect(titleElement.tagName).toBe("DIV");
     });
 });
