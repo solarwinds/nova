@@ -907,27 +907,57 @@ describe("TableWidgetComponent", () => {
     });
 
     describe("scroll region labeling >", () => {
-        it("includes the widget title and table ids when the service exists", () => {
+        it("labels the scroll region and search landmark with the widget title", () => {
             const widgetConfigurationService = new WidgetConfigurationService();
             (component as any).widgetConfigurationService =
                 widgetConfigurationService;
+            component.isSearchEnabled = true;
+            component.changeDetector.markForCheck();
+            fixture.detectChanges();
             const tableElement = fixture.nativeElement.querySelector(
                 "table"
             ) as HTMLTableElement;
+            const search = fixture.nativeElement.querySelector(
+                "nui-search"
+            ) as HTMLElement;
+            const searchInput = search.querySelector(
+                "input"
+            ) as HTMLInputElement;
+            const searchLabel = search.querySelector(
+                "label"
+            ) as HTMLLabelElement;
 
             expect(component.scrollRegionLabelledBy.split(" ")).toEqual([
                 widgetConfigurationService.titleId,
                 tableElement.id,
             ]);
+            expect(search.getAttribute("aria-labelledby")?.split(" ")).toEqual([
+                searchLabel.id,
+                widgetConfigurationService.titleId,
+            ]);
+            expect(searchInput.getAttribute("aria-labelledby")).toBe(
+                searchLabel.id
+            );
+            expect(searchLabel.htmlFor).toBe(searchInput.id);
         });
 
-        it("uses only the table id when the service is absent", () => {
+        it("uses local labels when the service is absent", () => {
             (component as any).widgetConfigurationService = null;
+            component.isSearchEnabled = true;
+            component.changeDetector.markForCheck();
+            fixture.detectChanges();
             const tableElement = fixture.nativeElement.querySelector(
                 "table"
             ) as HTMLTableElement;
+            const search = fixture.nativeElement.querySelector(
+                "nui-search"
+            ) as HTMLElement;
+            const searchLabel = search.querySelector(
+                "label"
+            ) as HTMLLabelElement;
 
             expect(component.scrollRegionLabelledBy).toBe(tableElement.id);
+            expect(search.getAttribute("aria-labelledby")).toBe(searchLabel.id);
         });
     });
 });
