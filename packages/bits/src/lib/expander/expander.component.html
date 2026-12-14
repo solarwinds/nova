@@ -19,6 +19,7 @@
             [iconColor]="getIconColor()"
             aria-hidden="true"
             icon="{{ open ? 'triangle-down' : 'triangle-right' }}"></nui-icon>
+
         <div
             class="nui-expander__header-content-wrapper"
             [class.nui-expander__custom-header--empty]="
@@ -33,6 +34,7 @@
                 ">
                 <ng-content select="[nuiExpanderHeader]"></ng-content>
             </div>
+
             @if (isCustomHeaderContentEmpty) {
             <div
                 class="nui-expander__header-content"
@@ -42,10 +44,13 @@
                     class="nui-expander__header-content-icon"
                     [icon]="icon"></nui-icon>
                 }
+
                 <span class="nui-expander__header-title">{{ header }}</span>
             </div>
+            }
         </div>
     </div>
+
     <div
         class="nui-expander__body-wrapper"
         [id]="bodyId"
@@ -57,6 +62,5 @@
             @expandContent>
             <ng-content></ng-content>
         </div>
-        }
     </div>
 </div>

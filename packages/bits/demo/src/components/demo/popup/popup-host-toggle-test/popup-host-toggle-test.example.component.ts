@@ -36,33 +36,35 @@ interface InfoPopupState {
         <button id="focus-start" type="button">Start keyboard test</button>
 
         <form (ngSubmit)="formSubmissions = formSubmissions + 1">
-            <nui-popup
-                *ngFor="let popup of infoPopups"
-                [id]="popup.id"
-                [isHostToggleRef]="true"
-                [isOpen]="popup.isOpen"
-                (opened)="onPopupOpenedChange(popup, $event)"
-            >
-                <button
-                    nui-button
-                    type="button"
-                    displayStyle="action"
-                    [ariaLabel]="popup.label"
-                    [attr.aria-expanded]="popup.isOpen"
-                    (click)="openPopup(popup)"
-                    (mouseenter)="setPopupHoverState(popup, true)"
-                    (mouseleave)="setPopupHoverState(popup, false)"
-                    (focus)="setPopupFocusState(popup, true)"
-                    (blur)="setPopupFocusState(popup, false)"
-                    (keydown.escape)="dismissPopup(popup, $event)"
-                >
-                    <nui-icon
-                        icon="severity_info"
-                        [decorative]="true"
-                    ></nui-icon>
-                </button>
-                <div popupAreaContent>{{ popup.content }}</div>
-            </nui-popup>
+            @for (popup of infoPopups; track popup.id) {
+                <nui-popup
+                    [id]="popup.id"
+                    [isHostToggleRef]="true"
+                    [isOpen]="popup.isOpen"
+                    (opened)="onPopupOpenedChange(popup, $event)">
+            
+                    <button
+                        nui-button
+                        type="button"
+                        displayStyle="action"
+                        [ariaLabel]="popup.label"
+                        [attr.aria-expanded]="popup.isOpen"
+                        (click)="openPopup(popup)"
+                        (mouseenter)="setPopupHoverState(popup, true)"
+                        (mouseleave)="setPopupHoverState(popup, false)"
+                        (focus)="setPopupFocusState(popup, true)"
+                        (blur)="setPopupFocusState(popup, false)"
+                        (keydown.escape)="dismissPopup(popup, $event)">
+            
+                        <nui-icon
+                            icon="severity_info"
+                            [decorative]="true">
+                        </nui-icon>
+                    </button>
+            
+                    <div popupAreaContent>{{ popup.content }}</div>
+                </nui-popup>
+            }
 
             <fieldset>
                 <legend i18n>Preferred polling method</legend>

@@ -39,22 +39,24 @@ import { SpinnerComponent } from "../spinner/spinner.component";
 @Component({
     template: `
         <div [formGroup]="form">
-            <span id="dashboard-guidance">Keep the name recognizable</span>
-            <nui-form-field
-                [control]="form.controls['input']"
-                [caption]="caption"
-                [hint]="hint">
-                <nui-textbox
-                    *ngIf="showTextbox"
-                    formControlName="input"
-                    [id]="controlId"
-                    [ariaDescribedby]="description"
-                    [ariaLabel]="ariaLabel"></nui-textbox>
-                <nui-validation-message for="required" [show]="false">
-                    This is required
-                </nui-validation-message>
-            </nui-form-field>
-        </div>
+    <span id="dashboard-guidance">Keep the name recognizable</span>
+    <nui-form-field
+        [control]="form.controls['input']"
+        [caption]="caption"
+        [hint]="hint">
+        @if (showTextbox) {
+            <nui-textbox
+                formControlName="input"
+                [id]="controlId"
+                [ariaDescribedby]="description"
+                [ariaLabel]="ariaLabel">
+            </nui-textbox>
+        }
+        <nui-validation-message for="required" [show]="false">
+            This is required
+        </nui-validation-message>
+    </nui-form-field>
+</div>
     `,
     standalone: false,
 })
@@ -101,25 +103,29 @@ class OnPushTextboxFormComponent {
 
 @Component({
     template: `
-        <div [formGroup]="form">
-            <ng-container *ngIf="showPasswords">
-                <nui-form-field caption="Password / Key" [control]="form.controls.authentication">
-                    <nui-textbox
-                        type="password"
-                        formControlName="authentication"
-                        ariaDescribedby="authentication-description"></nui-textbox>
-                    <span id="authentication-description">Authentication guidance</span>
-                </nui-form-field>
-                <nui-form-field caption="Password / Key" [control]="form.controls.privacy">
-                    <nui-textbox
-                        type="password"
-                        formControlName="privacy"
-                        ariaDescribedby="privacy-description"></nui-textbox>
-                    <span id="privacy-description">Privacy guidance</span>
-                </nui-form-field>
-            </ng-container>
-        </div>
-        <button data-test="show" (click)="showPasswords = true">Show</button>
+       <div [formGroup]="form">
+    @if (showPasswords) {
+        <nui-form-field caption="Password / Key" [control]="form.controls.authentication">
+            <nui-textbox
+                type="password"
+                formControlName="authentication"
+                ariaDescribedby="authentication-description">
+            </nui-textbox>
+            <span id="authentication-description">Authentication guidance</span>
+        </nui-form-field>
+
+        <nui-form-field caption="Password / Key" [control]="form.controls.privacy">
+            <nui-textbox
+                type="password"
+                formControlName="privacy"
+                ariaDescribedby="privacy-description">
+            </nui-textbox>
+            <span id="privacy-description">Privacy guidance</span>
+        </nui-form-field>
+    }
+</div>
+
+<button data-test="show" (click)="showPasswords = true">Show</button>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false,

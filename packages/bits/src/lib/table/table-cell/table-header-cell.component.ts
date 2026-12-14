@@ -69,63 +69,69 @@ import { NonResizableColumnTypes, TableAlignmentOptions } from "../types";
         role: "columnheader",
         class: "nui-table__table-header-cell",
     },
-    template: ` <ng-content></ng-content>
-        @if (sortingState.isColumnSorted) {
-        <nui-icon
-            class="nui-table__sorting-icon"
-            [icon]="sortingState.sortingIcon"
-            iconColor="gray"
-        ></nui-icon>
-        <ng-container *ngIf="isColumnResizable()">
-            <button
-                #resizer
-                type="button"
-                nuiTableResizer
-                [attr.aria-label]="resizeAriaLabel"
-                aria-haspopup="dialog"
-                [attr.aria-expanded]="columnWidthOverlay.showing"
-                [columnIndex]="currentCellIndex"
-                (resizerMovement)="onColumnWidthChange($event)"
-                (resizeRequested)="openColumnWidth()"
-            ></button>
-            <nui-overlay
-                #columnWidthOverlay
-                [toggleReference]="resizer"
-                roleAttr="dialog"
-                [ariaLabel]="columnWidthDialogLabel"
-                (clickOutside)="closeColumnWidth(false)"
+    template: `<ng-content></ng-content>
+
+@if (sortingState.isColumnSorted) {
+    <nui-icon
+        class="nui-table__sorting-icon"
+        [icon]="sortingState.sortingIcon"
+        iconColor="gray"
+    ></nui-icon>
+}
+
+    @if (isColumnResizable()) {
+        <button
+            #resizer
+            type="button"
+            nuiTableResizer
+            [attr.aria-label]="resizeAriaLabel"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="columnWidthOverlay.showing"
+            [columnIndex]="currentCellIndex"
+            (resizerMovement)="onColumnWidthChange($event)"
+            (resizeRequested)="openColumnWidth()"
+        ></button>
+
+        <nui-overlay
+            #columnWidthOverlay
+            [toggleReference]="resizer"
+            roleAttr="dialog"
+            [ariaLabel]="columnWidthDialogLabel"
+            (clickOutside)="closeColumnWidth(false)"
+        >
+            <form
+                class="nui-table__column-width-editor p-3"
+                novalidate
+                [cdkTrapFocus]="columnWidthOverlay.showing"
+                (submit)="applyColumnWidth($event, columnWidthInput)"
+                (keydown.enter)="$event.stopPropagation()"
+                (keydown.escape)="$event.stopPropagation()"
+                (keyup.escape)="$event.stopPropagation(); closeColumnWidth()"
             >
-                <form
-                    class="nui-table__column-width-editor p-3"
-                    novalidate
-                    [cdkTrapFocus]="columnWidthOverlay.showing"
-                    (submit)="applyColumnWidth($event, columnWidthInput)"
-                    (keydown.enter)="$event.stopPropagation()"
-                    (keydown.escape)="$event.stopPropagation()"
-                    (keyup.escape)="$event.stopPropagation(); closeColumnWidth()"
-                >
-                    <label [attr.for]="columnWidthInputId" i18n>Width (px)</label>
-                    <input
-                        #columnWidthInput
-                        class="form-control input-control"
-                        [id]="columnWidthInputId"
-                        type="number"
-                        step="any"
-                        required
-                        [min]="minimumColumnWidth"
-                        [value]="columnWidth"
-                        [attr.aria-invalid]="isColumnWidthInvalid"
-                        [attr.aria-describedby]="
-                            columnWidthInputId +
-                            (isColumnWidthInvalid ? '-error' : '-hint')
-                        "
-                        (input)="isColumnWidthInvalid = false"
-                    />
-                    <p [id]="columnWidthInputId + '-hint'" class="mt-2" i18n>
-                        Minimum width: {{ minimumColumnWidth }} px.
-                    </p>
+                <label [attr.for]="columnWidthInputId" i18n>Width (px)</label>
+                <input
+                    #columnWidthInput
+                    class="form-control input-control"
+                    [id]="columnWidthInputId"
+                    type="number"
+                    step="any"
+                    required
+                    [min]="minimumColumnWidth"
+                    [value]="columnWidth"
+                    [attr.aria-invalid]="isColumnWidthInvalid"
+                    [attr.aria-describedby]="
+                        columnWidthInputId +
+                        (isColumnWidthInvalid ? '-error' : '-hint')
+                    "
+                    (input)="isColumnWidthInvalid = false"
+                />
+
+                <p [id]="columnWidthInputId + '-hint'" class="mt-2" i18n>
+                    Minimum width: {{ minimumColumnWidth }} px.
+                </p>
+
+                @if (isColumnWidthInvalid) {
                     <p
-                        *ngIf="isColumnWidthInvalid"
                         [id]="columnWidthInputId + '-error'"
                         class="text-danger"
                         role="alert"
@@ -133,33 +139,36 @@ import { NonResizableColumnTypes, TableAlignmentOptions } from "../types";
                     >
                         Enter a width of at least {{ minimumColumnWidth }} pixels.
                     </p>
-                    <div class="d-flex justify-content-end">
-                        <button
-                            nui-button
-                            type="button"
-                            displayStyle="action"
-                            class="mr-3"
-                            (click)="closeColumnWidth()"
-                            i18n
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            nui-button
-                            type="submit"
-                            displayStyle="primary"
-                            i18n
-                        >
-                            Apply
-                        </button>
-                    </div>
-                </form>
-            </nui-overlay>
-            <span
-                class="sr-only nui-table__column-width-announcement"
-                role="status"
-            >{{ columnWidthAnnouncement }}</span>
-        </ng-container>`,
+                }
+
+                <div class="d-flex justify-content-end">
+                    <button
+                        nui-button
+                        type="button"
+                        displayStyle="action"
+                        class="mr-3"
+                        (click)="closeColumnWidth()"
+                        i18n
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        nui-button
+                        type="submit"
+                        displayStyle="primary"
+                        i18n
+                    >
+                        Apply
+                    </button>
+                </div>
+            </form>
+        </nui-overlay>
+
+        <span
+            class="sr-only nui-table__column-width-announcement"
+            role="status"
+        >{{ columnWidthAnnouncement }}</span>
+    }`,
     standalone: false,
 })
 export class TableHeaderCellComponent

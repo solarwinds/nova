@@ -17,6 +17,7 @@
         aria-atomic="true">
         {{ reorder.announcement }}
     </span>
+    @for (node of nodeConfigs; track trackBy(i, node); let i = $index) {
     <div
         cdkDrag
         class="nui-items-dynamic__node-item"

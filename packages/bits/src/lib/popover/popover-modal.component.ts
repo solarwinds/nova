@@ -19,6 +19,7 @@
 //  THE SOFTWARE.
 
 import { AnimationEvent } from "@angular/animations";
+import { NgZone } from "@angular/core";
 import {
     AfterViewInit,
     ChangeDetectorRef,

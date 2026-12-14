@@ -153,7 +153,7 @@ describe("ChartComponent", () => {
         });
 
         it("starts at zero and clamps arrow navigation to the available range", () => {
-            component.keyboardTooltips = keyboardTooltips;
+            fixture.componentRef.setInput("keyboardTooltips", keyboardTooltips);
             fixture.detectChanges();
 
             expect(host.getAttribute("tabindex")).toBe("0");
@@ -177,7 +177,7 @@ describe("ChartComponent", () => {
         });
 
         it("hides on Escape and reopens on the next arrow key", () => {
-            component.keyboardTooltips = keyboardTooltips;
+            fixture.componentRef.setInput("keyboardTooltips", keyboardTooltips);
             fixture.detectChanges();
             focusHost();
             dispatchKey(host, "ArrowRight");
@@ -194,7 +194,7 @@ describe("ChartComponent", () => {
         });
 
         it("hides and resets the index on blur", () => {
-            component.keyboardTooltips = keyboardTooltips;
+            fixture.componentRef.setInput("keyboardTooltips", keyboardTooltips);
             fixture.detectChanges();
             focusHost();
             dispatchKey(host, "ArrowRight");
@@ -212,7 +212,7 @@ describe("ChartComponent", () => {
 
         it("does not show a tooltip when there are no data points", () => {
             keyboardTooltips.getKeyboardDataPointCount.and.returnValue(0);
-            component.keyboardTooltips = keyboardTooltips;
+            fixture.componentRef.setInput("keyboardTooltips", keyboardTooltips);
             fixture.detectChanges();
 
             focusHost();
@@ -222,7 +222,7 @@ describe("ChartComponent", () => {
         });
 
         it("ignores modified keys and key events from nested controls", () => {
-            component.keyboardTooltips = keyboardTooltips;
+            fixture.componentRef.setInput("keyboardTooltips", keyboardTooltips);
             fixture.detectChanges();
             focusHost();
             keyboardTooltips.showForIndex.calls.reset();
@@ -268,9 +268,15 @@ describe("ChartComponent", () => {
                     3
                 );
 
-                component.keyboardTooltips = keyboardTooltips;
+                fixture.componentRef.setInput(
+                    "keyboardTooltips",
+                    keyboardTooltips
+                );
                 fixture.detectChanges();
-                otherComponent.keyboardTooltips = otherKeyboardTooltips;
+                otherFixture.componentRef.setInput(
+                    "keyboardTooltips",
+                    otherKeyboardTooltips
+                );
                 otherFixture.detectChanges();
 
                 document.body.appendChild(host);
@@ -290,7 +296,10 @@ describe("ChartComponent", () => {
                             "hideKeyboardTooltips",
                         ]
                     );
-                otherComponent.keyboardTooltips = replacementTooltips;
+                otherFixture.componentRef.setInput(
+                    "keyboardTooltips",
+                    otherKeyboardTooltips
+                );
                 otherFixture.detectChanges();
 
                 dispatchKey(host, "ArrowRight");

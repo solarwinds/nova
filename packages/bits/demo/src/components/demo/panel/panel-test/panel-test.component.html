@@ -36,10 +36,12 @@
     </button>
 
     <h2 i18n>Panel keyboard resizing tests</h2>
-    <div *ngFor="let orientation of ['left', 'right', 'top']" class="my-4">
+    @for (orientation of ['left', 'right', 'top']; track orientation) {
+    <div class="my-4">
         <button [id]="'resize-before-' + orientation" type="button" nui-button>
             Before {{ orientation }} panel
         </button>
+
         <div style="width: 600px; height: 240px">
             <nui-panel
                 [id]="'keyboard-resize-' + orientation"
@@ -56,10 +58,12 @@
                 <p>Primary content</p>
             </nui-panel>
         </div>
+
         <button [id]="'resize-after-' + orientation" type="button" nui-button>
             After {{ orientation }} panel
         </button>
     </div>
+    }
 
     <div dir="rtl" style="width: 600px; height: 240px">
         <nui-panel

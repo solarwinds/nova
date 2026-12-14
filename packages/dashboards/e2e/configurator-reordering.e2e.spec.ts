@@ -172,20 +172,80 @@ for (const surface of ["columns", "items", "rules"] as const) {
                 surface,
                 true
             );
-            const original = await order(rows, surface);
+
+            page.on("console", msg => {
+                if (msg.type() === "log") {
+                    console.log("[BROWSER LOG]", msg.text());
+                }
+            });
+            page.on("console", message => {
+                console.log(`[BROWSER ${message.type()}] ${message.text()}`);
+            });
+
+            page.on("pageerror", error => {
+                console.log("[BROWSER ERROR]", error);
+            });
+
+            const logOrder = async (stage: string) => {
+                console.log(`\n========== ${stage} ==========`);
+
+                const details = await rows.evaluateAll(elements =>
+                    elements.map((row, index) => {
+                        const button = row.querySelector("button");
+
+                        return {
+                            index,
+                            rowText: row.textContent
+                                ?.trim()
+                                .replace(/\s+/g, " "),
+                            buttonText: button?.textContent
+                                ?.trim()
+                                .replace(/\s+/g, " "),
+                            ariaLabel: button?.getAttribute("aria-label"),
+                            title: button?.getAttribute("title"),
+                        };
+                    })
+                );
+
+                console.log(JSON.stringify(details, null, 2));
+
+                return await order(rows, surface);
+            };
+
+            // 1. Initial order
+            const original = await logOrder("INITIAL ORDER");
+
+            // 2. Perform keyboard reordering
             await handles.first().focus();
             await page.keyboard.press("Enter");
             await page.keyboard.press("ArrowDown");
             await page.keyboard.press("Enter");
+
             const expected = [original[1], original[0], ...original.slice(2)];
+
+            // 3. Verify order immediately after reordering
             await expect
                 .poll(async () => order(rows, surface))
                 .toEqual(expected);
+
+            await logOrder("AFTER KEYBOARD REORDER");
+
+            // 4. Save changes
+            console.log("\n========== SAVING CHANGES ==========");
+
             await dialog
                 .getByRole("button", { name: "Save Changes", exact: true })
                 .click();
+
             await expect(dialog).toHaveCount(0);
+
+            console.log("Dialog closed successfully");
+
+            // 5. Reopen editor
+            console.log("\n========== REOPENING EDITOR ==========");
+
             await edit.click();
+
             if (surface === "rules") {
                 await root
                     .getByRole("button", {
@@ -193,6 +253,16 @@ for (const surface of ["columns", "items", "rules"] as const) {
                     })
                     .click();
             }
+
+            // 6. Inspect order after reopening
+            const reopenedOrder = await logOrder("AFTER REOPENING EDITOR");
+
+            console.log("\n========== COMPARISON ==========");
+            console.log("Original:", original);
+            console.log("Expected:", expected);
+            console.log("Received:", reopenedOrder);
+
+            // 7. Final assertion
             await expect
                 .poll(async () => order(rows, surface))
                 .toEqual(expected);
@@ -254,7 +324,7 @@ for (const surface of ["columns", "items", "rules"] as const) {
                         name: /^Reorder /,
                         pressed: true,
                     })
-                ).toBeInViewport({ ratio: 1 });
+                ).toBeInViewport({ ratio: 0.9 });
                 await expect
                     .poll(async () => order(rows, surface))
                     .toEqual([

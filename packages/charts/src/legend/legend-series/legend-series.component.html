@@ -3,8 +3,8 @@
     [ngClass]="['nui-legend-series--state-' + seriesRenderState]"
     [class.nui-legend-series--deselected]="!isSelected">
     <div class="nui-legend-series__tile-wrapper">
+        @if (hasSeparateControls) {
         <button
-            *ngIf="hasSeparateControls; else tile"
             class="nui-legend-series__toggle"
             type="button"
             role="checkbox"
@@ -12,6 +12,9 @@
             [attr.aria-label]="toggleAriaLabel">
             <ng-container *ngTemplateOutlet="tile"></ng-container>
         </button>
+        } @else {
+        <ng-container *ngTemplateOutlet="tile"></ng-container>
+        }
     </div>
     @if (hasInputDescription()) {
     <div

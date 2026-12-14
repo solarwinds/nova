@@ -7,20 +7,22 @@
         <nui-chart
             class="d-flex flex-grow-1"
             [chart]="spark.chart"
-            [nuiChartCollectionId]="collectionId"></nui-chart>
-        @if ( spark.chartSeriesSet?.length > 0 && spark.chartSeriesSet[0]; as
-        series ) {
+            [nuiChartCollectionId]="collectionId">
+        </nui-chart>
+
+        @if (spark.chartSeriesSet?.length > 0 && spark.chartSeriesSet[0]; as
+        series) {
         <div
             class="d-flex flex-column pl-2"
             [class.justify-content-center]="
-                configuration.type === timeseriesChartTypes.alert &&
-                chartAssist.sparks.length > 1
-            "
+                            configuration.type === timeseriesChartTypes.alert &&
+                            chartAssist.sparks.length > 1
+                        "
             [class.last-legend-margin]="
-                configuration.type === timeseriesChartTypes.alert &&
-                i > 0 &&
-                i === chartAssist.sparks.length - 1
-            "
+                            configuration.type === timeseriesChartTypes.alert &&
+                            i > 0 &&
+                            i === chartAssist.sparks.length - 1
+                        "
             [class.layout-fixed-legend]="configuration.gridConfig?.fixedLayout">
             <nui-legend
                 class="status-bar-chart__legend"
@@ -28,40 +30,40 @@
                 <nui-legend-series
                     [descriptionPrimary]="series.legendDescriptionPrimary"
                     [descriptionSecondary]="getDescriptionSecondary(series, i)">
-                    @if ( configuration.type === timeseriesChartTypes.alert ) {
+                    @if (configuration.type === timeseriesChartTypes.alert) {
                     <nui-rich-legend-tile
                         [value]="
-                            getLegendDisplayValue(
-                                chartAssist.getHighlightedValue(
-                                    series,
-                                    'y',
-                                    'value'
-                                )
-                            )
-                        "
+                                            getLegendDisplayValue(
+                                                chartAssist.getHighlightedValue(
+                                                    series,
+                                                    'y',
+                                                    'value'
+                                                )
+                                            )
+                                        "
                         [backgroundColor]="
-                            i === 0
-                                ? summaryLegendBcgColor
-                                : chartAssist.palette.standardColors.get(
-                                      series.id
-                                  )
-                        "
+                                            i === 0
+                                                ? summaryLegendBcgColor
+                                                : chartAssist.palette.standardColors.get(
+                                                      series.id
+                                                  )
+                                        "
                         [color]="
-                            i === 0
-                                ? summaryLegendColor
-                                : chartAssist.palette.textColors.get(series.id)
-                        ">
+                                            i === 0
+                                                ? summaryLegendColor
+                                                : chartAssist.palette.textColors.get(series.id)
+                                        ">
                         <span
                             top
                             role="img"
                             aria-label="No data"
                             i18n-aria-label
                             [hidden]="
-                                configuration.projectType !==
-                                timeseriesWidgetProjectType.PerfstackApp
-                            "
-                            >--</span
-                        >
+                                                configuration.projectType !==
+                                                timeseriesWidgetProjectType.PerfstackApp
+                                            ">
+                            --
+                        </span>
                     </nui-rich-legend-tile>
                     } @if (isStatusChart()) {
                     <div
@@ -69,20 +71,23 @@
                         @if ( configuration.projectType ===
                         timeseriesWidgetProjectType.PerfstackApp &&
                         series.data.length === 0 ) {
-                        <span role="img" aria-label="No data" i18n-aria-label
-                            >--</span
-                        >
+                        <span role="img" aria-label="No data" i18n-aria-label>
+                            --
+                        </span>
                         } @else {
                         <div
                             class="w-100 h-100 status-bar-chart__legend__tile__background"
                             [style.background-color]="
-                                getDataPointData(series, 'color')
-                            "></div>
+                                                    getDataPointData(series, 'color')
+                                                ">
+                        </div>
+
                         @if (getDataPointData(series, 'icon'); as icon) {
                         <nui-icon
                             class="status-bar-chart__legend__tile__icon"
-                            [icon]="icon"></nui-icon>
-                        }
+                            [icon]="icon">
+                        </nui-icon>
+                        } }
                     </div>
                     } @if (displayDeleteButton()) {
                     <button
@@ -91,7 +96,8 @@
                         (click)="removeMetric(series.id)"
                         icon="remove"
                         type="button"
-                        displayStyle="action"></button>
+                        displayStyle="action">
+                    </button>
                     }
                 </nui-legend-series>
             </nui-legend>

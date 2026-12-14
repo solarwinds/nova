@@ -35,6 +35,7 @@
                 </button>
                 } @if (item.value === dots) {
                 <nui-popup
+                    #popup
                     [appendToBody]="appendToBody"
                     [baseElementSelector]="popupBaseElementSelector"
                     (opened)="onPopupOpened($event, popup)">

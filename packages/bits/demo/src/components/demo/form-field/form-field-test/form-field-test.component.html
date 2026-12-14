@@ -251,9 +251,9 @@
 <nui-form-field
     id="nui-form-field-test-dynamic-caption"
     [caption]="dynamicCaption">
-    <nui-textbox
-        *ngIf="showDynamicControl"
-        [ariaLabel]="dynamicExplicitName"></nui-textbox>
+    @if (showDynamicControl) {
+    <nui-textbox [ariaLabel]="dynamicExplicitName"> </nui-textbox>
+    }
 </nui-form-field>
 <button
     nui-button

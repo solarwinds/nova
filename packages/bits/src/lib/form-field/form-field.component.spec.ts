@@ -131,57 +131,78 @@ class LegacyFormControlComponent {
 
 @Component({
     template: `
-        <span id="external-description">External instruction</span>
-        <span id="other-description">Other instruction</span>
-        <nui-form-field id="checkbox-field" caption="Checkbox" [hint]="hint">
-            <nui-checkbox *ngIf="showCheckbox" [ariaDescribedby]="description" hint="Checkbox hint">Checkbox</nui-checkbox>
-        </nui-form-field>
-        <nui-form-field id="checkbox-group-field" caption="Checkbox group" [hint]="hint">
-            <nui-checkbox-group [ariaDescribedby]="description"></nui-checkbox-group>
-        </nui-form-field>
-        <nui-form-field id="switch-field" caption="Switch" [hint]="hint">
-            <nui-switch [ariaDescribedby]="description">Switch</nui-switch>
-        </nui-form-field>
-        <nui-form-field id="textbox-field" caption="Textbox" [hint]="hint">
-            <nui-textbox [ariaDescribedby]="description"></nui-textbox>
-        </nui-form-field>
-        <nui-form-field id="number-field" caption="Number" [hint]="hint">
-            <nui-textbox-number [ariaDescribedby]="description"></nui-textbox-number>
-        </nui-form-field>
-        <nui-form-field id="select-field" caption="Select" [hint]="hint">
-            <nui-select [itemsSource]="items" [ariaDescribedby]="description"></nui-select>
-        </nui-form-field>
-        <nui-form-field id="combobox-field" caption="Combobox" [hint]="hint">
-            <nui-combobox [itemsSource]="items" [ariaDescribedby]="description"></nui-combobox>
-        </nui-form-field>
-        <nui-form-field id="select-v2-field" caption="Select V2" [hint]="hint">
-            <nui-select-v2 [ariaDescribedby]="description"></nui-select-v2>
-        </nui-form-field>
-        <nui-form-field id="combobox-v2-field" caption="Combobox V2" [hint]="hint">
-            <nui-combobox-v2 [ariaDescribedby]="description"></nui-combobox-v2>
-        </nui-form-field>
-        <nui-form-field id="radio-field" caption="Radio" [hint]="hint">
-            <nui-radio-group [ariaDescribedby]="description"></nui-radio-group>
-        </nui-form-field>
-        <nui-form-field id="date-field" caption="Date" [hint]="hint">
-            <nui-date-picker [ariaDescribedby]="description"></nui-date-picker>
-        </nui-form-field>
-        <nui-form-field id="time-field" caption="Time" [hint]="hint">
-            <nui-time-picker [ariaDescribedby]="description" [initEmpty]="true"></nui-time-picker>
-        </nui-form-field>
-        <nui-form-field id="datetime-field" caption="Date and time" [hint]="hint">
-            <nui-date-time-picker [ariaDescribedby]="description" [initEmpty]="true"></nui-date-time-picker>
-        </nui-form-field>
-        <nui-form-field id="color-field" caption="Color" [hint]="hint">
-            <nui-color-picker [colors]="items" [ariaDescribedby]="description"></nui-color-picker>
-        </nui-form-field>
-        <nui-form-field id="query-field" caption="Query" [hint]="hint">
-            <nui-freetype-query-builder [cursorSetter$]="cursorSetter" [ariaDescribedby]="description"></nui-freetype-query-builder>
-        </nui-form-field>
-        <nui-form-field id="legacy-field" caption="Custom" [hint]="hint">
-            <legacy-form-control [ariaDescribedby]="description"></legacy-form-control>
-        </nui-form-field>
-        <button data-test="detect" (click)="detectChanges()">Update</button>
+       <span id="external-description">External instruction</span>
+<span id="other-description">Other instruction</span>
+
+<nui-form-field id="checkbox-field" caption="Checkbox" [hint]="hint">
+    @if (showCheckbox) {
+        <nui-checkbox [ariaDescribedby]="description" hint="Checkbox hint">
+            Checkbox
+        </nui-checkbox>
+    }
+</nui-form-field>
+
+<nui-form-field id="checkbox-group-field" caption="Checkbox group" [hint]="hint">
+    <nui-checkbox-group [ariaDescribedby]="description"></nui-checkbox-group>
+</nui-form-field>
+
+<nui-form-field id="switch-field" caption="Switch" [hint]="hint">
+    <nui-switch [ariaDescribedby]="description">Switch</nui-switch>
+</nui-form-field>
+
+<nui-form-field id="textbox-field" caption="Textbox" [hint]="hint">
+    <nui-textbox [ariaDescribedby]="description"></nui-textbox>
+</nui-form-field>
+
+<nui-form-field id="number-field" caption="Number" [hint]="hint">
+    <nui-textbox-number [ariaDescribedby]="description"></nui-textbox-number>
+</nui-form-field>
+
+<nui-form-field id="select-field" caption="Select" [hint]="hint">
+    <nui-select [itemsSource]="items" [ariaDescribedby]="description"></nui-select>
+</nui-form-field>
+
+<nui-form-field id="combobox-field" caption="Combobox" [hint]="hint">
+    <nui-combobox [itemsSource]="items" [ariaDescribedby]="description"></nui-combobox>
+</nui-form-field>
+
+<nui-form-field id="select-v2-field" caption="Select V2" [hint]="hint">
+    <nui-select-v2 [ariaDescribedby]="description"></nui-select-v2>
+</nui-form-field>
+
+<nui-form-field id="combobox-v2-field" caption="Combobox V2" [hint]="hint">
+    <nui-combobox-v2 [ariaDescribedby]="description"></nui-combobox-v2>
+</nui-form-field>
+
+<nui-form-field id="radio-field" caption="Radio" [hint]="hint">
+    <nui-radio-group [ariaDescribedby]="description"></nui-radio-group>
+</nui-form-field>
+
+<nui-form-field id="date-field" caption="Date" [hint]="hint">
+    <nui-date-picker [ariaDescribedby]="description"></nui-date-picker>
+</nui-form-field>
+
+<nui-form-field id="time-field" caption="Time" [hint]="hint">
+    <nui-time-picker [ariaDescribedby]="description" [initEmpty]="true"></nui-time-picker>
+</nui-form-field>
+
+<nui-form-field id="datetime-field" caption="Date and time" [hint]="hint">
+    <nui-date-time-picker [ariaDescribedby]="description" [initEmpty]="true"></nui-date-time-picker>
+</nui-form-field>
+
+<nui-form-field id="color-field" caption="Color" [hint]="hint">
+    <nui-color-picker [colors]="items" [ariaDescribedby]="description"></nui-color-picker>
+</nui-form-field>
+
+<nui-form-field id="query-field" caption="Query" [hint]="hint">
+    <nui-freetype-query-builder [cursorSetter$]="cursorSetter" [ariaDescribedby]="description"></nui-freetype-query-builder>
+</nui-form-field>
+
+<nui-form-field id="legacy-field" caption="Custom" [hint]="hint">
+    <legacy-form-control [ariaDescribedby]="description"></legacy-form-control>
+</nui-form-field>
+
+<button data-test="detect" (click)="detectChanges()">Update</button>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false,
