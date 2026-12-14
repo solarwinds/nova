@@ -12,6 +12,7 @@
         <nui-chart
             class="d-flex flex-grow-1"
             [chart]="spark.chart"
+            [ariaLabel]="getChartAriaLabel(spark)"
             [nuiChartCollectionId]="collectionId"></nui-chart>
         <div
             class="d-flex flex-column pl-2"
@@ -90,7 +91,8 @@
                         <nui-icon
                             *ngIf="getDataPointData(series, 'icon'); let icon"
                             class="status-bar-chart__legend__tile__icon"
-                            [icon]="icon"></nui-icon>
+                            [icon]="icon"
+                            [decorative]="false"></nui-icon>
                         }
                     </div>
                     <button
@@ -99,6 +101,8 @@
                         *ngIf="displayDeleteButton()"
                         (click)="removeMetric(series.id)"
                         icon="remove"
+                        ariaLabel="Remove metric"
+                        i18n-ariaLabel
                         type="button"
                         displayStyle="action"></button>
                 </nui-legend-series>

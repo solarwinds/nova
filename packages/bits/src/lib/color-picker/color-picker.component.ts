@@ -257,6 +257,18 @@ export class ColorPickerComponent
         this._onTouched = fn;
     }
 
+    public getComboboxAriaLabel(item?: Partial<IPaletteColor>): string | null {
+        // The default color is a CSS variable shown when nothing is selected, so it is not a usable name.
+        const selected =
+            item?.label ||
+            (item?.color !== this.defaultColor ? item?.color : undefined);
+        // In select mode a visible label already shows the selection; raw colors have none, so name them here.
+        if (!selected || (this.isSelect && item?.label)) {
+            return this.ariaLabel || null;
+        }
+        return this.ariaLabel ? `${this.ariaLabel}: ${selected}` : selected;
+    }
+
     public setStyles = (color: string): Record<string, any> => ({
         "background-color": color || this.defaultColor,
     });

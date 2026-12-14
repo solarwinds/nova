@@ -191,6 +191,19 @@ describe("components >", () => {
                 expect(content).toBeTruthy();
             });
 
+            it("should name an icon-only toggle without a title", () => {
+                const button: HTMLElement =
+                    fixture.nativeElement.querySelector(".menu-button");
+                expect(button.getAttribute("aria-label")).toBe(
+                    testComponent.title
+                );
+
+                testComponent.title = "";
+                fixture.detectChanges();
+
+                expect(button.getAttribute("aria-label")).toBe("Menu");
+            });
+
             it("should focus the popup menu and reference its active menu item", fakeAsync(() => {
                 const button = testComponent.menu.menuToggle
                     .nativeElement as HTMLButtonElement;

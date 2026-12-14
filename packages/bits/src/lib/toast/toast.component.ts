@@ -29,6 +29,7 @@ import {
 import { SafeHtml } from "@angular/platform-browser";
 import { Subscription } from "rxjs";
 
+import { getSeverityLabel } from "../../functions/a11y-graphics.util";
 import { IToastConfig } from "./public-api";
 import { ToastPackage } from "./toast-package";
 import { ToastServiceBase } from "./toast.servicebase";
@@ -65,6 +66,7 @@ export class ToastComponent implements OnDestroy {
     /** width of progress bar */
     public width = -1;
     public toastIcon: string;
+    public toastSeverityLabel: string;
     public closeButton?: boolean;
 
     get role(): string {
@@ -104,6 +106,7 @@ export class ToastComponent implements OnDestroy {
         this.options = toastPackage.config;
         this.toastClasses = `nui-toast--${toastPackage.toastType} ${toastPackage.config.toastClass} nui-toast--animation`;
         this.toastIcon = this.toastTypeToSeverityIcon[toastPackage.toastType];
+        this.toastSeverityLabel = this.getSeverityLabel(toastPackage.toastType);
         this.closeButton = this.toastPackage.config.closeButton;
 
         const activateSubscription = this.toastPackage.toastRef
@@ -120,6 +123,10 @@ export class ToastComponent implements OnDestroy {
             });
 
         this.subscriptions.push(activateSubscription, closeSubscription);
+    }
+
+    private getSeverityLabel(toastType: string): string {
+        return getSeverityLabel(toastType) || $localize`Notification`;
     }
 
     /**

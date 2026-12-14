@@ -22,16 +22,23 @@ import { CommonModule } from "@angular/common";
 import {
     ChangeDetectionStrategy,
     Component,
+    DoCheck,
+    ElementRef,
+    Renderer2,
     ViewEncapsulation,
     computed,
     inject,
     input,
+    signal,
 } from "@angular/core";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 
 import { IconService } from "./icon.service";
 import { IconData, IconStatus } from "./types";
-import { computeA11yForGraphic } from "../../functions/a11y-graphics.util";
+import {
+    computeA11yForGraphic,
+    formatIconLabel,
+} from "../../functions/a11y-graphics.util";
 
 /**
  * <example-url>./../examples/index.html#/icon</example-url>
@@ -47,12 +54,11 @@ import { computeA11yForGraphic } from "../../functions/a11y-graphics.util";
         "class": "nui-icon-wrapper",
         "[attr.role]": "computedRole()",
         "[attr.aria-hidden]": "computedAriaHidden()",
-        "[attr.aria-label]": "computedAriaLabel()",
     },
     styleUrls: ["./icon.component.less"],
     encapsulation: ViewEncapsulation.None,
 })
-export class IconComponent {
+export class IconComponent implements DoCheck {
     public static SIZE_MAP: { [key: string]: string } = {
         medium: "nui-icon-size-md",
         small: "nui-icon-size-sm",
@@ -60,6 +66,12 @@ export class IconComponent {
 
     private iconService = inject(IconService);
     private sanitizer = inject(DomSanitizer);
+    private el = inject<ElementRef<HTMLElement>>(ElementRef);
+    private renderer = inject(Renderer2);
+    private externalAriaLabel = signal<string | null>(
+        this.el.nativeElement.getAttribute("aria-label")
+    );
+    private lastAppliedAriaLabel: string | null = null;
 
     public iconColor = input<string>();
     public brushType = input<string>("filled");
@@ -182,10 +194,21 @@ export class IconComponent {
             statusParts.push(childStatus.toLowerCase());
         }
 
+        const explicitLabel = (
+            this.ariaLabel() ??
+            this.externalAriaLabel() ??
+            ""
+        ).trim();
+        const decorativeInput = this.decorative();
+        const resolvedDecorative =
+            decorativeInput !== undefined
+                ? decorativeInput
+                : explicitLabel.length === 0;
+
         return computeA11yForGraphic({
-            decorative: this.decorative(),
+            decorative: resolvedDecorative,
             explicitRole: this.explicitRole(),
-            label: this.ariaLabel() || this.icon() || null,
+            label: explicitLabel || formatIconLabel(this.icon()),
             hasAlt: false,
             statusParts,
         });
@@ -194,6 +217,31 @@ export class IconComponent {
     public computedRole = computed(() => this.a11y().role);
     public computedAriaHidden = computed(() => this.a11y().ariaHidden);
     public computedAriaLabel = computed(() => this.a11y().ariaLabel);
+
+    public ngDoCheck(): void {
+        const host = this.el.nativeElement;
+        const currentDomLabel = host.getAttribute("aria-label");
+
+        if (
+            currentDomLabel === null ||
+            currentDomLabel !== this.lastAppliedAriaLabel
+        ) {
+            this.externalAriaLabel.set(currentDomLabel);
+        }
+
+        // aria-hidden suppresses the icon's name without erasing a caller-owned binding.
+        const externalLabel = this.externalAriaLabel();
+        const targetLabel = this.computedAriaLabel() ?? externalLabel;
+        if (currentDomLabel !== targetLabel) {
+            if (targetLabel === null) {
+                this.renderer.removeAttribute(host, "aria-label");
+            } else {
+                this.renderer.setAttribute(host, "aria-label", targetLabel);
+            }
+        }
+        this.lastAppliedAriaLabel =
+            targetLabel === externalLabel ? null : targetLabel;
+    }
 
     public getIconByStatus(status: string): string {
         if (!status) {

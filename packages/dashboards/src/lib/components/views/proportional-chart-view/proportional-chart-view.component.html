@@ -7,7 +7,10 @@
         'empty-grid': isEmpty
     }">
     <div class="d-flex chart has-overlay" *ngIf="!isEmpty">
-        <nui-chart class="w-100" [chart]="chartAssist.chart"></nui-chart>
+        <nui-chart
+            class="w-100"
+            [chart]="chartAssist.chart"
+            [ariaLabel]="chartAriaLabel"></nui-chart>
         <nui-chart-donut-content
             *ngIf="donutContentPlugin"
             class="nui-proportional-chart-view__chart-donut-content"

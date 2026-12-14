@@ -26,8 +26,10 @@ import { ToastPackage } from "./toast-package";
 import { ToastRef } from "./toast-ref";
 import { ToastComponent } from "./toast.component";
 import { ToastService } from "./toast.service";
+import { ToastServiceBase } from "./toast.servicebase";
 import { IconComponent } from "../../lib/icon/icon.component";
 import { NotificationService } from "../../services/notification-service";
+import { NuiButtonModule } from "../button/button.module";
 
 describe("components >", () => {
     describe("toast >", () => {
@@ -235,5 +237,48 @@ describe("components >", () => {
             expect(remove).toHaveBeenCalledOnceWith(toastPackage.toastId);
             componentInstance.ngOnDestroy();
         }));
+    });
+
+    describe("toast accessibility >", () => {
+        it("should expose the error severity icon and a labelled close button", () => {
+            TestBed.configureTestingModule({
+                declarations: [ToastComponent],
+                imports: [IconComponent, NuiButtonModule],
+                providers: [
+                    NotificationService,
+                    ToastContainerService,
+                    ToastService,
+                    {
+                        provide: ToastServiceBase,
+                        useExisting: ToastService,
+                    },
+                    {
+                        provide: ToastPackage,
+                        useFactory: (container: ToastContainerService) =>
+                            new ToastPackage(
+                                1,
+                                { closeButton: true },
+                                "Body",
+                                "Title",
+                                "error",
+                                new ToastRef<ToastComponent>(container)
+                            ),
+                        deps: [ToastContainerService],
+                    },
+                ],
+            });
+
+            const fixture = TestBed.createComponent(ToastComponent);
+            fixture.detectChanges();
+            const root: HTMLElement = fixture.nativeElement;
+            const icon = root.querySelector(".nui-toast__status-icon");
+
+            expect(icon?.getAttribute("role")).toBe("img");
+            expect(icon?.getAttribute("aria-hidden")).toBeNull();
+            expect(icon?.getAttribute("aria-label")).toBe("Error");
+            expect(
+                root.querySelector("button")?.getAttribute("aria-label")
+            ).toBe("Close");
+        });
     });
 });

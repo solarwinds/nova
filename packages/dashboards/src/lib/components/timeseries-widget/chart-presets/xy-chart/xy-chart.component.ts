@@ -423,6 +423,34 @@ export abstract class XYChartComponent
             });
     }
 
+    public get chartAriaLabel(): string {
+        const axisLabel = this.configuration?.leftAxisLabel?.trim();
+        const seriesNames = (this.chartAssist?.legendSeriesSet ?? [])
+            .map(s => s.legendDescriptionPrimary || s.name)
+            .filter(Boolean);
+        if (axisLabel && seriesNames.length > 0) {
+            return `${axisLabel}: ${seriesNames.join(", ")}`;
+        }
+        if (axisLabel) {
+            return axisLabel;
+        }
+        if (seriesNames.length > 0) {
+            return $localize`Timeseries chart: ${seriesNames.join(
+                ", "
+            )}:series:`;
+        }
+        return $localize`Timeseries chart`;
+    }
+
+    public getTransformerAriaLabel(legendSeries: {
+        transformer?: { displayName?: string };
+    }): string {
+        return (
+            legendSeries?.transformer?.displayName ||
+            $localize`Transformed data`
+        );
+    }
+
     public displayLegendMenu(): boolean {
         return (
             this.configuration.preset === TimeseriesChartPreset.Line &&

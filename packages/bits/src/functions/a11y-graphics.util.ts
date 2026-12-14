@@ -53,6 +53,43 @@ export function computeA11yForGraphic(
     return { role, ariaHidden, ariaLabel };
 }
 
+export function formatIconLabel(iconName?: string | null): string | null {
+    if (!iconName) {
+        return null;
+    }
+    const stripped = iconName
+        .trim()
+        .replace(/^(status|severity|entity)[_-]/i, "")
+        .replace(/[_-]+/g, " ")
+        .trim();
+    if (!stripped) {
+        return null;
+    }
+    return stripped.charAt(0).toUpperCase() + stripped.slice(1);
+}
+
+/**
+ * Localized text alternative for a severity/status value shared by messages, toasts, dialogs and notices.
+ * Returns an empty string for unknown values so callers can choose their own fallback.
+ */
+export function getSeverityLabel(severity?: string | null): string {
+    switch (severity?.toLowerCase()) {
+        case "critical":
+            return $localize`Critical`;
+        case "error":
+            return $localize`Error`;
+        case "warning":
+            return $localize`Warning`;
+        case "info":
+            return $localize`Information`;
+        case "ok":
+        case "success":
+            return $localize`Success`;
+        default:
+            return "";
+    }
+}
+
 function normalizeLabel(raw: string | null | undefined): string | null {
     if (!raw) {
         return null;

@@ -1,5 +1,7 @@
 import {
     computeA11yForGraphic,
+    formatIconLabel,
+    getSeverityLabel,
     A11yGraphicOptions,
 } from "./a11y-graphics.util";
 
@@ -92,5 +94,38 @@ describe("computeA11yForGraphic", () => {
         expect(r.role).toBe("presentation");
         expect(r.ariaHidden).toBe("true");
         expect(r.ariaLabel).toBeNull();
+    });
+});
+
+describe("formatIconLabel", () => {
+    it("strips known status/severity/entity prefixes and formats words", () => {
+        expect(formatIconLabel("status_up")).toBe("Up");
+        expect(formatIconLabel("severity_critical")).toBe("Critical");
+        expect(formatIconLabel("entity_virtual-machine")).toBe(
+            "Virtual machine"
+        );
+    });
+
+    it("returns null for empty or nullish input", () => {
+        expect(formatIconLabel("")).toBeNull();
+        expect(formatIconLabel(undefined)).toBeNull();
+        expect(formatIconLabel(null)).toBeNull();
+    });
+});
+
+describe("getSeverityLabel", () => {
+    it("maps severities to a shared vocabulary regardless of case", () => {
+        expect(getSeverityLabel("critical")).toBe("Critical");
+        expect(getSeverityLabel("ERROR")).toBe("Error");
+        expect(getSeverityLabel("warning")).toBe("Warning");
+        expect(getSeverityLabel("info")).toBe("Information");
+        expect(getSeverityLabel("ok")).toBe("Success");
+        expect(getSeverityLabel("success")).toBe("Success");
+    });
+
+    it("returns an empty string for unknown or missing severities", () => {
+        expect(getSeverityLabel("unknown")).toBe("");
+        expect(getSeverityLabel(undefined)).toBe("");
+        expect(getSeverityLabel(null)).toBe("");
     });
 });

@@ -55,4 +55,13 @@ describe("TilesComponent", () => {
     it("should create", () => {
         expect(component).toBeTruthy();
     });
+
+    it("should expose the empty state image with a text alternative", () => {
+        const image: HTMLElement = fixture.nativeElement.querySelector(
+            ".is-empty nui-image"
+        );
+
+        expect(image.getAttribute("role")).toBe("img");
+        expect(image.getAttribute("aria-label")).toBe("No data to show");
+    });
 });

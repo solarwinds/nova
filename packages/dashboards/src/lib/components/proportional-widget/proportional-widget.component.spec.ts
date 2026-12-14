@@ -32,12 +32,16 @@ import {
 import { defaultPalette } from "@nova-ui/charts";
 
 import { ProportionalWidgetComponent } from "./proportional-widget.component";
-import { IProportionalWidgetConfig } from "./types";
+import {
+    IProportionalWidgetConfig,
+    ProportionalWidgetChartTypes,
+} from "./types";
 import { NuiDashboardsModule } from "../../dashboards.module";
 import { DynamicComponentCreator } from "../../pizzagna/services/dynamic-component-creator.service";
 import { PizzagnaService } from "../../pizzagna/services/pizzagna.service";
 import { ProviderRegistryService } from "../../services/provider-registry.service";
 import { DATA_SOURCE, PIZZAGNA_EVENT_BUS } from "../../types";
+import { LegendPlacement } from "../../widget-types/common/widget/legend";
 
 class MockDataSource implements IDataSource {
     public outputsSubject = new Subject<IFilteringOutputs>();
@@ -202,5 +206,52 @@ describe(ProportionalWidgetComponent.name, () => {
             component.widgetData = {};
             expect(component.isEmpty).toBeTrue();
         });
+    });
+
+    it("should expose a slice summary only when the legend is hidden", () => {
+        const chartOptions = {
+            type: ProportionalWidgetChartTypes.DonutChart,
+            legendPlacement: LegendPlacement.Right,
+        };
+        fixture.componentRef.setInput("widgetData", [
+            { id: "up", name: "Up", data: [10] },
+            { id: "down", name: "Down", data: [2] },
+        ]);
+        fixture.componentRef.setInput("configuration", { chartOptions });
+        fixture.detectChanges();
+
+        const host: HTMLElement = fixture.nativeElement;
+        const chart = host.querySelector("nui-chart");
+        expect(chart?.getAttribute("aria-label")).toBeNull();
+
+        fixture.componentRef.setInput("configuration", {
+            chartOptions: {
+                ...chartOptions,
+                legendPlacement: LegendPlacement.None,
+            },
+        });
+        fixture.detectChanges();
+
+        expect(chart?.getAttribute("role")).toBe("img");
+        expect(chart?.getAttribute("aria-label")).toBe(
+            "Proportional chart: Up: 10, Down: 2"
+        );
+    });
+
+    it("should expose the empty state image with a text alternative", () => {
+        fixture.componentRef.setInput("widgetData", []);
+        fixture.componentRef.setInput("configuration", {
+            chartOptions: {
+                type: ProportionalWidgetChartTypes.DonutChart,
+                legendPlacement: LegendPlacement.Right,
+            },
+        });
+        fixture.detectChanges();
+
+        const image: HTMLElement = fixture.nativeElement.querySelector(
+            ".is-empty nui-image"
+        );
+        expect(image.getAttribute("role")).toBe("img");
+        expect(image.getAttribute("aria-label")).toBe("No data to show");
     });
 });

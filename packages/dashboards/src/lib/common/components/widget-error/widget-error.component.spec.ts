@@ -45,4 +45,12 @@ describe("WidgetErrorComponent", () => {
     it("should create", () => {
         expect(component).toBeTruthy();
     });
+
+    it("should hide the decorative error illustration from assistive technology", () => {
+        const imageEl: HTMLElement | null =
+            fixture.nativeElement.querySelector("nui-image");
+        expect(imageEl?.getAttribute("role")).toBe("presentation");
+        expect(imageEl?.getAttribute("aria-hidden")).toBe("true");
+        expect(imageEl?.getAttribute("aria-label")).toBeNull();
+    });
 });

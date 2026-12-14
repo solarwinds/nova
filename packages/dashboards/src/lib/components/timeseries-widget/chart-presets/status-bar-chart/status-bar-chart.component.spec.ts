@@ -390,11 +390,26 @@ describe("StatusBarChartComponent legend values", () => {
         const buttons: NodeListOf<HTMLButtonElement> =
             fixture.nativeElement.querySelectorAll(".legend-menu button");
         expect(buttons.length).toBe(2);
+        expect(buttons[0].getAttribute("aria-label")).toBe("Remove metric");
+        expect(buttons[1].getAttribute("aria-label")).toBe("Remove metric");
         const removeMetricSpy = spyOn(component, "removeMetric");
         buttons[0].click();
         buttons[1].click();
         expect(removeMetricSpy).toHaveBeenCalledWith("summary");
         expect(removeMetricSpy).toHaveBeenCalledWith("metric");
+    });
+
+    it("should expose each status chart as an image named after its own series", () => {
+        const labels = Array.from(
+            fixture.nativeElement.querySelectorAll("nui-chart")
+        ).map(chart => {
+            expect((chart as HTMLElement).getAttribute("role")).toBe("img");
+            return (chart as HTMLElement).getAttribute("aria-label");
+        });
+        expect(labels).toEqual([
+            "Status chart: Summary",
+            "Status chart: Metric",
+        ]);
     });
 
     it("should restore status placeholders after data becomes empty despite a late highlight", () => {

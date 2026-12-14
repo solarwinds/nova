@@ -350,6 +350,22 @@ describe("ProportionalChartViewComponent", () => {
         expect(reset).not.toHaveBeenCalled();
     });
 
+    it("exposes a chart aria-label summary only when the legend is hidden", () => {
+        host.data = mockData;
+        host.legendPlacement = "right";
+        fixture.detectChanges();
+        const chartEl: HTMLElement | null =
+            fixture.nativeElement.querySelector("nui-chart");
+        expect(chartEl?.getAttribute("aria-label")).toBeNull();
+
+        host.legendPlacement = "none";
+        fixture.detectChanges();
+        expect(chartEl?.getAttribute("role")).toBe("img");
+        expect(chartEl?.getAttribute("aria-label")).toBe(
+            "Proportional chart: Segment One: 30, Segment Two: 50, Segment Three: 20"
+        );
+    });
+
     it("should apply configuration colors when provided", () => {
         host.data = [
             { id: "a", name: "A", value: 10 },

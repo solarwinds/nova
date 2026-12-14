@@ -43,6 +43,8 @@
         <div class="options-group">
             <nui-icon
                 iconSize="small"
+                [decorative]="false"
+                [ariaLabel]="getNoticeSeverityLabel(groupedItem['severity'])"
                 icon="{{
                     'severity_' +
                         (groupedItem['severity']

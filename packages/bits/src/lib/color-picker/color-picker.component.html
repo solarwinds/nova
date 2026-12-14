@@ -8,7 +8,7 @@
     <nui-select-v2-option
         class="color-picker-select-label__option nui-text-default"
         [value]="item"
-        [attr.aria-label]="item?.label">
+        [attr.aria-label]="item?.label || item?.color">
         <div class="color-picker-input__box" [attr.title]="item?.label">
             <div
                 class="color-picker-select-label__color-box"
@@ -32,7 +32,7 @@
             <nui-select-v2-option
                 [value]="item?.color"
                 [displayValueContext]="item"
-                [attr.aria-label]="item?.label"
+                [attr.aria-label]="item?.label || item?.color"
                 class="w-100 h-100 reset-box-sizes"
                 #option>
                 <div
@@ -64,7 +64,7 @@
         role="combobox"
         aria-haspopup="listbox"
         [attr.aria-expanded]="open"
-        [attr.aria-label]="ariaLabel"
+        [attr.aria-label]="getComboboxAriaLabel(item)"
         [attr.aria-describedby]="resolvedAriaDescribedby"
         [attr.aria-controls]="open ? 'nui-overlay' : null"
         [attr.id]="id"

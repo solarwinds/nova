@@ -35,12 +35,16 @@ import { IFormatterData } from "../types";
             <nui-icon
                 *ngIf="iconFound; else iconNotFound"
                 [icon]="data?.value"
+                [decorative]="false"
             ></nui-icon>
         </div>
         <ng-template #iconNotFound>
             <nui-icon
                 title="Unknown icon"
                 i18n-title
+                ariaLabel="Unknown icon"
+                i18n-ariaLabel
+                [decorative]="false"
                 iconColor="disabled-gray"
                 icon="help"
             ></nui-icon>

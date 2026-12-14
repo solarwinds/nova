@@ -45,6 +45,7 @@ import { NuiTooltipModule } from "../../tooltip/tooltip.module";
         <nui-time-frame-bar
             [minDate]="minDate"
             [maxDate]="maxDate"
+            [historyIndex]="historyIndex"
             [(timeFrame)]="timeFrame"
         >
             <nui-icon icon="calendar" class="pr-3"></nui-icon>
@@ -60,6 +61,7 @@ class TestWrapperComponent implements OnInit {
     public minDate: Moment;
     public maxDate: Moment;
     public timeFrame: ITimeframe;
+    public historyIndex = 0;
 
     public baseDate = moment([2018, 5, 1, 15, 0, 0]);
 
@@ -340,6 +342,22 @@ describe("convenience components >", () => {
                     ),
                 });
                 expect(component.humanizedTimeframe).toEqual("a month");
+            });
+        });
+
+        describe("accessible button labels >", () => {
+            it("should expose localized aria-labels on Undo and Reset buttons", () => {
+                fixture.componentInstance.historyIndex = 2;
+                fixture.detectChanges();
+
+                const undoBtn: HTMLElement | null =
+                    fixture.nativeElement.querySelector("button.undo");
+                const resetBtn: HTMLElement | null =
+                    fixture.nativeElement.querySelector("button.clear");
+                expect(undoBtn?.getAttribute("aria-label")).toBe("Undo");
+                expect(resetBtn?.getAttribute("aria-label")).toBe(
+                    "Reset to default"
+                );
             });
         });
 

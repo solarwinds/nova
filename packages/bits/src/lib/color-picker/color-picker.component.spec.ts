@@ -27,9 +27,11 @@ import {
 } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
+import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Subject } from "rxjs/internal/Subject";
 
 import { ColorPickerComponent } from "./color-picker.component";
+import { NuiColorPickerModule } from "./color-picker.module";
 import { ColorService } from "./color.service";
 
 @Component({
@@ -167,6 +169,150 @@ describe("components >", () => {
                 );
                 expect(containerEl).toBeTruthy();
             });
+        });
+    });
+
+    describe("color-picker accessibility >", () => {
+        let fixture: ComponentFixture<ColorPickerComponent>;
+
+        const render = (inputs: Partial<ColorPickerComponent>): HTMLElement => {
+            fixture = TestBed.createComponent(ColorPickerComponent);
+            Object.assign(fixture.componentInstance, inputs);
+            fixture.detectChanges();
+            return fixture.nativeElement;
+        };
+
+        const getOptions = async (): Promise<HTMLElement[]> => {
+            const root: HTMLElement = fixture.nativeElement;
+            const trigger = root.querySelector("[role='combobox']");
+            trigger?.dispatchEvent(
+                new MouseEvent("mouseup", { bubbles: true })
+            );
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            const listboxId = trigger?.getAttribute("aria-controls") ?? "";
+            return Array.from(
+                root.ownerDocument
+                    .getElementById(listboxId)
+                    ?.querySelectorAll<HTMLElement>("[role='option']") ?? []
+            );
+        };
+
+        beforeEach(() => {
+            TestBed.configureTestingModule({
+                imports: [NoopAnimationsModule, NuiColorPickerModule],
+            });
+        });
+
+        afterEach(() => {
+            fixture.destroy();
+        });
+
+        it("should name raw color options by their value without showing it", async () => {
+            render({ colors: ["#ff0000", "#00ff00"] });
+            const options = await getOptions();
+
+            expect(options.map(o => o.getAttribute("aria-label"))).toEqual([
+                "#ff0000",
+                "#00ff00",
+            ]);
+            expect(options.map(o => o.textContent?.trim())).toEqual(["", ""]);
+        });
+
+        it("should name palette options by their label", async () => {
+            render({
+                colorPalette: [
+                    { color: "#ff0000", label: "Red" },
+                    { color: "#00ff00", label: "Green" },
+                ],
+            });
+            const options = await getOptions();
+
+            expect(options.map(o => o.getAttribute("aria-label"))).toEqual([
+                "Red",
+                "Green",
+            ]);
+        });
+
+        it("should name raw color options by their value in select mode", async () => {
+            render({
+                colors: ["#ff0000", "#00ff00"],
+                isSelect: true,
+            });
+            const options = await getOptions();
+
+            expect(options.map(o => o.getAttribute("aria-label"))).toEqual([
+                "#ff0000",
+                "#00ff00",
+            ]);
+        });
+
+        it("should name palette options by their label in select mode", async () => {
+            render({
+                colorPalette: [
+                    { color: "#ff0000", label: "Red" },
+                    { color: "#00ff00", label: "Green" },
+                ],
+                isSelect: true,
+            });
+            const options = await getOptions();
+
+            expect(options.map(o => o.getAttribute("aria-label"))).toEqual([
+                "Red",
+                "Green",
+            ]);
+        });
+
+        it("should include the selected color in the combobox name only once a color is selected", async () => {
+            const root = render({
+                colors: ["#ff0000", "#00ff00"],
+                ariaLabel: "Background color",
+            });
+            expect(
+                root
+                    .querySelector(".color-picker-input")
+                    ?.getAttribute("aria-label")
+            ).toBe("Background color");
+
+            const options = await getOptions();
+            options[0].click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(
+                root
+                    .querySelector(".color-picker-input")
+                    ?.getAttribute("aria-label")
+            ).toBe("Background color: #ff0000");
+        });
+
+        it("should name the selected raw color in select mode, but rely on the visible label for palettes", async () => {
+            const select = async (
+                inputs: Partial<ColorPickerComponent>
+            ): Promise<string | null | undefined> => {
+                const root = render({ ariaLabel: "Fill", ...inputs });
+                const options = await getOptions();
+                options[0].click();
+                fixture.detectChanges();
+                await fixture.whenStable();
+                fixture.detectChanges();
+                return root
+                    .querySelector(".color-picker-input")
+                    ?.getAttribute("aria-label");
+            };
+
+            expect(await select({ colors: ["#ff0000"], isSelect: true })).toBe(
+                "Fill: #ff0000"
+            );
+            fixture.destroy();
+            expect(
+                await select({
+                    colorPalette: [{ color: "#ff0000", label: "Red" }],
+                    isSelect: true,
+                })
+            ).toBe("Fill");
         });
     });
 });

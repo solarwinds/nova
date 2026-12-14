@@ -40,6 +40,7 @@ import {
 } from "@angular/core";
 import { Subject, Subscription } from "rxjs";
 
+import { getSeverityLabel } from "../../functions/a11y-graphics.util";
 // <example-url>./../examples/index.html#/message</example-url>
 @Component({
     selector: "nui-message",
@@ -140,5 +141,9 @@ export class MessageComponent implements OnInit, OnDestroy {
             MessageComponent.ICON_MAP[this.type ?? ""] ||
             MessageComponent.UNKNOWN_ICON
         );
+    }
+
+    public get severityLabel(): string {
+        return getSeverityLabel(this.type) || $localize`Status`;
     }
 }

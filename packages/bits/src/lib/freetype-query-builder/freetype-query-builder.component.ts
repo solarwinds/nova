@@ -43,6 +43,7 @@ import {
 import { Observable, Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
 
+import { getSeverityLabel } from "../../functions/a11y-graphics.util";
 import { FreeTypeQueryUtilsService } from "./helpers/freetype-query-utils.service";
 import {
     CaretCoordinates,
@@ -375,6 +376,10 @@ export class FreetypeQueryBuilderComponent<T extends QueryToken>
         this.textHighlightOverlayHolder.nativeElement.scrollTop =
             this.scrollValue;
         this.cd.markForCheck();
+    }
+
+    public getNoticeSeverityLabel(severity?: string): string {
+        return getSeverityLabel(severity) || $localize`Information`;
     }
 
     private onValueChange(value: string): void {

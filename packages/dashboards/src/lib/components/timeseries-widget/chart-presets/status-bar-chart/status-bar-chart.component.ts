@@ -347,6 +347,16 @@ export class StatusBarChartComponent
 
         return index === 0 ? series.legendDescriptionSecondary : "";
     }
+
+    public getChartAriaLabel(spark: {
+        chartSeriesSet?: IChartAssistSeries<IAccessors>[];
+    }): string {
+        const series = spark?.chartSeriesSet?.[0];
+        const title = series?.legendDescriptionPrimary || series?.name;
+        return title
+            ? $localize`Status chart: ${title}:title:`
+            : $localize`Status chart`;
+    }
 }
 
 interface IStatusData {

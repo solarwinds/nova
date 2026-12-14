@@ -1,18 +1,32 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
-import { TimeseriesWidgetComponent } from "@nova-ui/dashboards";
+import {
+    NuiDashboardsModule,
+    TimeseriesWidgetComponent,
+} from "@nova-ui/dashboards";
 
 describe(TimeseriesWidgetComponent.name, () => {
     let component: TimeseriesWidgetComponent;
     let fixture: ComponentFixture<TimeseriesWidgetComponent>;
 
     beforeEach(() => {
+        TestBed.configureTestingModule({ imports: [NuiDashboardsModule] });
         fixture = TestBed.createComponent(TimeseriesWidgetComponent);
         component = fixture.componentInstance;
     });
 
     it("should create", () => {
         expect(component).toBeTruthy();
+    });
+
+    it("should expose the empty state image with a text alternative", () => {
+        component.widgetData = { series: [] } as any;
+        fixture.detectChanges();
+
+        const image: HTMLElement =
+            fixture.nativeElement.querySelector("nui-image");
+        expect(image.getAttribute("role")).toBe("img");
+        expect(image.getAttribute("aria-label")).toBe("No data to show");
     });
 
     describe("shouldShowChart", () => {

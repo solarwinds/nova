@@ -488,6 +488,11 @@ describe("XYChartComponent", () => {
             expect(component.getLegendValue(cpu, "y1")).toBeUndefined();
         });
 
+        it("includes all series names in the chart label", () => {
+            component.configuration.leftAxisLabel = "CPU Load";
+            expect(component.chartAriaLabel).toBe("CPU Load: CPU, Remaining");
+        });
+
         it("preserves missing legacy PerfStack values for the placeholder", () => {
             const cpu = component.chartAssist.legendSeriesSet[0];
             component.widgetData.series[0].legendValueMultiplier = undefined;

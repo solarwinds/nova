@@ -25,9 +25,11 @@ import {
     TestBed,
     tick,
 } from "@angular/core/testing";
+import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Subject } from "rxjs";
 
 import { MessageComponent } from "./message.component";
+import { NuiMessageModule } from "./message.module";
 
 describe("components >", () => {
     describe("message >", () => {
@@ -103,6 +105,52 @@ describe("components >", () => {
 
             await componentFixture.whenStable();
             expect(subject.dismiss.complete).toHaveBeenCalled();
+        });
+
+        it("should fall back to the Status label for an unknown type", () => {
+            subject.type = null;
+            expect(subject.severityLabel).toBe("Status");
+        });
+    });
+
+    describe("message accessibility >", () => {
+        beforeEach(() => {
+            TestBed.configureTestingModule({
+                imports: [NoopAnimationsModule, NuiMessageModule],
+            });
+        });
+
+        it("should expose the severity icon with its localized name", () => {
+            const fixture = TestBed.createComponent(MessageComponent);
+            fixture.componentInstance.type = "info";
+            fixture.detectChanges();
+
+            const icon: HTMLElement =
+                fixture.nativeElement.querySelector(".nui-message-icon");
+            expect(icon.getAttribute("role")).toBe("img");
+            expect(icon.getAttribute("aria-hidden")).toBeNull();
+            expect(icon.getAttribute("aria-label")).toBe("Information");
+        });
+
+        it("should name the dismiss button and omit it when dismiss is not allowed", () => {
+            const fixture = TestBed.createComponent(MessageComponent);
+            fixture.componentInstance.type = "warning";
+            fixture.componentInstance.allowDismiss = true;
+            fixture.detectChanges();
+
+            const dismissBtn: HTMLElement | null =
+                fixture.nativeElement.querySelector(
+                    ".nui-message-dismiss-button button"
+                );
+            expect(dismissBtn?.getAttribute("aria-label")).toBe("Close");
+
+            fixture.componentInstance.allowDismiss = false;
+            fixture.detectChanges();
+            expect(
+                fixture.nativeElement.querySelector(
+                    ".nui-message-dismiss-button button"
+                )
+            ).toBeNull();
         });
     });
 });

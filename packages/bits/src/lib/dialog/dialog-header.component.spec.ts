@@ -50,6 +50,17 @@ describe("components >", () => {
             expect(subject.severityIcon).toBe(`severity_${subject.severity}`);
         });
 
+        it("should expose severity icon as meaningful img with localized label", () => {
+            fixture.componentRef.setInput("severity", "critical");
+            fixture.detectChanges();
+
+            const iconEl: HTMLElement | null =
+                fixture.nativeElement.querySelector("nui-icon");
+            expect(iconEl?.getAttribute("role")).toBe("img");
+            expect(iconEl?.getAttribute("aria-hidden")).toBeNull();
+            expect(iconEl?.getAttribute("aria-label")).toBe("Critical");
+        });
+
         it("should emit event outside from dialog header", () => {
             spyOn(subject.closed, "emit");
             const event = { event: {} as MouseEvent };

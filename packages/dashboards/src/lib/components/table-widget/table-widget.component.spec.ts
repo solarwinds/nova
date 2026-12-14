@@ -21,7 +21,12 @@
 import { ScrollingModule } from "@angular/cdk/scrolling";
 import { DatePipe } from "@angular/common";
 import { Xliff } from "@angular/compiler";
-import { SimpleChange, TRANSLATIONS, TRANSLATIONS_FORMAT } from "@angular/core";
+import {
+    ChangeDetectorRef,
+    SimpleChange,
+    TRANSLATIONS,
+    TRANSLATIONS_FORMAT,
+} from "@angular/core";
 import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { BehaviorSubject } from "rxjs";
@@ -827,6 +832,17 @@ describe("TableWidgetComponent", () => {
             component.widgetData = tableData;
             component.columns = [];
             expect(component.shouldDisplayTable()).toBeFalse();
+        });
+
+        it("should expose the empty state image with a text alternative", () => {
+            component.columns = [];
+            fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+            fixture.detectChanges();
+
+            const image: HTMLElement =
+                fixture.nativeElement.querySelector("nui-image");
+            expect(image.getAttribute("role")).toBe("img");
+            expect(image.getAttribute("aria-label")).toBe("No data to show");
         });
     });
 

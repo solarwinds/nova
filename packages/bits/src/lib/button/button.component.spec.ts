@@ -76,6 +76,56 @@ class TestAppButtonInRepeaterComponent implements OnInit {
     }
 }
 
+@Component({
+    selector: "nui-button-aria-label-host",
+    template: `
+        <button
+            id="native-icon-btn"
+            nui-button
+            type="button"
+            icon="edit"
+            aria-label="Edit widget"
+        ></button>
+        <button
+            id="bound-icon-btn"
+            nui-button
+            type="button"
+            icon="edit"
+            [attr.aria-label]="dynamicLabel"
+        ></button>
+        <button
+            id="projected-icon-btn"
+            nui-button
+            type="button"
+            aria-label="Clear IP addresses"
+        >
+            <span class="icon-only"></span>
+        </button>
+        <button
+            id="bound-projected-btn"
+            nui-button
+            type="button"
+            [attr.aria-label]="dynamicProjectedLabel"
+        >
+            <span class="icon-only"></span>
+        </button>
+        <button
+            id="toggle-input-btn"
+            nui-button
+            type="button"
+            icon="edit"
+            [ariaLabel]="toggleInput"
+            [attr.aria-label]="'Caller label'"
+        ></button>
+    `,
+    standalone: false,
+})
+class TestAppButtonAriaLabelComponent {
+    public dynamicLabel: string | null = "Dynamic edit";
+    public dynamicProjectedLabel: string | null = "Dynamic clear";
+    public toggleInput: string | undefined = "Input label";
+}
+
 describe("components >", () => {
     describe("button >", () => {
         const SIZE_LARGE = ButtonSizeType.large;
@@ -92,6 +142,7 @@ describe("components >", () => {
                     TestAppButtonNoTypeComponent,
                     TestAppButtonOnDivNoTypeComponent,
                     TestAppButtonInRepeaterComponent,
+                    TestAppButtonAriaLabelComponent,
                     TestAppButtonComponent,
                 ],
                 schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -213,6 +264,70 @@ describe("components >", () => {
                 tick(buttonConstants.repeatInterval);
                 expect(click).toHaveBeenCalledTimes(2);
             }));
+        });
+
+        describe("accessible label handling >", () => {
+            let hostFixture: ComponentFixture<TestAppButtonAriaLabelComponent>;
+
+            const getLabel = (id: string): string | null | undefined =>
+                (hostFixture.nativeElement as HTMLElement)
+                    .querySelector(id)
+                    ?.getAttribute("aria-label");
+
+            beforeEach(() => {
+                hostFixture = TestBed.createComponent(
+                    TestAppButtonAriaLabelComponent
+                );
+                hostFixture.detectChanges();
+            });
+
+            it("should preserve a static aria-label on icon and projected-icon buttons", () => {
+                expect(getLabel("#native-icon-btn")).toBe("Edit widget");
+                expect(getLabel("#projected-icon-btn")).toBe(
+                    "Clear IP addresses"
+                );
+            });
+
+            it("should preserve a bound [attr.aria-label] on icon and projected-icon buttons", () => {
+                expect(getLabel("#bound-icon-btn")).toBe("Dynamic edit");
+                expect(getLabel("#bound-projected-btn")).toBe("Dynamic clear");
+            });
+
+            it("should follow changes of a bound [attr.aria-label]", () => {
+                hostFixture.componentInstance.dynamicLabel = "Updated edit";
+                hostFixture.detectChanges();
+
+                expect(getLabel("#bound-icon-btn")).toBe("Updated edit");
+            });
+
+            it("should remove a bound label that becomes null on a projected-icon button", () => {
+                hostFixture.componentInstance.dynamicProjectedLabel = null;
+                hostFixture.detectChanges();
+
+                expect(getLabel("#bound-projected-btn")).toBeNull();
+            });
+
+            it("should restore the caller's label when [ariaLabel] is cleared and re-apply it when set again", () => {
+                expect(getLabel("#toggle-input-btn")).toBe("Input label");
+
+                hostFixture.componentInstance.toggleInput = undefined;
+                hostFixture.detectChanges();
+                expect(getLabel("#toggle-input-btn")).toBe("Caller label");
+
+                hostFixture.componentInstance.toggleInput = "Input again";
+                hostFixture.detectChanges();
+                expect(getLabel("#toggle-input-btn")).toBe("Input again");
+            });
+
+            it("should fall back to the icon name when a bound label becomes blank or null", () => {
+                hostFixture.componentInstance.dynamicLabel = "   ";
+                hostFixture.detectChanges();
+                expect(getLabel("#bound-icon-btn")).toBe("edit");
+
+                hostFixture.componentInstance.dynamicLabel = null;
+                hostFixture.detectChanges();
+                expect(getLabel("#bound-icon-btn")).toBe("edit");
+            });
         });
     });
 });

@@ -10,7 +10,8 @@
         <nui-chart
             [nuiChartCollectionId]="collectionId"
             class="w-100"
-            [chart]="chartAssist.chart"></nui-chart>
+            [chart]="chartAssist.chart"
+            [ariaLabel]="chartAriaLabel"></nui-chart>
     </div>
     <div
         class="d-flex"
@@ -80,8 +81,8 @@
                     icon="remove"
                     type="button"
                     displayStyle="action"
-                    aria-label="Remove metric"
-                    i18n-aria-label
+                    ariaLabel="Remove metric"
+                    i18n-ariaLabel
                     *ngIf="displayDeleteButton()"
                     (click)="removeMetric(summarySerie.id)"></button>
             </nui-legend-series>
@@ -186,12 +187,17 @@
                         *ngIf="legendSeries.realtime"
                         icon="fast-poll"
                         iconColor="primary-blue"
-                        aria-hidden="true"></nui-icon>
+                        [decorative]="false"
+                        ariaLabel="Real-time polling"
+                        i18n-ariaLabel></nui-icon>
                     <nui-icon
                         *ngIf="legendSeries.transformer"
                         icon="performance"
                         iconColor="primary-blue"
-                        aria-hidden="true"></nui-icon>
+                        [decorative]="false"
+                        [ariaLabel]="
+                            getTransformerAriaLabel(legendSeries)
+                        "></nui-icon>
                 </div>
                 <nui-menu
                     legendMenu

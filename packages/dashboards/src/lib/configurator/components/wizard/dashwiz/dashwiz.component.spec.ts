@@ -220,5 +220,32 @@ describe("components >", () => {
                 expect(component.back.emit).toHaveBeenCalled();
             });
         });
+
+        describe("completed step state >", () => {
+            it("should expose visually-hidden Completed text on completed inactive steps", () => {
+                component.steps.toArray()[0].complete = true;
+                component.onNext();
+                fixture.detectChanges();
+
+                const stepTabs: NodeListOf<HTMLElement> =
+                    fixture.nativeElement.querySelectorAll(
+                        ".nui-dashwiz__header-step"
+                    );
+                expect(
+                    stepTabs[0]
+                        .querySelector(".cdk-visually-hidden")
+                        ?.textContent?.trim()
+                ).toBe("Completed");
+                expect(
+                    stepTabs[1].querySelector(".cdk-visually-hidden")
+                ).toBeNull();
+
+                component.steps.toArray()[1].complete = true;
+                fixture.detectChanges();
+                expect(
+                    stepTabs[1].querySelector(".cdk-visually-hidden")
+                ).toBeNull();
+            });
+        });
     });
 });

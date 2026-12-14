@@ -48,6 +48,15 @@ describe("FreetypeQueryBuilderComponent accessibility", () => {
         expect(textarea.getAttribute("aria-describedby")).toBe(
             "query-instructions"
         );
+
+        const highlightCanvas = fixture.nativeElement.querySelector(
+            "canvas#highlightCanvas"
+        ) as HTMLCanvasElement;
+        expect(highlightCanvas?.getAttribute("aria-hidden")).toBe("true");
+
+        expect(
+            fixture.componentInstance.getNoticeSeverityLabel(undefined)
+        ).toBe("Information");
     });
 });
 
