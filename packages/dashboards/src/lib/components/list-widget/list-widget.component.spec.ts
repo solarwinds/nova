@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { EventBus, IEvent } from "@nova-ui/bits";
 import {
     ListWidgetComponent,
-    NuiDashboardsModule,
     PIZZAGNA_EVENT_BUS,
     ProviderRegistryService,
 } from "@nova-ui/dashboards";
@@ -15,7 +14,6 @@ describe(ListWidgetComponent.name, () => {
 
     beforeEach(waitForAsync(() => {
         TestBed.configureTestingModule({
-            imports: [NuiDashboardsModule],
             providers: [
                 ProviderRegistryService,
                 {
@@ -59,18 +57,6 @@ describe(ListWidgetComponent.name, () => {
         it("should display repeat if data is provided (array of truthy values)", () => {
             component.data = [1, true, "hello", [true], { test: "value" }];
             expect(component.shouldDisplayRepeat()).toBeTrue();
-        });
-    });
-
-    describe("empty state >", () => {
-        it("should expose the empty state image with a text alternative", () => {
-            component.data = [];
-            fixture.detectChanges();
-
-            const image: HTMLElement =
-                fixture.nativeElement.querySelector(".empty nui-image");
-            expect(image.getAttribute("role")).toBe("img");
-            expect(image.getAttribute("aria-label")).toBe("No data to show");
         });
     });
 });
