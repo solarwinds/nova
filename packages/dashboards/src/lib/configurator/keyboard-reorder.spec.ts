@@ -414,6 +414,7 @@ describe("Configurator keyboard reordering", () => {
             let destroy: () => void;
             let disable: () => void;
             let valueEvents: string[][];
+            let renderedOrder: string[];
 
             beforeEach(() => {
                 const detector = jasmine.createSpyObj<ChangeDetectorRef>(
@@ -422,10 +423,15 @@ describe("Configurator keyboard reordering", () => {
                 );
                 const pizzagna = jasmine.createSpyObj<PizzagnaService>(
                     "PizzagnaService",
-                    ["removeComponents"]
+                    ["removeComponents", "getComponent"]
                 );
+                pizzagna.getComponent.and.callFake(id => ({
+                    id,
+                    componentType: "test",
+                }));
                 const builder = new FormBuilder();
                 valueEvents = [];
+                renderedOrder = [];
                 if (kind === "items") {
                     const component = createWithReorder(
                         () =>
@@ -448,6 +454,11 @@ describe("Configurator keyboard reordering", () => {
                     component.nodes.forEach(id =>
                         component.form.push(builder.group({ id }))
                     );
+                    detector.detectChanges.and.callFake(() => {
+                        renderedOrder = component.nodeConfigs.map(
+                            node => node.id
+                        );
+                    });
                     controller = component.reorder;
                     connect(component.reorder, "a");
                     order = () =>
@@ -548,6 +559,27 @@ describe("Configurator keyboard reordering", () => {
             });
 
             afterEach(() => destroy());
+
+            if (kind === "items") {
+                it("renders each keyboard move and cancellation before scrolling the handle", fakeAsync(() => {
+                    const ordersAtScroll: string[][] = [];
+                    spyOn(handle, "scrollIntoView").and.callFake(() => {
+                        ordersAtScroll.push([...renderedOrder]);
+                    });
+                    press("Enter");
+                    press("ArrowDown");
+                    press("ArrowDown");
+                    press("Escape");
+
+                    expect(ordersAtScroll).toEqual([
+                        ["b", "a", "c"],
+                        ["b", "c", "a"],
+                        ["a", "b", "c"],
+                    ]);
+                    expect(document.activeElement).toBe(handle);
+                    flush();
+                }));
+            }
 
             if (kind === "rules") {
                 it("publishes only the complete new rule order, without transient duplicate controls", () => {

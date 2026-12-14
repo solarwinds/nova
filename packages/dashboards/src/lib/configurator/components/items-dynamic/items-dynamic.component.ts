@@ -87,7 +87,12 @@ export class ItemsDynamicComponent
         super(changeDetector, pizzagnaService, logger);
         this.reorder.configure(
             () => this.nodes ?? [],
-            (from, to) => this.moveItem(from, to),
+            (from, to) => {
+                this.moveItem(from, to);
+                // Render the new order before the controller restores focus and scrolls.
+                this.updateNodeConfigs();
+                this.changeDetector.detectChanges();
+            },
             id =>
                 !this.moveButtons ||
                 !this.form?.at(this.nodes.indexOf(id))?.enabled,

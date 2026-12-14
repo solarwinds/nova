@@ -610,12 +610,14 @@ describe("XYChartComponent", () => {
 
                 expect(component.getLegendValue(cpu, "y1"))
                     .withContext(`multiplier: ${multiplier}`)
-                    .toEqual("2,5 %");
+                    .toEqual(`${(2.5).toLocaleString()} %`);
             }
 
             component.widgetData.series = [];
 
-            expect(component.getLegendValue(cpu, "y1")).toEqual("2,5 %");
+            expect(component.getLegendValue(cpu, "y1")).toEqual(
+                `${(2.5).toLocaleString()} %`
+            );
             expect(
                 component.chartAssist.getHighlightedValue
             ).toHaveBeenCalledWith(cpu, "y", "tick", "y1");
@@ -648,7 +650,7 @@ describe("XYChartComponent", () => {
 
                 expect(component.getLegendValue(cpu, "y1"))
                     .withContext(JSON.stringify(configuration))
-                    .toEqual("2,5 %");
+                    .toEqual(`${(2.5).toLocaleString()} %`);
             }
         });
     });

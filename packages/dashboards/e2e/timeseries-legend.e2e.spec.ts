@@ -3,6 +3,10 @@ import { expect, Helpers, test } from "@nova-ui/bits/sdk/atoms-playwright";
 test.describe("Timeseries legend controls", () => {
     test.beforeEach(async ({ page }) => {
         await Helpers.prepareBrowser("docs/widget-types/timeseries", page);
+        await page
+            .locator("button.xy-chart__legend-drilldown", { hasText: "Lisbon" })
+            .first()
+            .waitFor({ state: "visible" });
     });
 
     test("should reach visibility and drilldown independently with the keyboard", async ({
