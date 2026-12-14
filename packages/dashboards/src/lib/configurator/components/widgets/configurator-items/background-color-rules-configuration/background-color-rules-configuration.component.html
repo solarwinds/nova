@@ -28,7 +28,10 @@
                 @for (rule of formLocal.get("rules")?.value.controls; track
                 rule; let i = $index) {
                 <div
-                    class="kpi-color-rule__control justify-content-center d-flex">
+                    class="kpi-color-rule d-flex align-items-center"
+                    cdkDrag
+                    [formGroup]="rule"
+                    (cdkDragStarted)="cdkDragStarted($event)">
                     <div
                         class="kpi-color-rule__control justify-content-center d-flex">
                         <div

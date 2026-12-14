@@ -18,7 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Component } from "@angular/core";
+import { Component, Input } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { FocusableScrollRegionDirective } from "./focusable-scroll-region.directive";
@@ -38,9 +38,9 @@ import { FocusableScrollRegionDirective } from "./focusable-scroll-region.direct
     imports: [FocusableScrollRegionDirective],
 })
 class FocusableScrollRegionTestHostComponent {
-    public labelledBy = "widget-title table";
-    public contentWidth = 100;
-    public contentHeight = 50;
+    @Input() public labelledBy = "widget-title table";
+    @Input() public contentWidth = 100;
+    @Input() public contentHeight = 50;
 }
 
 describe("FocusableScrollRegionDirective", () => {
@@ -77,7 +77,7 @@ describe("FocusableScrollRegionDirective", () => {
     }
 
     it("sets region attributes when content overflows horizontally", async () => {
-        testHost.contentWidth = 200;
+        fixture.componentRef.setInput("contentWidth", 200);
         fixture.detectChanges();
         await nextFrames();
 
@@ -85,7 +85,7 @@ describe("FocusableScrollRegionDirective", () => {
     });
 
     it("sets region attributes when content overflows vertically only", async () => {
-        testHost.contentHeight = 100;
+        fixture.componentRef.setInput("contentHeight", 100);
         fixture.detectChanges();
         await nextFrames();
 
@@ -99,13 +99,13 @@ describe("FocusableScrollRegionDirective", () => {
     });
 
     it("removes region attributes after overflowing content shrinks", async () => {
-        testHost.contentWidth = 200;
+        fixture.componentRef.setInput("contentWidth", 200);
         fixture.detectChanges();
         await nextFrames();
         expectOverflowAttributes("widget-title table");
 
-        testHost.contentWidth = 50;
-        testHost.contentHeight = 25;
+        fixture.componentRef.setInput("contentWidth", 50);
+        fixture.componentRef.setInput("contentHeight", 25);
         fixture.detectChanges();
         await nextFrames();
 
@@ -115,11 +115,14 @@ describe("FocusableScrollRegionDirective", () => {
     });
 
     it("updates aria-labelledby when the input changes", async () => {
-        testHost.contentWidth = 200;
+        fixture.componentRef.setInput("contentWidth", 200);
         fixture.detectChanges();
         await nextFrames();
 
-        testHost.labelledBy = "updated-title updated-table";
+        fixture.componentRef.setInput(
+            "labelledBy",
+            "updated-title updated-table"
+        );
         fixture.detectChanges();
 
         expect(hostElement.getAttribute("aria-labelledby")).toBe(
@@ -128,8 +131,8 @@ describe("FocusableScrollRegionDirective", () => {
     });
 
     it("omits aria-labelledby when labelledBy is empty", async () => {
-        testHost.labelledBy = "";
-        testHost.contentWidth = 200;
+        fixture.componentRef.setInput("labelledBy", "");
+        fixture.componentRef.setInput("contentWidth", 200);
         fixture.detectChanges();
         await nextFrames();
 

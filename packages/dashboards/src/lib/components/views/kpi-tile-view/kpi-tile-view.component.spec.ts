@@ -18,7 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Component, TemplateRef, ViewChild } from "@angular/core";
+import { Component, Input, TemplateRef, ViewChild } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { BehaviorSubject } from "rxjs";
 
@@ -53,18 +53,18 @@ import {
     standalone: false,
 })
 class TestHostComponent {
-    value: string | number | null = null;
-    label = "";
+    @Input() value: string | number | null = null;
+    @Input() label = "";
     units = "";
     backgroundColor = "";
     textColor = "";
     link = "";
-    interactive = false;
+    @Input() interactive = false;
     loading = false;
-    empty = false;
+    @Input() empty = false;
     fontSize = "";
     syncValuesBroker: Array<IKpiTileViewBroker> = [];
-    customValueTpl: TemplateRef<any> | null = null;
+    @Input() customValueTpl: TemplateRef<any> | null = null;
     clicked = false;
 
     @ViewChild("valueTpl") customValueTplRef: TemplateRef<any>;
@@ -246,16 +246,20 @@ describe("KpiTileViewComponent", () => {
     });
 
     it("should not add empty or non-interactive tiles to the tab order", () => {
-        host.value = 42;
         fixture.detectChanges();
+
+        fixture.componentRef.setInput("value", 42);
+        fixture.detectChanges();
+
         let tile: HTMLElement =
             fixture.nativeElement.querySelector(".nui-kpi-indicator");
         expect(tile.hasAttribute("tabindex")).toBe(false);
         expect(tile.hasAttribute("role")).toBe(false);
 
-        host.interactive = true;
-        host.empty = true;
+        fixture.componentRef.setInput("interactive", true);
+        fixture.componentRef.setInput("empty", true);
         fixture.detectChanges();
+
         tile = fixture.nativeElement.querySelector(".nui-kpi-indicator");
         expect(tile.hasAttribute("tabindex")).toBe(false);
         expect(tile.hasAttribute("role")).toBe(false);
@@ -299,11 +303,12 @@ describe("KpiTileViewComponent", () => {
     });
 
     it("should preserve custom value template accessible content", () => {
-        host.value = 42;
-        host.label = "Custom metric";
-        host.interactive = true;
         fixture.detectChanges();
-        host.customValueTpl = host.customValueTplRef;
+
+        fixture.componentRef.setInput("value", 42);
+        fixture.componentRef.setInput("label", "Custom metric");
+        fixture.componentRef.setInput("interactive", true);
+        fixture.componentRef.setInput("customValueTpl", host.customValueTplRef);
         fixture.detectChanges();
 
         const tile: HTMLElement =
@@ -352,11 +357,10 @@ describe("KpiTileViewComponent", () => {
     });
 
     it("should render custom value template when provided", () => {
-        host.value = 42;
         fixture.detectChanges();
 
-        // Set the custom template
-        host.customValueTpl = host.customValueTplRef;
+        fixture.componentRef.setInput("value", 42);
+        fixture.componentRef.setInput("customValueTpl", host.customValueTplRef);
         fixture.detectChanges();
 
         const el: HTMLElement = fixture.nativeElement;

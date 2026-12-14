@@ -121,27 +121,13 @@ export class BackgroundColorRulesConfigurationComponent
             )
             .subscribe();
 
+        this.updateRules();
         this.formReady.emit(this.form);
     }
 
     public ngOnChanges(changes: SimpleChanges): void {
-        if (changes.rules) {
-            (this.formLocal?.get("rules")?.value as FormArray).setValue([]);
-
-            if (this.rules && isArray(this.rules)) {
-                this.rules.forEach(rule => {
-                    (this.formLocal.get("rules")?.value as FormArray).push(
-                        this.formBuilder.group({
-                            comparisonType: [
-                                rule.comparisonType,
-                                [Validators.required],
-                            ],
-                            value: [rule.value, [Validators.required]],
-                            color: [rule.color],
-                        })
-                    );
-                });
-            }
+        if (changes.rules && this.formLocal) {
+            this.updateRules();
         }
     }
 
@@ -194,6 +180,27 @@ export class BackgroundColorRulesConfigurationComponent
         return this.formBuilder.group({
             rules: [this.formBuilder.array([], Validators.required)],
         });
+    }
+
+    private updateRules(): void {
+        const rules = this.formLocal.get("rules")?.value as FormArray;
+        rules.clear({ emitEvent: false });
+        if (isArray(this.rules)) {
+            this.rules.forEach(rule => {
+                rules.push(
+                    this.formBuilder.group({
+                        comparisonType: [
+                            rule.comparisonType,
+                            [Validators.required],
+                        ],
+                        value: [rule.value, [Validators.required]],
+                        color: [rule.color],
+                    }),
+                    { emitEvent: false }
+                );
+            });
+        }
+        rules.updateValueAndValidity();
     }
 
     private move(

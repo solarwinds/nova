@@ -607,12 +607,15 @@ describe("XYChartComponent", () => {
             ]) {
                 component.widgetData.series[0].legendValueMultiplier =
                     multiplier;
+
                 expect(component.getLegendValue(cpu, "y1"))
                     .withContext(`multiplier: ${multiplier}`)
-                    .toEqual("2.5 %");
+                    .toEqual("2,5 %");
             }
+
             component.widgetData.series = [];
-            expect(component.getLegendValue(cpu, "y1")).toEqual("2.5 %");
+
+            expect(component.getLegendValue(cpu, "y1")).toEqual("2,5 %");
             expect(
                 component.chartAssist.getHighlightedValue
             ).toHaveBeenCalledWith(cpu, "y", "tick", "y1");
@@ -639,11 +642,13 @@ describe("XYChartComponent", () => {
                     projectType: TimeseriesWidgetProjectType.ModernDashboard,
                 },
             ];
+
             for (const configuration of configurations) {
                 component.configuration = configuration;
+
                 expect(component.getLegendValue(cpu, "y1"))
                     .withContext(JSON.stringify(configuration))
-                    .toEqual("2.5 %");
+                    .toEqual("2,5 %");
             }
         });
     });

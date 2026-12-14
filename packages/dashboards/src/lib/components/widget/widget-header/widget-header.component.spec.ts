@@ -341,7 +341,7 @@ describe("WidgetHeaderComponent", () => {
 
     describe("titleId without WidgetConfigurationService", () => {
         it("returns null", () => {
-            component.title = "Widget title";
+            fixture.componentRef.setInput("title", "Widget title");
             fixture.detectChanges();
 
             expect(component.titleId).toBeNull();

@@ -189,6 +189,7 @@ describe("ConfiguratorService > ", () => {
         const appRef = TestBed.inject(ApplicationRef) as ApplicationRef;
         const router = TestBed.inject(Router);
         appRef.attachView = (): void => {};
+        appRef.detachView = (): void => {};
 
         configuratorHostElement = document.createElement("div");
         configuratorComponentRef = {
@@ -405,18 +406,13 @@ describe("ConfiguratorService > ", () => {
                 CompactType.None
             );
 
-            tick(0, { processNewMacroTasksSynchronously: false });
+            flush();
 
             expect(updateWidgetSpy).toHaveBeenCalledWith(
                 jasmine.objectContaining({
                     id: newWidget.id,
                 })
             );
-            expect(dashboardComponent.gridsterConfig.compactType).toBe(
-                CompactType.None
-            );
-
-            tick();
 
             expect(dashboardComponent.gridsterConfig.compactType).toBe(
                 CompactType.CompactLeft

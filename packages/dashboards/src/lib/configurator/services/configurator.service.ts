@@ -227,6 +227,12 @@ export class ConfiguratorService {
                         // then we wait for the removal to take effect and we create the widget again
                         setTimeout(() => {
                             dashboardComponent.updateWidget(widgetToSet);
+
+                            dashboardComponent.gridsterConfig = {
+                                ...dashboardComponent.gridsterConfig,
+                                compactType: originalCompactType,
+                            };
+
                             if (!restoreFocus) {
                                 return;
                             }

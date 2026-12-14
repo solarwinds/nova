@@ -204,7 +204,6 @@ export class ItemsDynamicComponent
         this.moveFormValues(index, toIndex);
         this.itemsChange.emit(items);
         // triggers form change - setTimeout because we need to wait first for items to update
-        // console.log(this.form.value);
         setTimeout(() => {
             this.form.setValue(this.form.value, { emitEvent: true });
         });
@@ -221,8 +220,9 @@ export class ItemsDynamicComponent
 
     private moveFormValues(index: number, toIndex: number) {
         const oldValue = this.form.at(index);
-        this.form.removeAt(index);
-        this.form.insert(toIndex, oldValue);
+        // Publish only the completed move; an intermediate removal deletes the tile's preview configuration.
+        this.form.removeAt(index, { emitEvent: false });
+        this.form.insert(toIndex, oldValue, { emitEvent: false });
     }
 
     public ngOnDestroy(): void {
