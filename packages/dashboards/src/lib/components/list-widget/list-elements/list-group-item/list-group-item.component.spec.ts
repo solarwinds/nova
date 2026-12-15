@@ -18,10 +18,12 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
+
+import { NuiIconModule } from "@nova-ui/bits";
 
 import { ListGroupItemComponent } from "./list-group-item.component";
-import { NuiDashboardsModule } from "../../../../dashboards.module";
+import { getA11yState } from "../../../../a11y.spec";
 
 describe("ListGroupItemComponent", () => {
     let fixture: ComponentFixture<ListGroupItemComponent>;
@@ -37,25 +39,25 @@ describe("ListGroupItemComponent", () => {
         return fixture.nativeElement;
     };
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
-            imports: [NuiDashboardsModule],
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
+            declarations: [ListGroupItemComponent],
+            imports: [NuiIconModule],
         }).compileComponents();
+    }));
+
+    beforeEach(() => {
         fixture = TestBed.createComponent(ListGroupItemComponent);
     });
 
     it("should expose each status icon with a name next to its count", () => {
         const icons = Array.from(
             render(false).querySelectorAll(".status-column nui-icon")
-        ) as HTMLElement[];
+        );
 
-        expect(icons.map(i => i.getAttribute("aria-label"))).toEqual([
-            "Up",
-            "Down",
-        ]);
-        expect(icons.map(i => i.getAttribute("aria-hidden"))).toEqual([
-            null,
-            null,
+        expect(icons.map(getA11yState)).toEqual([
+            { role: "img", ariaHidden: null, ariaLabel: "Up" },
+            { role: "img", ariaHidden: null, ariaLabel: "Down" },
         ]);
     });
 
@@ -64,6 +66,6 @@ describe("ListGroupItemComponent", () => {
             ".list-group-item__statuses > nui-icon"
         );
 
-        expect(caret?.getAttribute("aria-hidden")).toBe("true");
+        expect(getA11yState(caret).ariaHidden).toBe("true");
     });
 });

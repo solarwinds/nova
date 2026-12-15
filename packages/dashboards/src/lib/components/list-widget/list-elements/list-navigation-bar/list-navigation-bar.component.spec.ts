@@ -18,23 +18,26 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 
-import { EventBus } from "@nova-ui/bits";
+import { EventBus, NuiButtonModule } from "@nova-ui/bits";
 
 import { ListNavigationBarComponent } from "./list-navigation-bar.component";
-import { NuiDashboardsModule } from "../../../../dashboards.module";
+import { getAriaLabels } from "../../../../a11y.spec";
 import { PIZZAGNA_EVENT_BUS } from "../../../../types";
 
 describe("ListNavigationBarComponent", () => {
     let fixture: ComponentFixture<ListNavigationBarComponent>;
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
-            imports: [NuiDashboardsModule],
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
+            declarations: [ListNavigationBarComponent],
+            imports: [NuiButtonModule],
             providers: [{ provide: PIZZAGNA_EVENT_BUS, useClass: EventBus }],
         }).compileComponents();
+    }));
 
+    beforeEach(() => {
         fixture = TestBed.createComponent(ListNavigationBarComponent);
         fixture.componentRef.setInput("navBarConfig", {
             isRoot: false,
@@ -45,10 +48,9 @@ describe("ListNavigationBarComponent", () => {
     });
 
     it("should name the icon-only Back and Home buttons", () => {
-        const labels = Array.from(
-            fixture.nativeElement.querySelectorAll("button")
-        ).map((b: any) => b.getAttribute("aria-label"));
-
-        expect(labels).toEqual(["Back", "Home"]);
+        expect(getAriaLabels(fixture.nativeElement, "button")).toEqual([
+            "Back",
+            "Home",
+        ]);
     });
 });

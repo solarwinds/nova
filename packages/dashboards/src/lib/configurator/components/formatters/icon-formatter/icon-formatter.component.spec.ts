@@ -18,10 +18,12 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
+
+import { NuiIconModule } from "@nova-ui/bits";
 
 import { IconFormatterComponent } from "./icon-formatter.component";
-import { NuiDashboardsModule } from "../../../../dashboards.module";
+import { getA11yState } from "../../../../a11y.spec";
 
 describe("IconFormatterComponent", () => {
     let fixture: ComponentFixture<IconFormatterComponent>;
@@ -33,24 +35,30 @@ describe("IconFormatterComponent", () => {
         return fixture.nativeElement.querySelector("nui-icon");
     };
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
-            imports: [NuiDashboardsModule],
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
+            declarations: [IconFormatterComponent],
+            imports: [NuiIconModule],
         }).compileComponents();
+    }));
+
+    beforeEach(() => {
         fixture = TestBed.createComponent(IconFormatterComponent);
     });
 
     it("should name a known icon after its icon name", () => {
-        const icon = render("status_up");
-
-        expect(icon.getAttribute("aria-label")).toBe("Up");
-        expect(icon.getAttribute("aria-hidden")).toBeNull();
+        expect(getA11yState(render("status_up"))).toEqual({
+            role: "img",
+            ariaHidden: null,
+            ariaLabel: "Up",
+        });
     });
 
     it("should name the fallback icon when the icon is unknown", () => {
-        const icon = render("no-such-icon");
-
-        expect(icon.getAttribute("aria-label")).toBe("Unknown icon");
-        expect(icon.getAttribute("aria-hidden")).toBeNull();
+        expect(getA11yState(render("no-such-icon"))).toEqual({
+            role: "img",
+            ariaHidden: null,
+            ariaLabel: "Unknown icon",
+        });
     });
 });

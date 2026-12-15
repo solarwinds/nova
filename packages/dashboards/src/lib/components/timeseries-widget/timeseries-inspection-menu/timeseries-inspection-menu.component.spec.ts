@@ -19,7 +19,7 @@
 //  THE SOFTWARE.
 
 import { TemplateRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { Subject } from "rxjs";
 
@@ -27,14 +27,15 @@ import { EventBus, PopoverComponent } from "@nova-ui/bits";
 import { TimeseriesZoomPluginsSyncService } from "@nova-ui/charts";
 
 import { TimeseriesInspectionMenuComponent } from "./timeseries-inspection-menu.component";
+import { getAriaLabels } from "../../../a11y.spec";
 import { NuiDashboardsModule } from "../../../dashboards.module";
 import { PIZZAGNA_EVENT_BUS } from "../../../types";
 
 describe("TimeseriesInspectionMenuComponent", () => {
     let fixture: ComponentFixture<TimeseriesInspectionMenuComponent>;
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
             imports: [NuiDashboardsModule],
             providers: [
                 { provide: PIZZAGNA_EVENT_BUS, useClass: EventBus },
@@ -44,7 +45,9 @@ describe("TimeseriesInspectionMenuComponent", () => {
                 },
             ],
         }).compileComponents();
+    }));
 
+    beforeEach(() => {
         fixture = TestBed.createComponent(TimeseriesInspectionMenuComponent);
         fixture.componentInstance.plugin = {
             zoomCreated$: new Subject(),
@@ -64,10 +67,8 @@ describe("TimeseriesInspectionMenuComponent", () => {
         ).componentInstance.template;
         const view = template.createEmbeddedView({});
         view.detectChanges();
-
-        const labels = Array.from<HTMLElement>(
-            view.rootNodes[0].querySelectorAll("button")
-        ).map(b => b.getAttribute("aria-label"));
+        const labels = getAriaLabels(view.rootNodes[0], "button");
+        view.destroy();
 
         expect(labels).toEqual([
             "Inspect selection in the data explorer",
@@ -75,6 +76,5 @@ describe("TimeseriesInspectionMenuComponent", () => {
             "Zoom Out",
             "Clear selection",
         ]);
-        view.destroy();
     });
 });

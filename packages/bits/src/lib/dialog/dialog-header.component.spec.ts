@@ -23,6 +23,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { DialogHeaderComponent } from "./dialog-header.component";
 import { ButtonComponent, IconComponent } from "../../public_api";
 import { LoggerService } from "../../services/log-service";
+import { getA11yState } from "../../spec-helpers/a11y";
 
 describe("components >", () => {
     describe("Dialog header >", () => {
@@ -56,9 +57,11 @@ describe("components >", () => {
 
             const iconEl: HTMLElement | null =
                 fixture.nativeElement.querySelector("nui-icon");
-            expect(iconEl?.getAttribute("role")).toBe("img");
-            expect(iconEl?.getAttribute("aria-hidden")).toBeNull();
-            expect(iconEl?.getAttribute("aria-label")).toBe("Critical");
+            expect(getA11yState(iconEl)).toEqual({
+                role: "img",
+                ariaHidden: null,
+                ariaLabel: "Critical",
+            });
         });
 
         it("should emit event outside from dialog header", () => {

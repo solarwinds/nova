@@ -19,21 +19,33 @@
 //  THE SOFTWARE.
 
 import { ChangeDetectorRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 
 import { BackgroundColorRulesConfigurationComponent } from "./background-color-rules-configuration.component";
+import { getAriaLabels } from "../../../../../a11y.spec";
 import { NuiDashboardsModule } from "../../../../../dashboards.module";
 import { WidgetEditorAccordionComponent } from "../../../widget-editor-accordion/widget-editor-accordion.component";
 
 describe("BackgroundColorRulesConfigurationComponent", () => {
     let fixture: ComponentFixture<BackgroundColorRulesConfigurationComponent>;
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
+    const openAccordion = (): void => {
+        const accordion = fixture.debugElement.query(
+            By.directive(WidgetEditorAccordionComponent)
+        );
+        accordion.componentInstance.open = true;
+        accordion.injector.get(ChangeDetectorRef).markForCheck();
+        fixture.detectChanges();
+    };
+
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
             imports: [NuiDashboardsModule],
         }).compileComponents();
+    }));
 
+    beforeEach(() => {
         fixture = TestBed.createComponent(
             BackgroundColorRulesConfigurationComponent
         );
@@ -45,17 +57,10 @@ describe("BackgroundColorRulesConfigurationComponent", () => {
         fixture.componentInstance.addRule();
         fixture.componentInstance.addRule();
         fixture.componentInstance.changeDetector.markForCheck();
-        const accordion = fixture.debugElement.query(
-            By.directive(WidgetEditorAccordionComponent)
-        );
-        accordion.componentInstance.open = true;
-        accordion.injector.get(ChangeDetectorRef).markForCheck();
-        fixture.detectChanges();
+        openAccordion();
 
-        const labels = Array.from<HTMLElement>(
-            fixture.nativeElement.querySelectorAll("button[icon='delete']")
-        ).map(b => b.getAttribute("aria-label"));
-
-        expect(labels).toEqual(["Remove rule", "Remove rule"]);
+        expect(
+            getAriaLabels(fixture.nativeElement, "button[icon='delete']")
+        ).toEqual(["Remove rule", "Remove rule"]);
     });
 });

@@ -269,6 +269,8 @@ should be set explicitly: `,
     /**
      * Remembers the caller-managed label (static `aria-label` or `[attr.aria-label]`), so it can be restored
      * after `[ariaLabel]` is cleared, since Angular only rewrites an unchanged binding when its value changes.
+     * Limitation: a caller label that changes to exactly the active `[ariaLabel]` text cannot be detected,
+     * because the DOM value does not change.
      */
     private trackExternalAriaLabel(): void {
         const currentDomLabel =

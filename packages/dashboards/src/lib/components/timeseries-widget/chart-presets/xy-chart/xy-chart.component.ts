@@ -106,6 +106,7 @@ export abstract class XYChartComponent
 {
     public chartAssist: ChartAssist;
     public valueAccessorKey: string = "y";
+    public trendSummary: string = "";
     public collectionId: string = "";
     public zoomPlugins: TimeseriesWidgetZoomPlugin[];
 
@@ -316,6 +317,46 @@ export abstract class XYChartComponent
         this.chartAssist.update(
             this.mapSeriesSet(this.widgetData.series, this.scales)
         );
+        this.updateTrendSummary();
+    }
+
+    /**
+     * Summarizes the range of each series so the trend is available as text.
+     * Stacked values are scaled for display, so they are not summarized.
+     */
+    public updateTrendSummary(): void {
+        if (this.configuration?.preset === TimeseriesChartPreset.StackedArea) {
+            this.trendSummary = "";
+            return;
+        }
+
+        this.trendSummary = (this.chartAssist?.legendSeriesSet ?? [])
+            .map(series => {
+                const name = series.legendDescriptionPrimary || series.name;
+                const accessors: Record<string, any> =
+                    series.accessors?.data ?? {};
+                const accessor =
+                    accessors[this.valueAccessorKey] ?? accessors.y;
+                let min = Infinity;
+                let max = -Infinity;
+                series.data?.forEach((d, i, data) => {
+                    const value = accessor?.(d, i, data, series);
+                    if (typeof value === "number" && Number.isFinite(value)) {
+                        min = Math.min(min, value);
+                        max = Math.max(max, value);
+                    }
+                });
+                if (!name || min > max) {
+                    return "";
+                }
+                const format = (value: number): string =>
+                    `${series.scales?.y?.formatters?.tick?.(value) ?? value}`;
+                const minText = format(min);
+                const maxText = format(max);
+                return $localize`${name}:name: (min ${minText}:min:, max ${maxText}:max:)`;
+            })
+            .filter(Boolean)
+            .join("; ");
     }
 
     /**
@@ -424,9 +465,24 @@ export abstract class XYChartComponent
     }
 
     public get chartAriaLabel(): string {
+        return this.trendSummary
+            ? `${this.baseChartAriaLabel}. ${this.trendSummary}`
+            : this.baseChartAriaLabel;
+    }
+
+    private get baseChartAriaLabel(): string {
         const axisLabel = this.configuration?.leftAxisLabel?.trim();
         const seriesNames = (this.chartAssist?.legendSeriesSet ?? [])
-            .map(s => s.legendDescriptionPrimary || s.name)
+            .map(s => {
+                const name = s.legendDescriptionPrimary || s.name;
+                // Without a legend the values are not available as text elsewhere
+                const value = this.hasLegend()
+                    ? undefined
+                    : this.getLatestValue(s);
+                return name && value !== undefined && value !== ""
+                    ? `${name}: ${value}`
+                    : name;
+            })
             .filter(Boolean);
         if (axisLabel && seriesNames.length > 0) {
             return `${axisLabel}: ${seriesNames.join(", ")}`;
@@ -492,6 +548,35 @@ export abstract class XYChartComponent
         legendSeries: IChartAssistSeries<IAccessors<any>>,
         valueAccessorKey: string
     ): string | number | undefined {
+        return this.getSeriesValue(legendSeries, formatterName =>
+            this.chartAssist.getHighlightedValue(
+                legendSeries,
+                "y",
+                formatterName,
+                valueAccessorKey
+            )
+        );
+    }
+
+    /** The last value of a series, independent of the highlighted data point. */
+    private getLatestValue(
+        series: IChartAssistSeries<IAccessors<any>>
+    ): string | number | undefined {
+        return this.getSeriesValue(series, formatterName =>
+            ChartAssist.getLabel(
+                series,
+                { index: -1 },
+                "y",
+                formatterName,
+                this.valueAccessorKey
+            )
+        );
+    }
+
+    private getSeriesValue(
+        legendSeries: IChartAssistSeries<IAccessors<any>>,
+        getRawValue: (formatterName?: string) => any
+    ): string | number | undefined {
         if (
             this.configuration.preset === TimeseriesChartPreset.StackedArea &&
             this.configuration.units === "percent"
@@ -512,14 +597,7 @@ export abstract class XYChartComponent
                 const legendMultiplier = hasValidMultiplier
                     ? multiplier
                     : this.chartAssist.legendSeriesSet.length;
-                const rawValue = this.getLegendDisplayValue(
-                    this.chartAssist.getHighlightedValue(
-                        legendSeries,
-                        "y",
-                        undefined,
-                        valueAccessorKey
-                    )
-                );
+                const rawValue = this.getLegendDisplayValue(getRawValue());
                 if (rawValue === undefined || rawValue === "") {
                     return rawValue;
                 }
@@ -534,13 +612,6 @@ export abstract class XYChartComponent
             }
         }
 
-        return this.getLegendDisplayValue(
-            this.chartAssist.getHighlightedValue(
-                legendSeries,
-                "y",
-                "tick",
-                valueAccessorKey
-            )
-        );
+        return this.getLegendDisplayValue(getRawValue("tick"));
     }
 }

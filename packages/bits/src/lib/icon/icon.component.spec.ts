@@ -25,6 +25,7 @@ import { DomSanitizer } from "@angular/platform-browser";
 import { IconComponent } from "./icon.component";
 import { IconService } from "./icon.service";
 import { IconData, IconStatus } from "./types";
+import { getA11yState, IA11yState } from "../../spec-helpers/a11y";
 
 @Component({
     standalone: true,
@@ -230,6 +231,21 @@ describe("components >", () => {
             let hostFixture: ComponentFixture<IconA11yHostComponent>;
             let root: HTMLElement;
 
+            const getState = (id: string): IA11yState =>
+                getA11yState(root.querySelector(`#${id}`));
+            const exposedAs = (ariaLabel: string): IA11yState => ({
+                role: "img",
+                ariaHidden: null,
+                ariaLabel,
+            });
+            const hiddenWith = (
+                ariaLabel: string | null = null
+            ): IA11yState => ({
+                role: "presentation",
+                ariaHidden: "true",
+                ariaLabel,
+            });
+
             beforeEach(() => {
                 hostFixture = TestBed.createComponent(IconA11yHostComponent);
                 hostFixture.detectChanges();
@@ -237,120 +253,102 @@ describe("components >", () => {
             });
 
             it("should hide an unlabelled icon from assistive technology by default", () => {
-                const defaultEl = root.querySelector("#default-icon");
-                expect(defaultEl?.getAttribute("role")).toBe("presentation");
-                expect(defaultEl?.getAttribute("aria-hidden")).toBe("true");
-                expect(defaultEl?.getAttribute("aria-label")).toBeNull();
+                expect(getState("default-icon")).toEqual(hiddenWith());
             });
 
             it("should expose an icon with a static aria-label as an image", () => {
-                const nativeLabelEl = root.querySelector("#native-label-icon");
-                expect(nativeLabelEl?.getAttribute("role")).toBe("img");
-                expect(nativeLabelEl?.getAttribute("aria-hidden")).toBeNull();
-                expect(nativeLabelEl?.getAttribute("aria-label")).toBe(
-                    "Printer status"
+                expect(getState("native-label-icon")).toEqual(
+                    exposedAs("Printer status")
                 );
             });
 
             it("should follow a bound [attr.aria-label] and become decorative again when it is removed", () => {
-                const boundAttrEl = root.querySelector(
-                    "#bound-attr-label-icon"
+                expect(getState("bound-attr-label-icon")).toEqual(
+                    exposedAs("Warning")
                 );
-                expect(boundAttrEl?.getAttribute("role")).toBe("img");
-                expect(boundAttrEl?.getAttribute("aria-hidden")).toBeNull();
-                expect(boundAttrEl?.getAttribute("aria-label")).toBe("Warning");
 
                 hostFixture.componentInstance.dynamicLabel = "Critical";
                 hostFixture.detectChanges();
-                expect(boundAttrEl?.getAttribute("role")).toBe("img");
-                expect(boundAttrEl?.getAttribute("aria-hidden")).toBeNull();
-                expect(boundAttrEl?.getAttribute("aria-label")).toBe(
-                    "Critical"
+                expect(getState("bound-attr-label-icon")).toEqual(
+                    exposedAs("Critical")
                 );
 
                 hostFixture.componentInstance.dynamicLabel = null;
                 hostFixture.detectChanges();
-                expect(boundAttrEl?.getAttribute("role")).toBe("presentation");
-                expect(boundAttrEl?.getAttribute("aria-hidden")).toBe("true");
-                expect(boundAttrEl?.getAttribute("aria-label")).toBeNull();
+                expect(getState("bound-attr-label-icon")).toEqual(hiddenWith());
             });
 
             it("should expose an icon with an [ariaLabel] input as an image", () => {
-                const inputLabelEl = root.querySelector("#input-label-icon");
-                expect(inputLabelEl?.getAttribute("role")).toBe("img");
-                expect(inputLabelEl?.getAttribute("aria-hidden")).toBeNull();
-                expect(inputLabelEl?.getAttribute("aria-label")).toBe(
-                    "Printer online"
+                expect(getState("input-label-icon")).toEqual(
+                    exposedAs("Printer online")
                 );
             });
 
             it("should keep [decorative]=true hidden even with an [ariaLabel]", () => {
-                const forcedDecEl = root.querySelector(
-                    "#forced-decorative-icon"
+                expect(getState("forced-decorative-icon")).toEqual(
+                    hiddenWith()
                 );
-                expect(forcedDecEl?.getAttribute("role")).toBe("presentation");
-                expect(forcedDecEl?.getAttribute("aria-hidden")).toBe("true");
-                expect(forcedDecEl?.getAttribute("aria-label")).toBeNull();
             });
 
             it("should restore the caller's label when [ariaLabel] is cleared and re-apply it when set again", () => {
-                const el = root.querySelector("#toggle-input-icon");
-                expect(el?.getAttribute("aria-label")).toBe("Input label");
+                expect(getState("toggle-input-icon")).toEqual(
+                    exposedAs("Input label")
+                );
 
                 hostFixture.componentInstance.toggleInput = undefined;
                 hostFixture.detectChanges();
-                expect(el?.getAttribute("aria-label")).toBe("Caller label");
-                expect(el?.getAttribute("role")).toBe("img");
+                expect(getState("toggle-input-icon")).toEqual(
+                    exposedAs("Caller label")
+                );
 
                 hostFixture.componentInstance.toggleInput = "Input again";
                 hostFixture.detectChanges();
-                expect(el?.getAttribute("aria-label")).toBe("Input again");
+                expect(getState("toggle-input-icon")).toEqual(
+                    exposedAs("Input again")
+                );
             });
 
             it("should expose a labelled icon again when [decorative] is switched off", () => {
-                const el = root.querySelector("#toggle-decorative-icon");
-                expect(el?.getAttribute("role")).toBe("presentation");
-                expect(el?.getAttribute("aria-hidden")).toBe("true");
-                expect(el?.getAttribute("aria-label")).toBe("Caller label");
+                expect(getState("toggle-decorative-icon")).toEqual(
+                    hiddenWith("Caller label")
+                );
 
                 hostFixture.componentInstance.toggleDecorative = undefined;
                 hostFixture.detectChanges();
-                expect(el?.getAttribute("role")).toBe("img");
-                expect(el?.getAttribute("aria-hidden")).toBeNull();
-                expect(el?.getAttribute("aria-label")).toBe("Caller label");
+                expect(getState("toggle-decorative-icon")).toEqual(
+                    exposedAs("Caller label")
+                );
 
                 hostFixture.componentInstance.toggleDecorative = true;
                 hostFixture.detectChanges();
-                expect(el?.getAttribute("role")).toBe("presentation");
-                expect(el?.getAttribute("aria-hidden")).toBe("true");
+                expect(getState("toggle-decorative-icon")).toEqual(
+                    hiddenWith("Caller label")
+                );
             });
 
             it("should not restore a caller label cleared while the icon was decorative", () => {
-                const el = root.querySelector("#toggle-decorative-icon");
                 hostFixture.componentInstance.toggleDecorative = undefined;
                 hostFixture.detectChanges();
-                expect(el?.getAttribute("aria-label")).toBe("Caller label");
+                expect(getState("toggle-decorative-icon").ariaLabel).toBe(
+                    "Caller label"
+                );
 
                 hostFixture.componentInstance.toggleDecorative = true;
                 hostFixture.detectChanges();
-                expect(el?.getAttribute("aria-hidden")).toBe("true");
-
                 hostFixture.componentInstance.toggleDecorativeLabel = null;
                 hostFixture.detectChanges();
                 hostFixture.componentInstance.toggleDecorative = undefined;
                 hostFixture.detectChanges();
 
-                expect(el?.getAttribute("aria-label")).toBeNull();
-                expect(el?.getAttribute("aria-hidden")).toBe("true");
+                expect(getState("toggle-decorative-icon")).toEqual(
+                    hiddenWith()
+                );
             });
 
             it("should name a non-decorative status icon from its icon name", () => {
-                const fallbackEl = root.querySelector(
-                    "#non-decorative-fallback-icon"
+                expect(getState("non-decorative-fallback-icon")).toEqual(
+                    exposedAs("Warning")
                 );
-                expect(fallbackEl?.getAttribute("role")).toBe("img");
-                expect(fallbackEl?.getAttribute("aria-hidden")).toBeNull();
-                expect(fallbackEl?.getAttribute("aria-label")).toBe("Warning");
             });
         });
     });

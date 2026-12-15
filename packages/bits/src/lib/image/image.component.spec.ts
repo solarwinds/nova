@@ -27,6 +27,7 @@ import { IImagesPresetItem } from "./public-api";
 import { imagesPresetToken } from "../../constants/images.constants";
 import { LoggerService } from "../../services/log-service";
 import { UtilService } from "../../services/util.service";
+import { getA11yState, IA11yState } from "../../spec-helpers/a11y";
 
 function unwrapSafeHtml(safeHtml: SafeHtml): string {
     return (safeHtml as { changingThisBreaksApplicationSecurity: string })
@@ -108,6 +109,25 @@ describe("components >", () => {
         describe("accessibility", () => {
             let host: HTMLElement;
 
+            const hidden: IA11yState = {
+                role: "presentation",
+                ariaHidden: "true",
+                ariaLabel: null,
+            };
+            const named = (ariaLabel: string): IA11yState => ({
+                role: "img",
+                ariaHidden: null,
+                ariaLabel,
+            });
+            const altOf = (): string | null | undefined =>
+                host.querySelector("img")?.getAttribute("alt");
+            const setInputs = (inputs: Record<string, unknown>): void => {
+                Object.entries(inputs).forEach(([name, value]) =>
+                    fixture.componentRef.setInput(name, value)
+                );
+                fixture.detectChanges();
+            };
+
             beforeEach(() => {
                 host = fixture.nativeElement;
             });
@@ -119,107 +139,72 @@ describe("components >", () => {
                     "warn",
                     "get"
                 ).and.returnValue(warn);
-                fixture.componentRef.setInput("image", "/img/bell-icon.svg");
-                fixture.detectChanges();
+                setInputs({ image: "/img/bell-icon.svg" });
 
-                expect(host.querySelector("img")?.getAttribute("alt")).toBe("");
-                expect(host.getAttribute("aria-hidden")).toBe("true");
+                expect(altOf()).toBe("");
+                expect(getA11yState(host)).toEqual(hidden);
                 expect(warn).toHaveBeenCalledTimes(1);
 
                 warn.calls.reset();
-                fixture.componentRef.setInput("decorative", true);
-                fixture.detectChanges();
+                setInputs({ decorative: true });
 
-                expect(host.querySelector("img")?.getAttribute("alt")).toBe("");
+                expect(altOf()).toBe("");
                 expect(warn).not.toHaveBeenCalled();
             });
 
             it("uses the full description as native alt without a second image role", () => {
                 const description = `SolarWinds "Logo"`;
-                fixture.componentRef.setInput("image", "/img/logo.png");
-                fixture.componentRef.setInput("description", description);
-                fixture.detectChanges();
+                setInputs({ image: "/img/logo.png", description });
 
-                expect(host.querySelector("img")?.getAttribute("alt")).toBe(
-                    description
-                );
-                expect(host.getAttribute("role")).toBeNull();
-                expect(host.getAttribute("aria-hidden")).toBeNull();
+                expect(altOf()).toBe(description);
+                expect(getA11yState(host)).toEqual({
+                    role: null,
+                    ariaHidden: null,
+                    ariaLabel: null,
+                });
             });
 
             it("names preset SVGs only by their description and hides them otherwise", () => {
-                fixture.componentRef.setInput("image", "test-image-one");
-                fixture.detectChanges();
+                setInputs({ image: "test-image-one" });
+                expect(getA11yState(host)).toEqual(hidden);
 
-                expect(host.getAttribute("role")).toBe("presentation");
-                expect(host.getAttribute("aria-hidden")).toBe("true");
-                expect(host.getAttribute("aria-label")).toBeNull();
+                setInputs({ description: "Empty state" });
+                expect(getA11yState(host)).toEqual(named("Empty state"));
 
-                fixture.componentRef.setInput("description", "Empty state");
-                fixture.detectChanges();
-
-                expect(host.getAttribute("role")).toBe("img");
-                expect(host.getAttribute("aria-label")).toBe("Empty state");
-
-                fixture.componentRef.setInput("decorative", true);
-                fixture.detectChanges();
-
-                expect(host.getAttribute("aria-hidden")).toBe("true");
-                expect(host.getAttribute("aria-label")).toBeNull();
+                setInputs({ decorative: true });
+                expect(getA11yState(host)).toEqual(hidden);
             });
 
             it("hides an inline image object without a description and lets a description name it", () => {
-                const inlineImage = { ...imagesPreset[0] } as IImagesPresetItem;
-                fixture.componentRef.setInput("image", inlineImage);
-                fixture.detectChanges();
+                setInputs({ image: { ...imagesPreset[0] } });
+                expect(getA11yState(host)).toEqual(hidden);
 
-                expect(host.getAttribute("aria-hidden")).toBe("true");
-                expect(host.getAttribute("aria-label")).toBeNull();
-
-                fixture.componentRef.setInput("description", "Inline image");
-                fixture.detectChanges();
-
-                expect(host.getAttribute("role")).toBe("img");
-                expect(host.getAttribute("aria-label")).toBe("Inline image");
+                setInputs({ description: "Inline image" });
+                expect(getA11yState(host)).toEqual(named("Inline image"));
             });
 
             it("names the built-in empty-state presets unless a description or decorative is set", () => {
-                fixture.componentRef.setInput("image", "no-data-to-show");
-                fixture.detectChanges();
+                setInputs({ image: "no-data-to-show" });
+                expect(getA11yState(host)).toEqual(named("No data to show"));
 
-                expect(host.getAttribute("role")).toBe("img");
-                expect(host.getAttribute("aria-hidden")).toBeNull();
-                expect(host.getAttribute("aria-label")).toBe("No data to show");
+                setInputs({ image: "no-search-results" });
+                expect(getA11yState(host)).toEqual(named("No search results"));
 
-                fixture.componentRef.setInput("image", "no-search-results");
-                fixture.detectChanges();
+                setInputs({ description: "Nothing found" });
+                expect(getA11yState(host)).toEqual(named("Nothing found"));
 
-                expect(host.getAttribute("aria-label")).toBe(
-                    "No search results"
-                );
-
-                fixture.componentRef.setInput("description", "Nothing found");
-                fixture.detectChanges();
-
-                expect(host.getAttribute("aria-label")).toBe("Nothing found");
-
-                fixture.componentRef.setInput("decorative", true);
-                fixture.detectChanges();
-
-                expect(host.getAttribute("aria-hidden")).toBe("true");
-                expect(host.getAttribute("aria-label")).toBeNull();
+                setInputs({ decorative: true });
+                expect(getA11yState(host)).toEqual(hidden);
             });
 
             it("renders an empty alt for an inline data image without a description", () => {
-                fixture.componentRef.setInput(
-                    "image",
-                    "data:image/png;base64,iVBORw0KGgo="
-                );
-                fixture.componentRef.setInput("decorative", false);
-                fixture.detectChanges();
+                setInputs({
+                    image: "data:image/png;base64,iVBORw0KGgo=",
+                    decorative: false,
+                });
 
-                expect(host.querySelector("img")?.getAttribute("alt")).toBe("");
-                expect(host.getAttribute("aria-label")).toBeNull();
+                expect(altOf()).toBe("");
+                expect(getA11yState(host).ariaLabel).toBeNull();
             });
         });
     });

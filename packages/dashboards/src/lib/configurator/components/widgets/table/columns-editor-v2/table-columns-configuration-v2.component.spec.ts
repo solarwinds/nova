@@ -19,13 +19,14 @@
 //  THE SOFTWARE.
 
 import { ChangeDetectorRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { FormArray, FormControl } from "@angular/forms";
 import { Subject } from "rxjs";
 
 import { EventBus } from "@nova-ui/bits";
 
 import { TableColumnsConfigurationV2Component } from "./table-columns-configuration-v2.component";
+import { getAriaLabels } from "../../../../../a11y.spec";
 import { NuiDashboardsModule } from "../../../../../dashboards.module";
 import { PizzagnaService } from "../../../../../pizzagna/services/pizzagna.service";
 import { PIZZAGNA_EVENT_BUS } from "../../../../../types";
@@ -34,8 +35,8 @@ import { ConfiguratorDataSourceManagerService } from "../../../../services/confi
 describe("TableColumnsConfigurationV2Component", () => {
     let fixture: ComponentFixture<TableColumnsConfigurationV2Component>;
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
             imports: [NuiDashboardsModule],
             providers: [
                 { provide: PizzagnaService, useValue: {} },
@@ -46,7 +47,9 @@ describe("TableColumnsConfigurationV2Component", () => {
                 { provide: PIZZAGNA_EVENT_BUS, useClass: EventBus },
             ],
         }).compileComponents();
+    }));
 
+    beforeEach(() => {
         fixture = TestBed.createComponent(TableColumnsConfigurationV2Component);
         fixture.detectChanges();
     });
@@ -61,10 +64,8 @@ describe("TableColumnsConfigurationV2Component", () => {
         fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
         fixture.detectChanges();
 
-        const labels = Array.from<HTMLElement>(
-            fixture.nativeElement.querySelectorAll("button[icon='delete']")
-        ).map(b => b.getAttribute("aria-label"));
-
-        expect(labels).toEqual(["Remove column", "Remove column"]);
+        expect(
+            getAriaLabels(fixture.nativeElement, "button[icon='delete']")
+        ).toEqual(["Remove column", "Remove column"]);
     });
 });

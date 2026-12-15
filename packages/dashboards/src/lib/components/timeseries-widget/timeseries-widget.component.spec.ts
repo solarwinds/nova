@@ -5,6 +5,8 @@ import {
     TimeseriesWidgetComponent,
 } from "@nova-ui/dashboards";
 
+import { getA11yState } from "../../a11y.spec";
+
 describe(TimeseriesWidgetComponent.name, () => {
     let component: TimeseriesWidgetComponent;
     let fixture: ComponentFixture<TimeseriesWidgetComponent>;
@@ -23,10 +25,12 @@ describe(TimeseriesWidgetComponent.name, () => {
         component.widgetData = { series: [] } as any;
         fixture.detectChanges();
 
-        const image: HTMLElement =
-            fixture.nativeElement.querySelector("nui-image");
-        expect(image.getAttribute("role")).toBe("img");
-        expect(image.getAttribute("aria-label")).toBe("No data to show");
+        const image = fixture.nativeElement.querySelector("nui-image");
+        expect(getA11yState(image)).toEqual({
+            role: "img",
+            ariaHidden: null,
+            ariaLabel: "No data to show",
+        });
     });
 
     describe("shouldShowChart", () => {

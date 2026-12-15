@@ -28,9 +28,10 @@ import {
     Output,
     TemplateRef,
 } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 
 import { ItemsDynamicComponent } from "./items-dynamic.component";
+import { getAriaLabels } from "../../../a11y.spec";
 import { NuiDashboardsModule } from "../../../dashboards.module";
 import { ComponentRegistryService } from "../../../pizzagna/services/component-registry.service";
 import { PizzagnaService } from "../../../pizzagna/services/pizzagna.service";
@@ -55,8 +56,8 @@ class MockItemComponent {
 describe("ItemsDynamicComponent", () => {
     let fixture: ComponentFixture<ItemsDynamicComponent>;
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
             imports: [NuiDashboardsModule, MockItemComponent],
             providers: [
                 {
@@ -71,7 +72,9 @@ describe("ItemsDynamicComponent", () => {
                 },
             ],
         }).compileComponents();
+    }));
 
+    beforeEach(() => {
         TestBed.inject(ComponentRegistryService).registerByLateLoadKey(
             MockItemComponent
         );
@@ -87,10 +90,8 @@ describe("ItemsDynamicComponent", () => {
     });
 
     it("should name the icon-only remove button of every item", () => {
-        const labels = Array.from<HTMLElement>(
-            fixture.nativeElement.querySelectorAll("button[icon='delete']")
-        ).map(b => b.getAttribute("aria-label"));
-
-        expect(labels).toEqual(["Remove item", "Remove item"]);
+        expect(
+            getAriaLabels(fixture.nativeElement, "button[icon='delete']")
+        ).toEqual(["Remove item", "Remove item"]);
     });
 });

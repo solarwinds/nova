@@ -219,6 +219,8 @@ export class IconComponent implements DoCheck {
     public computedAriaLabel = computed(() => this.a11y().ariaLabel);
 
     public ngDoCheck(): void {
+        // A caller label that changes to exactly the active `ariaLabel` text cannot be detected,
+        // because the DOM value does not change.
         const host = this.el.nativeElement;
         const currentDomLabel = host.getAttribute("aria-label");
 

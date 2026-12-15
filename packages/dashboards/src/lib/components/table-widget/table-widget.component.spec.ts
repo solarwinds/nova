@@ -53,6 +53,7 @@ import {
     ITableWidgetConfig,
     ScrollType,
 } from "./types";
+import { getA11yState } from "../../a11y.spec";
 import { NuiDashboardsModule } from "../../dashboards.module";
 import { mockLoggerService } from "../../mocks.spec";
 import { NuiPizzagnaModule } from "../../pizzagna/pizzagna.module";
@@ -839,10 +840,12 @@ describe("TableWidgetComponent", () => {
             fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
             fixture.detectChanges();
 
-            const image: HTMLElement =
-                fixture.nativeElement.querySelector("nui-image");
-            expect(image.getAttribute("role")).toBe("img");
-            expect(image.getAttribute("aria-label")).toBe("No data to show");
+            const image = fixture.nativeElement.querySelector("nui-image");
+            expect(getA11yState(image)).toEqual({
+                role: "img",
+                ariaHidden: null,
+                ariaLabel: "No data to show",
+            });
         });
     });
 

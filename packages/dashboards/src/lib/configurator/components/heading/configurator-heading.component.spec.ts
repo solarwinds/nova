@@ -18,25 +18,33 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
+
+import { NuiButtonModule } from "@nova-ui/bits";
 
 import { ConfiguratorHeadingComponent } from "./configurator-heading.component";
-import { NuiDashboardsModule } from "../../../dashboards.module";
+import { getAriaLabels } from "../../../a11y.spec";
+import { ConfiguratorHeadingService } from "../../services/configurator-heading.service";
 
 describe("ConfiguratorHeadingComponent", () => {
     let fixture: ComponentFixture<ConfiguratorHeadingComponent>;
 
-    beforeEach(async () => {
-        await TestBed.configureTestingModule({
-            imports: [NuiDashboardsModule],
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
+            declarations: [ConfiguratorHeadingComponent],
+            imports: [NuiButtonModule],
+            providers: [ConfiguratorHeadingService],
         }).compileComponents();
+    }));
+
+    beforeEach(() => {
         fixture = TestBed.createComponent(ConfiguratorHeadingComponent);
         fixture.detectChanges();
     });
 
     it("should name the icon-only close button", () => {
-        const close = fixture.nativeElement.querySelector("button");
-
-        expect(close.getAttribute("aria-label")).toBe("Close configurator");
+        expect(getAriaLabels(fixture.nativeElement, "button")).toEqual([
+            "Close configurator",
+        ]);
     });
 });

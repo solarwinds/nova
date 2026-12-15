@@ -29,6 +29,7 @@ import { ToastService } from "./toast.service";
 import { ToastServiceBase } from "./toast.servicebase";
 import { IconComponent } from "../../lib/icon/icon.component";
 import { NotificationService } from "../../services/notification-service";
+import { getA11yState, getAriaLabels } from "../../spec-helpers/a11y";
 import { NuiButtonModule } from "../button/button.module";
 
 describe("components >", () => {
@@ -240,7 +241,16 @@ describe("components >", () => {
     });
 
     describe("toast accessibility >", () => {
-        it("should expose the error severity icon and a labelled close button", () => {
+        let toastType: string;
+
+        const render = (type: string): HTMLElement => {
+            toastType = type;
+            const fixture = TestBed.createComponent(ToastComponent);
+            fixture.detectChanges();
+            return fixture.nativeElement;
+        };
+
+        beforeEach(() => {
             TestBed.configureTestingModule({
                 declarations: [ToastComponent],
                 imports: [IconComponent, NuiButtonModule],
@@ -260,25 +270,33 @@ describe("components >", () => {
                                 { closeButton: true },
                                 "Body",
                                 "Title",
-                                "error",
+                                toastType,
                                 new ToastRef<ToastComponent>(container)
                             ),
                         deps: [ToastContainerService],
                     },
                 ],
             });
+        });
 
-            const fixture = TestBed.createComponent(ToastComponent);
-            fixture.detectChanges();
-            const root: HTMLElement = fixture.nativeElement;
-            const icon = root.querySelector(".nui-toast__status-icon");
+        it("should label the close button", () => {
+            expect(getAriaLabels(render("error"), "button")).toEqual(["Close"]);
+        });
 
-            expect(icon?.getAttribute("role")).toBe("img");
-            expect(icon?.getAttribute("aria-hidden")).toBeNull();
-            expect(icon?.getAttribute("aria-label")).toBe("Error");
-            expect(
-                root.querySelector("button")?.getAttribute("aria-label")
-            ).toBe("Close");
+        [
+            { type: "error", label: "Error" },
+            { type: "warning", label: "Warning" },
+            { type: "info", label: "Information" },
+            { type: "success", label: "Success" },
+            { type: "custom", label: "Notification" },
+        ].forEach(({ type, label }) => {
+            it(`should expose the ${type} severity icon as "${label}"`, () => {
+                expect(
+                    getA11yState(
+                        render(type).querySelector(".nui-toast__status-icon")
+                    )
+                ).toEqual({ role: "img", ariaHidden: null, ariaLabel: label });
+            });
         });
     });
 });

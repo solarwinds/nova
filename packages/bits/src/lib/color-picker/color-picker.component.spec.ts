@@ -175,11 +175,22 @@ describe("components >", () => {
     describe("color-picker accessibility >", () => {
         let fixture: ComponentFixture<ColorPickerComponent>;
 
-        const render = (inputs: Partial<ColorPickerComponent>): HTMLElement => {
+        const rawColors = ["#ff0000", "#00ff00"];
+        const palette = [
+            { color: "#ff0000", label: "Red" },
+            { color: "#00ff00", label: "Green" },
+        ];
+
+        const settle = async (): Promise<void> => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+
+        const render = (inputs: Partial<ColorPickerComponent>): void => {
             fixture = TestBed.createComponent(ColorPickerComponent);
             Object.assign(fixture.componentInstance, inputs);
             fixture.detectChanges();
-            return fixture.nativeElement;
         };
 
         const getOptions = async (): Promise<HTMLElement[]> => {
@@ -188,9 +199,7 @@ describe("components >", () => {
             trigger?.dispatchEvent(
                 new MouseEvent("mouseup", { bubbles: true })
             );
-            fixture.detectChanges();
-            await fixture.whenStable();
-            fixture.detectChanges();
+            await settle();
             const listboxId = trigger?.getAttribute("aria-controls") ?? "";
             return Array.from(
                 root.ownerDocument
@@ -198,6 +207,19 @@ describe("components >", () => {
                     ?.querySelectorAll<HTMLElement>("[role='option']") ?? []
             );
         };
+
+        const getOptionLabels = async (): Promise<Array<string | null>> =>
+            (await getOptions()).map(o => o.getAttribute("aria-label"));
+
+        const selectFirstOption = async (): Promise<void> => {
+            (await getOptions())[0].click();
+            await settle();
+        };
+
+        const getComboboxLabel = (): string | null | undefined =>
+            fixture.nativeElement
+                .querySelector(".color-picker-input")
+                ?.getAttribute("aria-label");
 
         beforeEach(() => {
             TestBed.configureTestingModule({
@@ -210,109 +232,60 @@ describe("components >", () => {
         });
 
         it("should name raw color options by their value without showing it", async () => {
-            render({ colors: ["#ff0000", "#00ff00"] });
+            render({ colors: rawColors });
             const options = await getOptions();
 
-            expect(options.map(o => o.getAttribute("aria-label"))).toEqual([
-                "#ff0000",
-                "#00ff00",
-            ]);
+            expect(options.map(o => o.getAttribute("aria-label"))).toEqual(
+                rawColors
+            );
             expect(options.map(o => o.textContent?.trim())).toEqual(["", ""]);
         });
 
         it("should name palette options by their label", async () => {
-            render({
-                colorPalette: [
-                    { color: "#ff0000", label: "Red" },
-                    { color: "#00ff00", label: "Green" },
-                ],
-            });
-            const options = await getOptions();
+            render({ colorPalette: palette });
 
-            expect(options.map(o => o.getAttribute("aria-label"))).toEqual([
-                "Red",
-                "Green",
-            ]);
+            expect(await getOptionLabels()).toEqual(["Red", "Green"]);
         });
 
         it("should name raw color options by their value in select mode", async () => {
-            render({
-                colors: ["#ff0000", "#00ff00"],
-                isSelect: true,
-            });
-            const options = await getOptions();
+            render({ colors: rawColors, isSelect: true });
 
-            expect(options.map(o => o.getAttribute("aria-label"))).toEqual([
-                "#ff0000",
-                "#00ff00",
-            ]);
+            expect(await getOptionLabels()).toEqual(rawColors);
         });
 
         it("should name palette options by their label in select mode", async () => {
-            render({
-                colorPalette: [
-                    { color: "#ff0000", label: "Red" },
-                    { color: "#00ff00", label: "Green" },
-                ],
-                isSelect: true,
-            });
-            const options = await getOptions();
+            render({ colorPalette: palette, isSelect: true });
 
-            expect(options.map(o => o.getAttribute("aria-label"))).toEqual([
-                "Red",
-                "Green",
-            ]);
+            expect(await getOptionLabels()).toEqual(["Red", "Green"]);
         });
 
         it("should include the selected color in the combobox name only once a color is selected", async () => {
-            const root = render({
-                colors: ["#ff0000", "#00ff00"],
-                ariaLabel: "Background color",
-            });
-            expect(
-                root
-                    .querySelector(".color-picker-input")
-                    ?.getAttribute("aria-label")
-            ).toBe("Background color");
+            render({ colors: rawColors, ariaLabel: "Background color" });
+            expect(getComboboxLabel()).toBe("Background color");
 
-            const options = await getOptions();
-            options[0].click();
-            fixture.detectChanges();
-            await fixture.whenStable();
-            fixture.detectChanges();
+            await selectFirstOption();
 
-            expect(
-                root
-                    .querySelector(".color-picker-input")
-                    ?.getAttribute("aria-label")
-            ).toBe("Background color: #ff0000");
+            expect(getComboboxLabel()).toBe("Background color: #ff0000");
         });
 
-        it("should name the selected raw color in select mode, but rely on the visible label for palettes", async () => {
-            const select = async (
-                inputs: Partial<ColorPickerComponent>
-            ): Promise<string | null | undefined> => {
-                const root = render({ ariaLabel: "Fill", ...inputs });
-                const options = await getOptions();
-                options[0].click();
-                fixture.detectChanges();
-                await fixture.whenStable();
-                fixture.detectChanges();
-                return root
-                    .querySelector(".color-picker-input")
-                    ?.getAttribute("aria-label");
-            };
+        it("should name the selected raw color in the combobox in select mode", async () => {
+            render({ colors: rawColors, isSelect: true, ariaLabel: "Fill" });
 
-            expect(await select({ colors: ["#ff0000"], isSelect: true })).toBe(
-                "Fill: #ff0000"
-            );
-            fixture.destroy();
-            expect(
-                await select({
-                    colorPalette: [{ color: "#ff0000", label: "Red" }],
-                    isSelect: true,
-                })
-            ).toBe("Fill");
+            await selectFirstOption();
+
+            expect(getComboboxLabel()).toBe("Fill: #ff0000");
+        });
+
+        it("should rely on the visible label for a selected palette color in select mode", async () => {
+            render({
+                colorPalette: palette,
+                isSelect: true,
+                ariaLabel: "Fill",
+            });
+
+            await selectFirstOption();
+
+            expect(getComboboxLabel()).toBe("Fill");
         });
     });
 });

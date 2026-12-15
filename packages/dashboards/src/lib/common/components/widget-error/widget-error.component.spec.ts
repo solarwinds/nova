@@ -23,6 +23,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { NuiImageModule } from "@nova-ui/bits";
 
 import { WidgetErrorComponent } from "./widget-error.component";
+import { getA11yState } from "../../../a11y.spec";
 
 describe("WidgetErrorComponent", () => {
     let component: WidgetErrorComponent;
@@ -47,10 +48,12 @@ describe("WidgetErrorComponent", () => {
     });
 
     it("should hide the decorative error illustration from assistive technology", () => {
-        const imageEl: HTMLElement | null =
-            fixture.nativeElement.querySelector("nui-image");
-        expect(imageEl?.getAttribute("role")).toBe("presentation");
-        expect(imageEl?.getAttribute("aria-hidden")).toBe("true");
-        expect(imageEl?.getAttribute("aria-label")).toBeNull();
+        expect(
+            getA11yState(fixture.nativeElement.querySelector("nui-image"))
+        ).toEqual({
+            role: "presentation",
+            ariaHidden: "true",
+            ariaLabel: null,
+        });
     });
 });
