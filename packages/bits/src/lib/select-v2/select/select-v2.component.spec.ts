@@ -771,6 +771,8 @@ describe("components >", () => {
                     value
                 )} (${typeof value})`, fakeAsync(() => {
                     wrapperComponentAsync.items = [{ id: value, name: "Zero" }];
+                    // Notify Angular before creating views from directly changed options.
+                    wrapperFixtureAsync.changeDetectorRef.markForCheck();
                     wrapperFixtureAsync.detectChanges();
                     tick();
                     const select = wrapperComponentAsync.select;
@@ -789,6 +791,7 @@ describe("components >", () => {
 
             it("should preserve selected numeric zero after options change", fakeAsync(() => {
                 wrapperComponentAsync.items = [{ id: 0, name: "Zero" }];
+                wrapperFixtureAsync.changeDetectorRef.markForCheck();
                 wrapperFixtureAsync.detectChanges();
                 tick();
                 const select = wrapperComponentAsync.select;
@@ -799,6 +802,7 @@ describe("components >", () => {
                     { id: 1, name: "One" },
                     { id: 0, name: "Zero" },
                 ];
+                wrapperFixtureAsync.changeDetectorRef.markForCheck();
                 wrapperFixtureAsync.detectChanges();
                 tick();
 

@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component } from "@angular/core";
+import {
+    ChangeDetectionStrategy,
+    Component,
+    provideZoneChangeDetection,
+} from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { CheckboxGroupComponent } from "./checkbox-group.component";
@@ -85,6 +89,8 @@ describe("checkbox-group inside a form field", () => {
         TestBed.configureTestingModule({
             declarations: [CheckboxGroupComponent, CheckboxGroupFormHost],
             imports: [NuiFormFieldModule],
+            // Wait for the form field's deferred control updates.
+            providers: [provideZoneChangeDetection()],
         });
         const fixture = TestBed.createComponent(CheckboxGroupFormHost);
         fixture.autoDetectChanges();

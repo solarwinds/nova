@@ -18,7 +18,11 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { ChangeDetectorRef, Component } from "@angular/core";
+import {
+    ChangeDetectorRef,
+    Component,
+    provideZoneChangeDetection,
+} from "@angular/core";
 import {
     ComponentFixture,
     fakeAsync,
@@ -63,6 +67,13 @@ class SwitchFormFieldHostComponent {
 }
 
 describe("switch in a form field", () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            // Preserve this legacy suite's zone-based fixture updates.
+            providers: [provideZoneChangeDetection()],
+        });
+    });
+
     it("references matching caption and projected text only once", fakeAsync(() => {
         TestBed.configureTestingModule({
             declarations: [SwitchComponent, SwitchFormFieldHostComponent],
@@ -208,7 +219,8 @@ describe("components >", () => {
         beforeEach(() => {
             TestBed.configureTestingModule({
                 declarations: [SwitchComponent, SwitchHostComponent],
-                providers: [ChangeDetectorRef],
+                // Preserve this legacy suite's zone-based fixture updates.
+                providers: [ChangeDetectorRef, provideZoneChangeDetection()],
             });
 
             switchFixture = TestBed.createComponent(SwitchComponent);

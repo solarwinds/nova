@@ -608,6 +608,11 @@ export class PopoverComponent implements OnDestroy, OnInit, OnChanges {
         this.clearMouseLeaveTimeout();
         if (!this.disabled && this.isPopoverVisible()) {
             this.popoverKeydownSubscription?.unsubscribe();
+            // Before the initial fade-in, there is no closing animation to wait for.
+            if (!this.popover?.instance.fadeIn) {
+                this.cleanUp();
+                return;
+            }
             this.popoverDisplaySubject.next(false);
         }
     }

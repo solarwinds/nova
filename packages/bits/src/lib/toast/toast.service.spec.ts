@@ -18,7 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { NgZone } from "@angular/core";
+import { NgZone, provideZoneChangeDetection } from "@angular/core";
 import { fakeAsync, TestBed, tick } from "@angular/core/testing";
 
 import { IToastService } from "./public-api";
@@ -45,6 +45,8 @@ describe("services >", () => {
                     ToastContainerService,
                     ToastService,
                     { provide: ToastServiceBase, useExisting: ToastService },
+                    // Preserve this legacy suite's zone-based activation updates.
+                    provideZoneChangeDetection(),
                 ],
             });
 

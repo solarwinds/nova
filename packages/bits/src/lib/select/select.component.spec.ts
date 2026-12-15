@@ -18,7 +18,11 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { DebugElement, SimpleChange } from "@angular/core";
+import {
+    DebugElement,
+    provideZoneChangeDetection,
+    SimpleChange,
+} from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { By } from "@angular/platform-browser";
@@ -108,6 +112,8 @@ describe("components >", () => {
                     DomUtilService,
                     LoggerService,
                     IconService,
+                    // Preserve this legacy suite's zone-based fixture updates.
+                    provideZoneChangeDetection(),
                 ],
             });
 

@@ -193,6 +193,7 @@ describe("components >", () => {
         it("should cancel pending activation when destroyed", fakeAsync(() => {
             // @ts-ignore: Suppressing error for testing purposes
             const componentInstance = new ToastComponent(
+                mockChangeDetector,
                 toastService,
                 toastPackage,
                 mockNgZone
@@ -229,6 +230,7 @@ describe("components >", () => {
         it("After remove toast should be removed", fakeAsync(() => {
             // @ts-ignore: Suppressing error for testing purposes
             const componentInstance = new ToastComponent(
+                mockChangeDetector,
                 toastService,
                 toastPackage,
                 mockNgZone

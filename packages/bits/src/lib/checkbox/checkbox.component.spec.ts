@@ -19,7 +19,11 @@
 //  THE SOFTWARE.
 
 import { ContentObserver } from "@angular/cdk/observers";
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+import {
+    Component,
+    CUSTOM_ELEMENTS_SCHEMA,
+    provideZoneChangeDetection,
+} from "@angular/core";
 import {
     ComponentFixture,
     fakeAsync,
@@ -84,6 +88,13 @@ class CheckboxFormFieldHostComponent {
 }
 
 describe("checkbox in a form field", () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            // Preserve this legacy suite's zone-based fixture updates.
+            providers: [provideZoneChangeDetection()],
+        });
+    });
+
     it("references matching caption and projected text only once", async () => {
         TestBed.configureTestingModule({
             declarations: [CheckboxComponent, CheckboxFormFieldHostComponent],
@@ -267,6 +278,8 @@ describe("components >", () => {
             TestBed.configureTestingModule({
                 declarations: [CheckboxComponent, CheckboxHostComponent],
                 schemas: [CUSTOM_ELEMENTS_SCHEMA],
+                // Preserve this legacy suite's zone-based fixture updates.
+                providers: [provideZoneChangeDetection()],
             });
 
             fixture = TestBed.createComponent(CheckboxComponent);

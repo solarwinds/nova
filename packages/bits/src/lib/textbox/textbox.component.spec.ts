@@ -23,6 +23,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     NO_ERRORS_SCHEMA,
+    provideZoneChangeDetection,
     ViewChild,
 } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
@@ -141,6 +142,13 @@ class OnPushPasswordFieldsComponent {
 }
 
 describe("form fields in an OnPush host", () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            // Wait for the form field's deferred control updates.
+            providers: [provideZoneChangeDetection()],
+        });
+    });
+
     it("associates both conditionally rendered password captions with their own inputs", async () => {
         TestBed.configureTestingModule({
             declarations: [OnPushPasswordFieldsComponent],
@@ -328,6 +336,8 @@ describe("components >", () => {
                     NuiValidationMessageModule,
                 ],
                 schemas: [NO_ERRORS_SCHEMA],
+                // Preserve this legacy suite's zone-based fixture updates.
+                providers: [provideZoneChangeDetection()],
             }).compileComponents();
 
             fixture = TestBed.createComponent(TextboxFormComponent);

@@ -18,7 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Component } from "@angular/core";
+import { Component, provideZoneChangeDetection } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { ProgressComponent } from "./progress.component";
@@ -58,6 +58,8 @@ describe("ProgressComponent", () => {
         await TestBed.configureTestingModule({
             declarations: [TestProgressHostComponent],
             imports: [NuiProgressModule],
+            // Preserve this legacy suite's zone-based fixture updates.
+            providers: [provideZoneChangeDetection()],
         }).compileComponents();
 
         fixture = TestBed.createComponent(TestProgressHostComponent);
@@ -169,6 +171,8 @@ describe("components >", () => {
         beforeEach(() => {
             TestBed.configureTestingModule({
                 imports: [NuiProgressModule],
+                // Preserve this legacy suite's zone-based fixture updates.
+                providers: [provideZoneChangeDetection()],
             });
             fixture = TestBed.createComponent(ProgressComponent);
             component = fixture.componentInstance;

@@ -20,7 +20,12 @@
 
 import { Overlay, OverlayModule } from "@angular/cdk/overlay";
 import { ComponentPortal } from "@angular/cdk/portal";
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DebugElement } from "@angular/core";
+import {
+    Component,
+    CUSTOM_ELEMENTS_SCHEMA,
+    DebugElement,
+    provideZoneChangeDetection,
+} from "@angular/core";
 import {
     ComponentFixture,
     fakeAsync,
@@ -118,7 +123,12 @@ describe("components >", () => {
                     PopoverComponentTestingComponent,
                     PopoverModalComponent,
                 ],
-                providers: [UtilService, PositionService],
+                providers: [
+                    UtilService,
+                    PositionService,
+                    // Preserve this legacy suite's zone-based fixture updates.
+                    provideZoneChangeDetection(),
+                ],
                 schemas: [CUSTOM_ELEMENTS_SCHEMA],
             });
             fixture = TestBed.createComponent(PopoverComponentTestingComponent);

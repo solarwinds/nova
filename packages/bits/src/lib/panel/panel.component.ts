@@ -26,6 +26,7 @@ import {
     style,
 } from "@angular/animations";
 import {
+    AfterViewChecked,
     AfterViewInit,
     ChangeDetectorRef,
     Component,
@@ -95,7 +96,7 @@ const panelMap: any = {
     standalone: false,
 })
 export class PanelComponent
-    implements AfterViewInit, OnChanges, OnInit, OnDestroy
+    implements AfterViewChecked, AfterViewInit, OnChanges, OnInit, OnDestroy
 {
     public static ANIMATION_TIME = 300;
     public static RESIZE_DIRECTIVE_WIDTH = "8px";
@@ -303,6 +304,14 @@ export class PanelComponent
         }
     }
 
+    public ngAfterViewChecked(): void {
+        const labelledBy = this.resizeLabelledBy;
+        this.identifyResizeHeading();
+        if (this.resizeLabelledBy !== labelledBy) {
+            this.changeDetectorRef.detectChanges();
+        }
+    }
+
     public ngAfterViewInit(): void {
         this._viewInitialized = true;
         if (this.orientation === panelMap.bottom.orientation) {
@@ -459,6 +468,7 @@ export class PanelComponent
     }
 
     private toggleCollapsed() {
+        const isCollapsed = !this._isCollapsed;
         const animationFactory = this._isCollapsed
             ? this.expandAnimationFactory
             : this.collapseAnimationFactory;
@@ -478,7 +488,7 @@ export class PanelComponent
                 sizeValue
             );
             this.destroyLastAnimationPlayer();
-            this._isCollapsed = !this._isCollapsed;
+            this._isCollapsed = isCollapsed;
             this.collapsed.emit(this._isCollapsed);
             this.isAnimating = false;
             if (this.isResizable) {

@@ -23,6 +23,7 @@ import {
     Component,
     forwardRef,
     Input,
+    provideZoneChangeDetection,
 } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
@@ -269,6 +270,8 @@ describe("form-field control IDs", () => {
         TestBed.configureTestingModule({
             declarations: [FormFieldStaticIdsHostComponent, CheckboxComponent],
             imports: [NuiFormFieldModule, NuiTextboxModule],
+            // Preserve this legacy suite's zone-based fixture updates.
+            providers: [provideZoneChangeDetection()],
         });
         const fixture = TestBed.createComponent(
             FormFieldStaticIdsHostComponent
@@ -348,6 +351,7 @@ describe("form-field labels in an OnPush host", () => {
                 NuiSelectV2Module,
                 NoopAnimationsModule,
             ],
+            providers: [provideZoneChangeDetection()],
         });
         const fixture = TestBed.createComponent(
             OnPushFormFieldIdsHostComponent
@@ -399,6 +403,7 @@ describe("form-field control name precedence", () => {
                 NuiTimePickerModule,
                 NoopAnimationsModule,
             ],
+            providers: [provideZoneChangeDetection()],
         });
         const fixture = TestBed.createComponent(
             FormFieldControlNamesHostComponent
@@ -475,6 +480,7 @@ describe("form-field descriptions", () => {
                 NuiTimePickerModule,
                 NoopAnimationsModule,
             ],
+            providers: [provideZoneChangeDetection()],
         });
         const fixture = TestBed.createComponent(
             FormFieldDescriptionsHostComponent
@@ -622,6 +628,7 @@ describe("form field with a checkbox in an OnPush host", () => {
         TestBed.configureTestingModule({
             declarations: [CheckboxComponent, OnPushFormFieldHostComponent],
             imports: [NuiFormFieldModule],
+            providers: [provideZoneChangeDetection()],
         });
     });
 

@@ -18,7 +18,13 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Component, Input, NO_ERRORS_SCHEMA } from "@angular/core";
+import {
+    Component,
+    Input,
+    NO_ERRORS_SCHEMA,
+    provideZoneChangeDetection,
+    ViewChild,
+} from "@angular/core";
 import {
     ComponentFixture,
     fakeAsync,
@@ -56,6 +62,7 @@ import { LoggerService } from "../../services/log-service";
     standalone: false,
 })
 class TestWrapperComponent {
+    @ViewChild(WizardComponent) public wizard!: WizardComponent;
     @Input() public bodyContainerHeight: string;
     @Input() public enableScroll: boolean = false;
 }
@@ -74,7 +81,12 @@ describe("components >", () => {
                     WizardStepComponent,
                 ],
                 schemas: [NO_ERRORS_SCHEMA],
-                providers: [IconService, LoggerService],
+                providers: [
+                    IconService,
+                    LoggerService,
+                    // Preserve this legacy suite's zone-based fixture updates.
+                    provideZoneChangeDetection(),
+                ],
             });
         });
 

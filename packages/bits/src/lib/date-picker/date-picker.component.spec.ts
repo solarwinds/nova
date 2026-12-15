@@ -18,7 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { DebugElement } from "@angular/core";
+import { DebugElement, provideZoneChangeDetection } from "@angular/core";
 import {
     ComponentFixture,
     fakeAsync,
@@ -94,6 +94,8 @@ describe("components >", () => {
                     FormBuilder,
                     LoggerService,
                     IconService,
+                    // Preserve this legacy suite's zone-based fixture updates.
+                    provideZoneChangeDetection(),
                 ],
             });
             fixture = TestBed.createComponent(DatePickerComponent);

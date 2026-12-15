@@ -56,11 +56,13 @@
         [id]="bodyId"
         [attr.role]="useRegionLandmark && open ? 'region' : null"
         [attr.aria-labelledby]="useRegionLandmark && open ? headerId : null">
+        @if (open) {
         <div
             class="nui-expander__body"
             [class.hide-left-border]="hideLeftBorder"
             @expandContent>
             <ng-content></ng-content>
         </div>
+        }
     </div>
 </div>

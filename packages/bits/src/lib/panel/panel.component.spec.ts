@@ -18,7 +18,12 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Component, DebugElement, Input } from "@angular/core";
+import {
+    Component,
+    DebugElement,
+    Input,
+    provideZoneChangeDetection,
+} from "@angular/core";
 import {
     ComponentFixture,
     fakeAsync,
@@ -86,23 +91,23 @@ const PANE_HEADER = "DEFAULT HEADER";
     standalone: false,
 })
 class TestAppComponent {
-    paneSize = PanelComponent.SIZE_VALUES.width.DEFAULT_VALUE;
+    @Input() paneSize = PanelComponent.SIZE_VALUES.width.DEFAULT_VALUE;
     paneCollapsedSize = PanelComponent.SIZE_VALUES.width.COLLAPSED_VALUE;
     paneMinSize = "100px";
     paneMaxSize = "500px";
-    panelMode = PanelModes.static;
-    isCollapsed: boolean = false;
+    @Input() panelMode = PanelModes.static;
+    @Input() isCollapsed: boolean = false;
     isHidden = false;
     isResizable = false;
     customHeading = false;
-    headerIcon: string;
-    orientation = "left";
+    @Input() headerIcon: string;
+    @Input() orientation = "left";
     heading: string;
     headerIconCounter: number;
-    displacePrimaryContent: boolean;
-    darkBorder: boolean;
-    headerPadding: boolean;
-    panelBackgroundColor: PanelBackgroundColor;
+    @Input() displacePrimaryContent: boolean;
+    @Input() darkBorder: boolean;
+    @Input() headerPadding: boolean;
+    @Input() panelBackgroundColor: PanelBackgroundColor;
 
     public onCollapse(event: boolean) {
         return event;
@@ -127,7 +132,12 @@ describe("components >", () => {
                     TestAppComponent,
                     ResizerDirective,
                 ],
-                providers: [IconService, UtilService],
+                providers: [
+                    IconService,
+                    UtilService,
+                    // Preserve this legacy suite's explicit, zone-based fixture updates.
+                    provideZoneChangeDetection(),
+                ],
             });
 
             fixture = TestBed.createComponent(TestAppComponent);
@@ -163,7 +173,7 @@ describe("components >", () => {
             const label = document.getElementById(
                 separator.getAttribute("aria-labelledby")!
             );
-            expect(label?.textContent).toBe(PANE_HEADER);
+            expect(label?.textContent?.trim()).toBe(PANE_HEADER);
             const pane = fixture.nativeElement.querySelector(
                 ".nui-panel__side-pane"
             );

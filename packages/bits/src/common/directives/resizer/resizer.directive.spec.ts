@@ -18,7 +18,12 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Component, DebugElement, Input } from "@angular/core";
+import {
+    Component,
+    DebugElement,
+    Input,
+    provideZoneChangeDetection,
+} from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 
@@ -47,7 +52,7 @@ import { UtilService } from "../../../services/util.service";
 class ResizeSplitTestingComponent {
     public resizeDirection = ResizeDirection.right;
     public unitsValue = ResizeUnit.percent;
-    public disabled = false;
+    @Input() public disabled = false;
     public keyboardEnabled = false;
     public keyboardLabel = "Resize test pane";
     public keyboardMinSize = "100px";
@@ -69,7 +74,8 @@ describe("directives >", () => {
         beforeEach(() => {
             TestBed.configureTestingModule({
                 declarations: [ResizeSplitTestingComponent, ResizerDirective],
-                providers: [UtilService],
+                // Preserve this legacy suite's zone-based fixture updates.
+                providers: [UtilService, provideZoneChangeDetection()],
             });
             fixture = TestBed.createComponent(ResizeSplitTestingComponent);
             component = fixture.componentInstance;

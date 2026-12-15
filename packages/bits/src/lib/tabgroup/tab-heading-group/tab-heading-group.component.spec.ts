@@ -606,6 +606,7 @@ describe("components >", () => {
         it("should skip disabled tabs during arrow navigation", () => {
             subject.addTab(true); // Tab 3 (disabled)
             subject.addTab(false); // Tab 4 (enabled)
+            componentFixture.changeDetectorRef.markForCheck();
             componentFixture.detectChanges();
 
             const tabs =
@@ -633,6 +634,7 @@ describe("components >", () => {
 
         it("should navigate vertically with ArrowDown and ArrowUp", () => {
             subject.isVertical = true;
+            componentFixture.changeDetectorRef.markForCheck();
             componentFixture.detectChanges();
 
             const tabs =
