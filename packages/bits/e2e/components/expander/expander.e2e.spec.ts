@@ -105,6 +105,7 @@ test.describe("USERCONTROL expander", () => {
         const expander = headerCustomContent.getLocator();
         const header = expander.locator(".nui-expander__header");
         const body = expander.locator(".nui-expander__body-wrapper");
+        await expect(body).toHaveAttribute("id", /\S/);
         const bodyId = await body.getAttribute("id");
 
         await expect(header).toHaveAccessibleName(/^Advanced options\b/);
@@ -117,6 +118,12 @@ test.describe("USERCONTROL expander", () => {
         await expect(body).toContainText("Content is here");
         await expect(header).toHaveAccessibleName(/^Advanced options\b/);
         await expect(expander.locator("[role=region]")).toHaveCount(0);
+        await expect(body).toHaveAttribute("id", bodyId!);
+        await header.press("Space");
+        await expect(header).toHaveAttribute("aria-expanded", "false");
+        await expect(body).toHaveAttribute("id", bodyId!);
+        await expect(header).toHaveAttribute("aria-controls", bodyId!);
+        await expect(body).not.toContainText("Content is here");
     });
 
     test("exposes an opt-in region named by its header only while open", async ({
@@ -132,6 +139,8 @@ test.describe("USERCONTROL expander", () => {
             name: "Notification details",
             exact: true,
         });
+        await expect(header).toHaveAttribute("id", /\S/);
+        await expect(body).toHaveAttribute("id", /\S/);
         const headerId = await header.getAttribute("id");
         const bodyId = await body.getAttribute("id");
         expect(headerId).toBeTruthy();

@@ -33,12 +33,12 @@
                 <ng-content></ng-content>
             </div>
         </div>
-
-        <div #hintDiv class="nui-radio__hint nui-help-hint">
-            <ng-content select="[hint]"></ng-content>
-            @if (!!hint) {
-            {{ hint }}
-            }
-        </div>
     </label>
+
+    <div #hintDiv [id]="hintId" class="nui-radio__hint nui-help-hint">
+        <ng-content select="[hint]"></ng-content>
+        @if (!!hint) {
+        {{ hint }}
+        }
+    </div>
 </div>

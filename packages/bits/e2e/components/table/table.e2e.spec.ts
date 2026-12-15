@@ -533,9 +533,15 @@ test.describe("USERCONTROL table >", () => {
 
             const firstCell = viewport.locator("tbody td").first();
             const initialValue = await firstCell.innerText();
+            // Move beyond the demo's 1200px buffer so the rendered range changes.
             await viewport.evaluate(element => {
-                element.scrollTop = 800;
+                element.scrollTop = 2000;
             });
+            await expect
+                .poll(async () =>
+                    viewport.evaluate(element => element.scrollTop)
+                )
+                .toBe(2000);
             await expect(firstCell).not.toHaveText(initialValue);
             await checkRelationships();
 

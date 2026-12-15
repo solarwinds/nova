@@ -48,6 +48,20 @@ class RadioGroupsHostComponent {
     public explicit = false;
 }
 
+@Component({
+    template: `
+        <nui-radio-group value="red">
+            <nui-radio value="red" hint="Color of warmth">Red</nui-radio>
+            <nui-radio value="green" ariaLabelledby="green-label">
+                <span id="green-label">Green</span>
+                <a hint href="#details">Color details</a>
+            </nui-radio>
+        </nui-radio-group>
+    `,
+    standalone: false,
+})
+class RadioHintsHostComponent {}
+
 describe("radio groups", () => {
     it("keeps selections independent and preserves explicit group names", async () => {
         await TestBed.configureTestingModule({
@@ -77,5 +91,40 @@ describe("radio groups", () => {
         fixture.detectChanges();
         expect(direction[1].checked).toBeTrue();
         expect(scope[1].checked).toBeTrue();
+    });
+
+    it("keeps string and projected hints outside labels and associates their descriptions", async () => {
+        await TestBed.configureTestingModule({
+            imports: [NuiRadioModule],
+            declarations: [RadioHintsHostComponent],
+        }).compileComponents();
+        const fixture = TestBed.createComponent(RadioHintsHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const radios: NodeListOf<HTMLElement> =
+            fixture.nativeElement.querySelectorAll("nui-radio");
+        for (const radio of Array.from(radios)) {
+            const input = radio.querySelector("input")!;
+            const label = radio.querySelector("label")!;
+            const hint = radio.querySelector<HTMLElement>(".nui-radio__hint")!;
+            expect(hint.id).toBeTruthy();
+            expect(input.getAttribute("aria-describedby")).toBe(hint.id);
+            expect(label.contains(hint)).toBeFalse();
+        }
+        expect(radios[0].querySelector("label")!.textContent?.trim()).toBe(
+            "Red"
+        );
+        expect(
+            radios[0].querySelector(".nui-radio__hint")!.textContent?.trim()
+        ).toBe("Color of warmth");
+        expect(
+            radios[1].querySelector("input")!.getAttribute("aria-labelledby")
+        ).toBe("green-label");
+        expect(radios[1].querySelector("label a")).toBeNull();
+        expect(radios[1].querySelector(".nui-radio__hint a")!.textContent).toBe(
+            "Color details"
+        );
     });
 });

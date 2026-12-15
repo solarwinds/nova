@@ -112,7 +112,9 @@ test.describe("USERCONTROL textbox-number >", () => {
         });
 
         test("should disable all the child components", async () => {
-            expect(await component.isDisabled()).toBe(true);
+            await expect(component.input).toBeDisabled();
+            await expect(component.upButton.getLocator()).toBeDisabled();
+            await expect(component.downButton.getLocator()).toBeDisabled();
         });
     });
 
@@ -122,7 +124,7 @@ test.describe("USERCONTROL textbox-number >", () => {
         });
 
         test("should set the value properly", async () => {
-            expect(await component.getValue()).toBe("1");
+            await expect(component.input).toHaveValue("1");
         });
     });
 

@@ -267,23 +267,25 @@ test.describe("USERCONTROL Panel", () => {
     });
 
     test.describe("Toggle focus", () => {
-        for (const panelId of [
-            "nui-demo-collapsible-panel",
-            "nui-demo-floating-panel",
-            "nui-demo-resizable-panel",
-        ]) {
+        for (const [panelId, initiallyCollapsed] of [
+            ["nui-demo-collapsible-panel", true],
+            ["nui-demo-floating-panel", false],
+            ["nui-demo-resizable-panel", false],
+        ] as const) {
             test(`should retain focus on ${panelId} after keyboard and mouse toggles`, async ({
                 page,
             }) => {
                 const panel = Atom.find<PanelAtom>(PanelAtom, panelId);
                 await panel.toBeVisible();
                 const toggle = panel.toggleButton.first();
-                let collapsed = await panel
-                    .getLocator()
-                    .first()
-                    .evaluate(element =>
-                        element.classList.contains("nui-panel--is-collapsed")
-                    );
+                // The collapsible demo starts with an asynchronous collapse.
+                if (initiallyCollapsed) {
+                    await panel.toBeCollapsed();
+                } else {
+                    await panel.toBeExpanded();
+                }
+                await expect(toggle).toHaveAttribute("aria-disabled", "false");
+                let collapsed: boolean = initiallyCollapsed;
 
                 await toggle.focus();
                 for (const activation of [
@@ -381,6 +383,22 @@ test.describe("USERCONTROL Panel", () => {
         let panelResize: PanelAtom;
         let gutter: ResizerAtom;
 
+        const waitForGutterPosition = async () => {
+            // Viewport changes reposition the gutter through a debounced observer.
+            await expect
+                .poll(async () =>
+                    gutter.getLocator().evaluate(element => {
+                        const paneBox =
+                            element.parentElement!.getBoundingClientRect();
+                        const gutterBox = element.getBoundingClientRect();
+                        return (
+                            gutterBox.x + gutterBox.width / 2 - paneBox.right
+                        );
+                    })
+                )
+                .toBeCloseTo(0, 0);
+        };
+
         test.beforeEach(async () => {
             panelResize = Atom.find<PanelAtom>(
                 PanelAtom,
@@ -397,21 +415,21 @@ test.describe("USERCONTROL Panel", () => {
         test("should make side panel bigger", async ({ page }) => {
             const gutterMoveDistance = 300;
             await page.setViewportSize({ width: 900, height: 890 });
+            await waitForGutterPosition();
             const oldBox = await panelResize.centerPane.boundingBox();
             await gutter.moveRight(gutterMoveDistance);
-            const newBox = await panelResize.centerPane.boundingBox();
-            await Helpers.page.waitForTimeout(
-                1000
-            ); /* wait for animation to finish */
-            expect(oldBox!.width).toBeCloseTo(
-                newBox!.width + gutterMoveDistance,
-                -1
-            );
+            await expect
+                .poll(async () => {
+                    const box = await panelResize.centerPane.boundingBox();
+                    return box?.width;
+                })
+                .toBeCloseTo(oldBox!.width - gutterMoveDistance, -1);
         });
 
         test("should make side panel smaller", async ({ page }) => {
             const gutterMoveDistance = 20;
             await page.setViewportSize({ width: 1200, height: 880 });
+            await waitForGutterPosition();
             const oldBox = await panelResize.centerPane.boundingBox();
             await gutter.moveLeft(gutterMoveDistance);
             const newBox = await panelResize.centerPane.boundingBox();
@@ -442,6 +460,7 @@ test.describe("USERCONTROL Panel", () => {
             page,
         }) => {
             await page.setViewportSize({ width: 600, height: 880 });
+            await waitForGutterPosition();
 
             const oldSideBox = await panelResize.sidePane.boundingBox();
             await gutter.moveRight(200);
@@ -449,6 +468,7 @@ test.describe("USERCONTROL Panel", () => {
             expect(newSideBox!.width).toBeGreaterThan(oldSideBox!.width);
 
             await page.setViewportSize({ width: 1200, height: 880 });
+            await waitForGutterPosition();
             const oldSideBoxResized = await panelResize.sidePane.boundingBox();
             await gutter.moveLeft(200);
             const newSideBoxResized = await panelResize.sidePane.boundingBox();

@@ -61,7 +61,9 @@ export class BaseSelectV2Atom extends Atom {
     }
 
     private async getPopupLocator(): Promise<Locator> {
-        const triggerId = await this.focusableTrigger.getAttribute("id");
+        const trigger = this.focusableTrigger;
+        await expect(trigger).toHaveAttribute("id", /\S/);
+        const triggerId = await trigger.getAttribute("id");
         if (!triggerId) {
             throw new Error("Select trigger does not have an id");
         }

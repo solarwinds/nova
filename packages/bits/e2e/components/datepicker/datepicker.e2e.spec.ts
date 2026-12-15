@@ -211,10 +211,18 @@ test.describe("USERCONTROL datepicker", () => {
     });
 
     test.describe("when minDate, maxDate or dateDisabled is set", () => {
+        const getBoundDate = async (id: string) => {
+            await expect(Atom.find<Atom>(Atom, id).getLocator()).toHaveText(
+                /^\s*\d{4}-\d{2}-\d{2}T/
+            );
+            const value = await getTrimmedText(id);
+            expect(moment(value, moment.ISO_8601, true).isValid()).toBe(true);
+            return value;
+        };
         const getMinDate = async () =>
-            getTrimmedText("nui-demo-datepicker-min-date");
+            getBoundDate("nui-demo-datepicker-min-date");
         const getMaxDate = async () =>
-            getTrimmedText("nui-demo-datepicker-max-date");
+            getBoundDate("nui-demo-datepicker-max-date");
 
         test("should forbid selection of date via text input, less than minDate", async () => {
             const minDate: Moment = moment(await getMinDate());

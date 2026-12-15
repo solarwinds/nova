@@ -387,7 +387,7 @@ test.describe("USERCONTROL Dialog", () => {
 
                 const selectorB = `.${DialogAtom.BACKDROP_CSS_CLASS}`;
                 const overlayB = await overlayContainer
-                    ?.locator(selector)
+                    ?.locator(selectorB)
                     .elementHandle();
                 if (!overlayB) {
                     throw new Error("The overlayB is not defined");
