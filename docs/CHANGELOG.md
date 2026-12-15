@@ -1,66 +1,41 @@
 # Changelog
 
+## [21.0.8] 📅 2026-12-15
+
+### Added
+
+- `@nova-ui/bits` | Added keyboard and non-dragging table column resizing, and keyboard resizing for LTR panels with resolvable numeric size bounds. Panel separators announce their size in whole pixels.
+- `@nova-ui/bits` | Added `useRegionLandmark` to `nui-expander`; the body is no longer a `region` landmark by default.
+- `@nova-ui/charts` | Added opt-in keyboard tooltip inspection for aligned chart series and optional focusable legend series for focus-driven emphasis.
+- `@nova-ui/dashboards` | Added keyboard activation and visible focus to interactive KPI and risk-score tiles while preserving native links.
+- `@nova-ui/dashboards` | Added keyboard access to interactive proportional chart legends and separated timeseries legend visibility controls from drilldown links.
+- `@nova-ui/dashboards` | Added keyboard reordering to dynamic items, table columns V2, and background-color rules. Generic drag/repeat components and click/tap reordering remain outside this change.
+
+### Fixes
+
+- `@nova-ui/bits` | Improved accessibility across form controls, pickers, panels, expanders, repeat lists, tables and wizards.
+- `@nova-ui/bits` | Corrected checkbox, switch and radio accessible names, label relationships, descriptions and states. Preserved explicit accessible names, prevented duplicate captions and conflicting input IDs, and kept unnamed radio groups independent.
+- `@nova-ui/bits` | Preserved consumer-provided descriptions when form-field hints change and corrected form-field updates in OnPush hosts.
+- `@nova-ui/bits` | Exposed progressbar semantics only on the progress bar, including determinate zero and indeterminate values.
+- `@nova-ui/bits` | Improved keyboard access and focus visibility for tabs, hoverable and collapsible panels, sortable table headers, menus and toolbars.
+- `@nova-ui/bits` | Improved dialog and wizard focus management, including responsive wizard navigation, active-step removal, removed dialog openers and dialogs across multiple containers.
+- `@nova-ui/bits` | Corrected popover Escape dismissal and Tab/Shift+Tab navigation. Fixed lazy popup initialization, canceled stale open/close timers and preserved native activation of host-referenced popups.
+- `@nova-ui/bits` | Corrected menu keyboard focus and active-descendant semantics. Escape now closes a menu inside a dialog without dismissing the dialog.
+- `@nova-ui/bits` | Preserved paginator focus after page changes, including disabled Previous/Next controls, Shadow DOM and virtualized/body-appended popups. Improved popup Escape dismissal, focus-leave handling and logical Tab order.
+- `@nova-ui/bits` | Preserved numeric zero values in SelectV2 selections and option updates, and added numbers to the option value type.
+- `@nova-ui/bits` | Enforced toast activation limits and queue ordering, and canceled pending activation when toasts are cleared, removed or destroyed.
+- `@nova-ui/bits` | Aligned message dismiss buttons with status icons, including wrapped messages.
+- `@nova-ui/charts` | Excluded series marked `preprocess: false` from percentage-area stack totals.
+- `@nova-ui/dashboards` | Restored keyboard scrolling in table widgets and made overflowing scroll areas keyboard-focusable regions named by their widget titles.
+- `@nova-ui/dashboards` | Displayed accessible placeholders for unavailable PerfStack values and supported per-series multipliers in percentage-stacked legends while preserving missing values and legacy fallback behavior.
+- `@nova-ui/dashboards` | Improved widget editor and Remove Widget menu keyboard navigation, dismissal and focus recovery after widget removal.
+- `@nova-ui/dashboards` | Improved widget-header link accessibility and accessible names for empty or whitespace-only interactive KPI and risk-score tiles.
+
 ## [21.0.7] 📅 2026-12-01
 
 ### Fixes
 
 - `@nova-ui/dashboards` | Improved link accessibility in widget headers (WCAG 2.4.4).
-
-## [20.0.14] 📅 2026-11-26
-
-### Fixes
-
-- `@nova-ui/dashboards` | Interactive KPI and risk-score tiles keep a localized accessible name when their label and value are empty, and ignore whitespace-only parts.
-- `@nova-ui/bits` | Kept the existing `MenuComponent` and `TableHeaderCellComponent` constructor and method signatures compatible. `MenuComponent.onMenuContentKeydown` is deprecated because the menu handles content keyboard events internally.
-- `@nova-ui/bits` | Aligned the message dismiss button with the status icon, including when the message wraps.
-- `@nova-ui/bits` | Checkbox and switch accessible names include a form-field caption only once when it matches the control's own label, ignoring case and extra whitespace.
-- `@nova-ui/bits` | Escape closes a menu inside a dialog without also dismissing the dialog.
-- `@nova-ui/dashboards` | After removing a widget by keyboard, focus moves to a nearby dashboard control.
-- `@nova-ui/bits` | A11y fixes for nui-radio: visible keyboard focus, explicit label association, hints exposed as descriptions and accessible names for radio group examples
-- `@nova-ui/bits` | Corrected menu keyboard focus and active-descendant semantics, respected handled keyboard events, and kept menu switches out of the tab order.
-- `@nova-ui/bits` | Preserved popup adapter visibility when deprecated popup styles are loaded and rendered popup content before notifying open listeners.
-- `@nova-ui/bits` | Enforced toast activation limits and queue ordering, and canceled pending activation when toasts are cleared, removed, or destroyed.
-- `@nova-ui/bits` | Let Angular cancel paginator keyboard focus checks and virtual navigation when the component-scoped controller is destroyed.
-- `@nova-ui/charts` | Provide keyboard tooltip interaction state per chart through Angular DI without changing the opt-in behavior, and explicitly type the resize callback.
-- `@nova-ui/dashboards` | Provide independent keyboard reorder state through Angular DI for each supported configurator.
-- Accessibility regression tests now include WCAG 2.0 AA rules alongside later WCAG versions and synchronize popup dismissal and panel hover checks without fixed browser sleeps.
-- `@nova-ui/bits` | Preserved numeric zero values when selecting a SelectV2 option and updating its options, and added numbers to the option value type.
-- `@nova-ui/bits` | Preserved native keyboard navigation in editable toolbar content, kept the overflow menu reachable when actions change disabled state, and restored keyboard focus indicators on menu buttons.
-- `@nova-ui/bits` | Improved keyboard access and focus visibility for overflowing tabs, hoverable and collapsible panels, and sortable table headers.
-- `@nova-ui/bits` | Added keyboard and non-dragging table column resizing, and keyboard resizing for LTR panels with resolvable numeric size bounds. Panel separators announce their size in whole pixels.
-- `@nova-ui/bits` | Preserved native activation of host-referenced popups.
-- `@nova-ui/charts` | Added opt-in keyboard tooltip inspection for aligned chart series and optional focusable legend series for focus-driven emphasis, with related examples and documentation.
-- `@nova-ui/dashboards` | Separated timeseries legend visibility controls from drilldown links, and added keyboard access and focus emphasis to interactive proportional chart legends.
-- `@nova-ui/dashboards` | Added keyboard activation and visible focus to interactive KPI and risk-score tiles while preserving native links.
-- `@nova-ui/dashboards` | Improved widget editor and Remove Widget menu focus management, keyboard navigation, and dismissal.
-- `@nova-ui/dashboards` | Added keyboard reordering to dynamic items, table columns V2, and background-color rules. Generic drag/repeat components and click/tap reordering without dragging remain outside this fix.
-- `@nova-ui/bits` | Preserved paginator focus after page changes, including disabled Previous/Next controls, popup selection, and Shadow DOM. Ellipsis popups support Escape dismissal, close when focus leaves or a focused page is removed, and retain logical Tab order across virtualized pages and body-appended popups.
-- `@nova-ui/bits` | **nui-paginator** keeps keyboard focus after a page change (WCAG 2.4.3), including when Previous/Next becomes disabled inside Shadow DOM. The activated button stays focused, focus moves to the current page when Previous/Next becomes disabled or a page is selected from the ellipsis popup, including body-appended popups. The ellipsis popup closes with Escape (focus returns to its trigger) or when focus leaves it, including when a focused page is removed during an update. Tab from the trigger enters the popup directly, also when it is appended to the body. In virtualized popups, Tab enters at the first page and keyboard navigation follows the logical page order.
-- `@nova-ui/bits` | Improve checkbox and switch accessible names, checkbox descriptions and states, and form-field updates in OnPush hosts. Explicit accessible names now take precedence over form-field captions.
-- `@nova-ui/bits` | Keep form-field help references separate from consumer-provided descriptions. Custom templates in control subclasses should render `resolvedAriaDescribedby` (or `descriptionIds` for checkboxes) to retain field help.
-- `@nova-ui/bits` | Fix form-field captions for checkboxes and textboxes with a conflicting host ID. The native input receives a separate ID in these cases.
-- `@nova-ui/bits` | Keep selections independent across radio groups without an explicit name.
-- `@nova-ui/dashboards` | Show accessible placeholders for unavailable PerfStack legend values instead of blank tiles or misleading zero percentages.
-- `@nova-ui/dashboards` | Percent stacked-area legends support per-series multipliers, keeping PerfStack CPU and `Remaining` values accurate when chart data is normalized by total CPU count. PerfStack retains its legacy fallback when no valid multiplier is supplied, and unavailable values remain distinct from zero when one is supplied.
-- `@nova-ui/charts` | Percentage-area stacking excludes series marked `preprocess: false` from stack totals.
-- `@nova-ui/bits` | Fixed SelectV2 and ComboboxV2 Playwright atoms to target their own popup by trigger ID, preventing strict-mode failures when multiple overlays coexist. Added paginator regression coverage.
-- `@nova-ui/bits` | Track dialog opening order across containers and preserve focus in the active dialog when a background dialog closes.
-
-## [20.0.13] 📅 2026-10-26
-
-### Fixes
-
-- `@nova-ui/bits` | Improved dialog and wizard focus management for WCAG 2.4.3: restore focus to usable dialog openers, preserve external focus during wizard navigation, recover focus after removing the active step, and fix horizontal wizard keyboard navigation across responsive overflow. Added a dialog example demonstrating focus handoff through `closed$` when the opener is removed.
-- `@nova-ui/bits` | Dismisses focus- and hover-triggered popovers with Escape without reopening during the active trigger session, and supports Tab/Shift+Tab navigation through interactive content.
-- `@nova-ui/bits` | Guard lazy overlay access in `nui-popup` when `isOpen` is initially `false` and cancel stale deferred open/close timers.
-- `@nova-ui/bits` | Exposed progressbar semantics only on the progress bar, including determinate zero and indeterminate values.
-- `@nova-ui/bits` | A11y fixes and improvements across form controls, pickers, panels, expanders, repeat lists, tables and wizards.
-- `@nova-ui/dashboards` | Table widget scroll area is reachable by the Tab key when its content overflows, even without focusable content inside, and is exposed as a region named by the widget title (WCAG 2.1.1).
-
-### Added
-
-- `@nova-ui/bits` | Added `panel-collapse` and `panel-expand` icons.
-- `@nova-ui/bits` | **nui-expander** new input `useRegionLandmark`; the body is no longer a `region` landmark by default
 
 ## [21.0.5] 📅 2026-12-01
 
