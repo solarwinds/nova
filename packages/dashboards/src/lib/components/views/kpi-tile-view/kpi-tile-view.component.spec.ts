@@ -18,7 +18,7 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Component, TemplateRef, ViewChild } from "@angular/core";
+import { Component, Input, TemplateRef, ViewChild } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { BehaviorSubject } from "rxjs";
 
@@ -46,28 +46,28 @@ import {
             (tileClick)="onTileClick()"
         ></nui-kpi-tile-view>
 
-        <ng-template #customValueTpl let-val>
+        <ng-template #valueTpl let-val>
             <span class="custom-value">{{ val }} custom</span>
         </ng-template>
     `,
     standalone: false,
 })
 class TestHostComponent {
-    value: string | number | null = null;
-    label = "";
+    @Input() value: string | number | null = null;
+    @Input() label = "";
     units = "";
     backgroundColor = "";
     textColor = "";
     link = "";
-    interactive = false;
+    @Input() interactive = false;
     loading = false;
-    empty = false;
+    @Input() empty = false;
     fontSize = "";
     syncValuesBroker: Array<IKpiTileViewBroker> = [];
-    customValueTpl: TemplateRef<any> | null = null;
+    @Input() customValueTpl: TemplateRef<any> | null = null;
     clicked = false;
 
-    @ViewChild("customValueTpl") customValueTplRef: TemplateRef<any>;
+    @ViewChild("valueTpl") customValueTplRef: TemplateRef<any>;
 
     onTileClick(): void {
         this.clicked = true;
@@ -178,9 +178,118 @@ describe("KpiTileViewComponent", () => {
         expect(component.isInteractive).toBe(false);
     });
 
+    it("should expose an accessible button for interactive tiles", () => {
+        host.value = 42;
+        host.label = "Nodes Up";
+        host.units = "nodes";
+        host.interactive = true;
+        fixture.detectChanges();
+
+        const tile: HTMLElement =
+            fixture.nativeElement.querySelector(".nui-kpi-indicator");
+        expect(tile.getAttribute("role")).toBe("button");
+        expect(tile.getAttribute("tabindex")).toBe("0");
+        expect(tile.getAttribute("aria-label")).toBe("Nodes Up 42 nodes");
+    });
+
+    it("should provide a fallback accessible name for an interactive tile with no content", () => {
+        host.value = "";
+        host.interactive = true;
+        fixture.detectChanges();
+
+        const tile: HTMLElement =
+            fixture.nativeElement.querySelector("[role='button']");
+        expect(tile).toBeTruthy();
+        expect(tile.getAttribute("aria-label")).toBe("KPI");
+    });
+
+    it("should trim whitespace from an interactive tile accessible name", () => {
+        host.value = 42;
+        host.label = "  ";
+        host.interactive = true;
+        fixture.detectChanges();
+
+        const tile: HTMLElement =
+            fixture.nativeElement.querySelector("[role='button']");
+        expect(tile.getAttribute("aria-label")).toBe("42");
+    });
+
+    it("should activate an interactive tile once for Enter and Space", () => {
+        host.value = 42;
+        host.interactive = true;
+        fixture.detectChanges();
+
+        const tile: HTMLElement =
+            fixture.nativeElement.querySelector(".nui-kpi-indicator");
+        const interactionSpy = spyOn(
+            component,
+            "onInteraction"
+        ).and.callThrough();
+
+        tile.dispatchEvent(
+            new KeyboardEvent("keydown", {
+                key: "Enter",
+                bubbles: true,
+                cancelable: true,
+            })
+        );
+        expect(interactionSpy).toHaveBeenCalledTimes(1);
+
+        const spaceEvent = new KeyboardEvent("keydown", {
+            key: " ",
+            bubbles: true,
+            cancelable: true,
+        });
+        tile.dispatchEvent(spaceEvent);
+        expect(interactionSpy).toHaveBeenCalledTimes(2);
+        expect(spaceEvent.defaultPrevented).toBe(true);
+    });
+
+    it("should not add empty or non-interactive tiles to the tab order", () => {
+        fixture.detectChanges();
+
+        fixture.componentRef.setInput("value", 42);
+        fixture.detectChanges();
+
+        let tile: HTMLElement =
+            fixture.nativeElement.querySelector(".nui-kpi-indicator");
+        expect(tile.hasAttribute("tabindex")).toBe(false);
+        expect(tile.hasAttribute("role")).toBe(false);
+
+        fixture.componentRef.setInput("interactive", true);
+        fixture.componentRef.setInput("empty", true);
+        fixture.detectChanges();
+
+        tile = fixture.nativeElement.querySelector(".nui-kpi-indicator");
+        expect(tile.hasAttribute("tabindex")).toBe(false);
+        expect(tile.hasAttribute("role")).toBe(false);
+    });
+
+    it("should ignore repeated keys and keys from descendants", () => {
+        host.value = 42;
+        host.interactive = true;
+        fixture.detectChanges();
+        const tile: HTMLElement =
+            fixture.nativeElement.querySelector(".nui-kpi-indicator");
+        const interactionSpy = spyOn(component, "onInteraction");
+        const repeat = new KeyboardEvent("keydown", {
+            key: " ",
+            repeat: true,
+            bubbles: true,
+            cancelable: true,
+        });
+        tile.dispatchEvent(repeat);
+        tile.firstElementChild?.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+        );
+        expect(repeat.defaultPrevented).toBe(true);
+        expect(interactionSpy).not.toHaveBeenCalled();
+    });
+
     it("should render link as anchor element", () => {
         host.value = 42;
         host.label = "Test";
+        host.interactive = true;
         host.link = "https://example.com";
         fixture.detectChanges();
 
@@ -189,6 +298,23 @@ describe("KpiTileViewComponent", () => {
         );
         expect(anchor).toBeTruthy();
         expect(anchor.href).toContain("example.com");
+        expect(anchor.getAttribute("role")).toBeNull();
+        expect(anchor.hasAttribute("tabindex")).toBe(false);
+    });
+
+    it("should preserve custom value template accessible content", () => {
+        fixture.detectChanges();
+
+        fixture.componentRef.setInput("value", 42);
+        fixture.componentRef.setInput("label", "Custom metric");
+        fixture.componentRef.setInput("interactive", true);
+        fixture.componentRef.setInput("customValueTpl", host.customValueTplRef);
+        fixture.detectChanges();
+
+        const tile: HTMLElement =
+            fixture.nativeElement.querySelector(".nui-kpi-indicator");
+        expect(tile.hasAttribute("aria-label")).toBe(false);
+        expect(tile.textContent).toContain("42 custom");
     });
 
     it("should render div when no link", () => {
@@ -231,11 +357,10 @@ describe("KpiTileViewComponent", () => {
     });
 
     it("should render custom value template when provided", () => {
-        host.value = 42;
         fixture.detectChanges();
 
-        // Set the custom template
-        host.customValueTpl = host.customValueTplRef;
+        fixture.componentRef.setInput("value", 42);
+        fixture.componentRef.setInput("customValueTpl", host.customValueTplRef);
         fixture.detectChanges();
 
         const el: HTMLElement = fixture.nativeElement;

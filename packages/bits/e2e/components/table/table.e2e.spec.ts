@@ -4,6 +4,7 @@ import { Helpers, test, expect } from "../../setup";
 import { ButtonAtom } from "../button/button.atom";
 import { CheckboxAtom } from "../checkbox/checkbox.atom";
 import { CheckboxGroupAtom } from "../checkbox-group/checkbox-group.atom";
+import { MenuAtom } from "../menu/menu.atom";
 import { PaginatorAtom } from "../paginator/paginator.atom";
 import { SearchAtom } from "../search/search.atom";
 import { SelectorAtom, SelectionType } from "../selector/selector.atom";
@@ -471,6 +472,118 @@ test.describe("USERCONTROL table >", () => {
             await Helpers.prepareBrowser("table/sticky", page);
         });
 
+        test("should retain accessible column relationships in sticky and native modes", async ({
+            page,
+        }) => {
+            const session = await page.context().newCDPSession(page);
+            const expectedHeaders = [
+                "no",
+                "nameFirst",
+                "nameLast",
+                "city",
+                "postcode",
+            ];
+            const checkRelationships = async () => {
+                await expect
+                    .poll(async () => {
+                        const { nodes } = await session.send(
+                            "Accessibility.getFullAXTree"
+                        );
+                        return nodes
+                            .filter(
+                                node =>
+                                    !node.ignored &&
+                                    node.role?.value === "columnheader"
+                            )
+                            .map(node => node.name?.value);
+                    })
+                    .toEqual(expectedHeaders);
+                const { nodes } = await session.send(
+                    "Accessibility.getFullAXTree"
+                );
+                const byId = new Map(nodes.map(node => [node.nodeId, node]));
+                const table = nodes.find(
+                    node => !node.ignored && node.role?.value === "table"
+                );
+                expect(table).toBeDefined();
+                const headers = nodes.filter(
+                    node => !node.ignored && node.role?.value === "columnheader"
+                );
+                const cells = nodes.filter(
+                    node => !node.ignored && node.role?.value === "cell"
+                );
+                expect(cells.length).toBeGreaterThan(0);
+                for (const node of [...headers, ...cells]) {
+                    const row = byId.get(node.parentId!);
+                    const rowgroup = row?.parentId
+                        ? byId.get(row.parentId)
+                        : undefined;
+                    expect(row?.role?.value).toBe("row");
+                    expect(rowgroup?.role?.value).toBe("rowgroup");
+                    expect(rowgroup?.parentId).toBe(table?.nodeId);
+                }
+                expect(
+                    table?.childIds?.find(id => !byId.get(id)?.ignored)
+                ).toBe(byId.get(headers[0].parentId!)?.parentId);
+            };
+            const viewport = page.locator("cdk-virtual-scroll-viewport");
+            const nativeTable = viewport.locator("table");
+            await expect(nativeTable).toHaveAttribute("aria-owns", /\S+/);
+            await checkRelationships();
+
+            const firstCell = viewport.locator("tbody td").first();
+            const initialValue = await firstCell.innerText();
+            // Move beyond the demo's 1200px buffer so the rendered range changes.
+            await viewport.evaluate(element => {
+                element.scrollTop = 2000;
+            });
+            await expect
+                .poll(async () =>
+                    viewport.evaluate(element => element.scrollTop)
+                )
+                .toBe(2000);
+            await expect(firstCell).not.toHaveText(initialValue);
+            await checkRelationships();
+
+            await nativeTable.evaluate(element => {
+                element.style.minWidth = "1800px";
+            });
+            await expect
+                .poll(async () =>
+                    viewport.evaluate(
+                        element => element.scrollWidth - element.clientWidth
+                    )
+                )
+                .toBeGreaterThan(0);
+            await viewport.evaluate(element => {
+                element.scrollLeft = 150;
+            });
+            await expect
+                .poll(async () =>
+                    viewport.evaluate(element => element.scrollLeft)
+                )
+                .toBe(150);
+            await expect(
+                page.locator(".sticky-table-header-container")
+            ).toHaveCSS("margin-left", "-150px");
+            await checkRelationships();
+
+            const toggle = page.locator("nui-switch").getByRole("checkbox");
+            await toggle.click();
+            await expect(nativeTable).not.toHaveAttribute("aria-owns");
+            await expect(
+                nativeTable.locator(".sticky-header-placeholder")
+            ).toHaveCount(0);
+            await checkRelationships();
+            await toggle.click();
+            await expect(nativeTable).toHaveAttribute("aria-owns", /\S+/);
+            await expect(
+                nativeTable.locator(".sticky-header-placeholder")
+            ).toHaveAttribute("aria-hidden", "true");
+            await checkRelationships();
+            await session.detach();
+        });
+
         test("adjust the virtual scroll viewport height to accommodate the header height", async () => {
             const container = Helpers.page.locator(
                 "#nui-demo-table-sticky-header"
@@ -702,23 +815,30 @@ test.describe("USERCONTROL table >", () => {
     });
 
     test.describe("Table with actions >", () => {
-        let actionsMenu: any;
+        let actionsMenu: MenuAtom;
         let tableColumnsAddRemove: TableAtom;
 
         const toggleActionsMenu = async () => {
-            await actionsMenu.click();
+            await actionsMenu.toggleMenu();
+            await actionsMenu.isMenuOpened();
         };
 
         const clickAddRowStartButton = async () => {
-            await actionsMenu.getByText("Add new row to the beginning").click();
+            await actionsMenu
+                .getMenuItemByContainingText("Add new row to the beginning")
+                .clickItem();
         };
 
         const clickAddRowEndButton = async () => {
-            await actionsMenu.getByText("Add new row to the end").click();
+            await actionsMenu
+                .getMenuItemByContainingText("Add new row to the end")
+                .clickItem();
         };
 
         const clickRemoveRowButton = async () => {
-            await actionsMenu.getByText("Delete row").click();
+            await actionsMenu
+                .getMenuItemByContainingText("Delete row")
+                .clickItem();
         };
 
         test.beforeEach(async ({ page }) => {
@@ -727,10 +847,11 @@ test.describe("USERCONTROL table >", () => {
                 TableAtom,
                 "nui-demo-table-columns-add-remove"
             );
-            actionsMenu = tableColumnsAddRemove
-                .getLocator()
-                .locator(".nui-menu")
-                .first();
+            actionsMenu = Atom.findIn<MenuAtom>(
+                MenuAtom,
+                tableColumnsAddRemove.getLocator().locator(".nui-menu").first(),
+                true
+            );
             await expect(tableColumnsAddRemove.getLocator()).toBeVisible();
         });
 
@@ -769,6 +890,23 @@ test.describe("USERCONTROL table >", () => {
             await clickRemoveRowButton();
             expect(await tableColumnsAddRemove.getRowsCount()).toEqual(4);
             expect(await tableColumnsAddRemove.getCellText(1, 0)).toEqual(
+                "NUI-222"
+            );
+        });
+
+        test("should delete first row after opening its menu with the keyboard", async () => {
+            const button = actionsMenu.getMenuButton().getLocator();
+            await button.focus();
+            await button.press("ArrowDown");
+            await actionsMenu.isMenuOpened();
+            await expect(
+                actionsMenu.getLocator().getByRole("menu")
+            ).toBeFocused();
+
+            await clickRemoveRowButton();
+            const rows = tableColumnsAddRemove.getLocator().locator("tbody tr");
+            await expect(rows).toHaveCount(4);
+            await expect(tableColumnsAddRemove.getCell(1, 0)).toHaveText(
                 "NUI-222"
             );
         });

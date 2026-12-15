@@ -10,7 +10,7 @@ const getFilesRecursively = directory => {
         const absolute = path.join(directory, file);
         if (fs.statSync(absolute).isDirectory()) {
             getFilesRecursively(absolute);
-        } else {
+        } else if (absolute !== path.join(dir, "demo.files.ts")) {
             files.push(absolute);
         }
     }

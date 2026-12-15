@@ -21,10 +21,12 @@
 import {
     AfterViewInit,
     ChangeDetectionStrategy,
+    ChangeDetectorRef,
     Component,
     ContentChildren,
     EventEmitter,
     forwardRef,
+    inject,
     Input,
     OnDestroy,
     Output,
@@ -37,6 +39,7 @@ import { Subscription } from "rxjs";
 
 import { CheckboxComponent } from "./checkbox.component";
 import { CheckboxChangeEvent, ICheckboxComponent } from "./public-api";
+import { FormFieldDescription } from "../form-field/form-field-description";
 import { NuiFormFieldControl } from "../form-field/public-api";
 
 @Component({
@@ -55,7 +58,13 @@ import { NuiFormFieldControl } from "../form-field/public-api";
             multi: true,
         },
     ],
-    host: { "role": "group", "[attr.id]": "id" },
+    host: {
+        "role": "group",
+        "[attr.id]": "id",
+        "[attr.aria-label]": "ariaLabel || null",
+        "[attr.aria-labelledby]": "ariaLabelledby || null",
+        "[attr.aria-describedby]": "resolvedAriaDescribedby || null",
+    },
     standalone: false,
 })
 /**
@@ -87,22 +96,73 @@ export class CheckboxGroupComponent
     private children: QueryList<CheckboxComponent>;
 
     /**
-     * Input to set aria label text
+     * Explicit accessible name. Prefer the form-field caption when possible.
+     * An override should include the visible caption.
      */
-    @Input() public ariaLabel = "Checkbox Group";
+    @Input() public get ariaLabel(): string {
+        return (
+            this._ariaLabel ||
+            this.formFieldCaption ||
+            (this._ariaLabel === "" ? "" : "Checkbox Group")
+        );
+    }
+
+    public set ariaLabel(value: string) {
+        if (value !== this._ariaLabel) {
+            this._ariaLabel = value;
+            this.changeDetector.markForCheck();
+        }
+    }
+
+    private _ariaLabel: string | undefined;
+    private formFieldCaption: string | undefined;
 
     /**
      * Input to set aria label text
      */
     @Input() public ariaLabelledby = "";
+    @Input() public get ariaDescribedby(): string {
+        return this._ariaDescribedby;
+    }
+
+    public set ariaDescribedby(value: string) {
+        if (value !== this._ariaDescribedby) {
+            this._ariaDescribedby = value;
+            this.changeDetector.markForCheck();
+        }
+    }
+
+    private _ariaDescribedby: string;
+    private readonly formFieldDescription = new FormFieldDescription();
+
+    public get resolvedAriaDescribedby(): string | null {
+        return this.formFieldDescription.resolve(this.ariaDescribedby);
+    }
 
     /** Unique id for the control. */
     @Input() public id: string;
 
     private subscriptionsArray = new Array<Subscription>();
     private disabled: boolean = false;
+    private readonly changeDetector = inject(ChangeDetectorRef);
 
     constructor(private renderer: Renderer2) {}
+
+    public setFormFieldDescription(id: string | undefined): void {
+        if (this.formFieldDescription.set(id)) {
+            this.changeDetector.markForCheck();
+        }
+    }
+
+    public setFormFieldLabel(
+        _labelId: string | undefined,
+        caption?: string
+    ): void {
+        if (caption !== this.formFieldCaption) {
+            this.formFieldCaption = caption;
+            this.changeDetector.markForCheck();
+        }
+    }
 
     /**
      * Subscribe to nui-checkbox-group children values change

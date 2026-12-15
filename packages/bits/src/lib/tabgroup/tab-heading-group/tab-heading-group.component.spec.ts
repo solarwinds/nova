@@ -459,5 +459,275 @@ describe("components >", () => {
                 expect(tab.tabIndex).toBe(-1);
             });
         });
+
+        it("should relate headings to consumer-owned panels", () => {
+            componentFixture.detectChanges();
+
+            const tab =
+                componentFixture.nativeElement.querySelector("[role='tab']");
+            const panel =
+                componentFixture.nativeElement.querySelector(
+                    "[role='tabpanel']"
+                );
+
+            expect(tab.id).toBe("tab-1");
+            expect(tab.getAttribute("aria-controls")).toBe(panel.id);
+            expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+        });
+
+        it("should keep only the active tab in the tab sequence", () => {
+            componentFixture.detectChanges();
+
+            const tabs =
+                componentFixture.nativeElement.querySelectorAll("[role='tab']");
+
+            expect(tabs[0].tabIndex).toBe(0);
+            expect(tabs[1].tabIndex).toBe(-1);
+        });
+
+        it("should reveal focused overflowing tabs without selecting them", () => {
+            componentFixture.detectChanges();
+            const host: HTMLElement = componentFixture.nativeElement;
+            const container = host.querySelector<HTMLElement>(
+                ".nui-tab-headings__container"
+            )!;
+            const viewport = container.parentElement!;
+            const tab = host.querySelectorAll<HTMLElement>("[role='tab']")[1];
+            spyOn(viewport, "getBoundingClientRect").and.returnValue(
+                new DOMRect(100, 0, 100, 50)
+            );
+            const tabRect = spyOn(tab, "getBoundingClientRect").and.returnValue(
+                new DOMRect(170, 0, 50, 50)
+            );
+            Object.defineProperty(viewport, "clientWidth", { value: 100 });
+            Object.defineProperty(container, "scrollWidth", { value: 300 });
+            container.style.marginLeft = "-180px";
+            tab.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+            expect(container.style.marginLeft).toBe("-200px");
+            expect(tab.getAttribute("aria-selected")).toBe("false");
+            expect(subject.tabHeadings.first.active).toBeTrue();
+
+            container.style.marginLeft = "-20px";
+            tabRect.and.returnValue(new DOMRect(80, 0, 50, 50));
+            tab.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+            expect(container.style.marginLeft).toBe("0px");
+        });
+
+        it("should not shift visible tabs or react to focus in nested tablists", () => {
+            componentFixture.detectChanges();
+            const host: HTMLElement = componentFixture.nativeElement;
+            const container = host.querySelector<HTMLElement>(
+                ".nui-tab-headings__container"
+            )!;
+            const tab = host.querySelectorAll<HTMLElement>("[role='tab']")[0];
+            spyOn(
+                container.parentElement!,
+                "getBoundingClientRect"
+            ).and.returnValue(new DOMRect(100, 0, 100, 50));
+            spyOn(tab, "getBoundingClientRect").and.returnValue(
+                new DOMRect(120, 0, 50, 50)
+            );
+            Object.defineProperty(container.parentElement!, "clientWidth", {
+                value: 100,
+            });
+            Object.defineProperty(container, "scrollWidth", { value: 300 });
+            container.style.marginLeft = "-50px";
+            tab.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+            expect(container.style.marginLeft).toBe("-50px");
+
+            const nestedList = document.createElement("div");
+            nestedList.setAttribute("role", "tablist");
+            const nestedTab = document.createElement("span");
+            nestedTab.setAttribute("role", "tab");
+            nestedList.appendChild(nestedTab);
+            container.appendChild(nestedList);
+            const measure = spyOn(nestedTab, "getBoundingClientRect");
+            nestedTab.dispatchEvent(
+                new FocusEvent("focusin", { bubbles: true })
+            );
+            expect(measure).not.toHaveBeenCalled();
+            expect(container.style.marginLeft).toBe("-50px");
+        });
+
+        it("should move focus with arrows, Home, and End including wrap-around", () => {
+            componentFixture.detectChanges();
+
+            const tabs =
+                componentFixture.nativeElement.querySelectorAll("[role='tab']");
+
+            tabs[0].focus();
+            tabs[0].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "ArrowRight",
+                    bubbles: true,
+                })
+            );
+            expect(document.activeElement).toBe(tabs[1]);
+            expect(tabs[0].tabIndex).toBe(0);
+            expect(tabs[1].tabIndex).toBe(-1);
+            expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+            expect(tabs[1].getAttribute("aria-selected")).toBe("false");
+
+            // Wrap around from last to first
+            tabs[1].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "ArrowRight",
+                    bubbles: true,
+                })
+            );
+            expect(document.activeElement).toBe(tabs[0]);
+
+            // Wrap around from first to last with ArrowLeft
+            tabs[0].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "ArrowLeft",
+                    bubbles: true,
+                })
+            );
+            expect(document.activeElement).toBe(tabs[1]);
+
+            tabs[1].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "Home",
+                    bubbles: true,
+                })
+            );
+            expect(document.activeElement).toBe(tabs[0]);
+
+            tabs[0].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "End",
+                    bubbles: true,
+                })
+            );
+            expect(document.activeElement).toBe(tabs[1]);
+        });
+
+        it("should skip disabled tabs during arrow navigation", () => {
+            subject.addTab(true); // Tab 3 (disabled)
+            subject.addTab(false); // Tab 4 (enabled)
+            componentFixture.changeDetectorRef.markForCheck();
+            componentFixture.detectChanges();
+
+            const tabs =
+                componentFixture.nativeElement.querySelectorAll("[role='tab']");
+
+            tabs[1].focus();
+            tabs[1].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "ArrowRight",
+                    bubbles: true,
+                })
+            );
+            // Should skip Tab 3 (disabled) and focus Tab 4
+            expect(document.activeElement).toBe(tabs[3]);
+
+            tabs[3].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "ArrowLeft",
+                    bubbles: true,
+                })
+            );
+            // Should skip Tab 3 (disabled) and focus Tab 2
+            expect(document.activeElement).toBe(tabs[1]);
+        });
+
+        it("should navigate vertically with ArrowDown and ArrowUp", () => {
+            subject.isVertical = true;
+            componentFixture.changeDetectorRef.markForCheck();
+            componentFixture.detectChanges();
+
+            const tabs =
+                componentFixture.nativeElement.querySelectorAll("[role='tab']");
+
+            tabs[0].focus();
+            tabs[0].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "ArrowDown",
+                    bubbles: true,
+                })
+            );
+            expect(document.activeElement).toBe(tabs[1]);
+
+            // Wrap around vertically
+            tabs[1].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "ArrowDown",
+                    bubbles: true,
+                })
+            );
+            expect(document.activeElement).toBe(tabs[0]);
+
+            tabs[0].dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    code: "ArrowUp",
+                    bubbles: true,
+                })
+            );
+            expect(document.activeElement).toBe(tabs[1]);
+        });
+
+        it("should generate an id for a heading without one", () => {
+            const generatedFixture = TestBed.createComponent(
+                TestGeneratedTabHeadingComponent
+            );
+            generatedFixture.detectChanges();
+
+            const tabs =
+                generatedFixture.nativeElement.querySelectorAll("[role='tab']");
+            const panels =
+                generatedFixture.nativeElement.querySelectorAll(
+                    "[role='tabpanel']"
+                );
+            const tabIds = Array.from(tabs as NodeListOf<HTMLElement>).map(
+                tab => tab.id
+            );
+            const panelIds = Array.from(panels as NodeListOf<HTMLElement>).map(
+                panel => panel.id
+            );
+
+            expect(tabs.length).toBe(2);
+            expect(panels.length).toBe(2);
+            expect(tabIds[0]).toMatch(/^tab-nui-tab-heading-/);
+            expect(new Set(tabIds).size).toBe(2);
+            expect(new Set(panelIds).size).toBe(2);
+            tabs.forEach((tab: HTMLElement) => {
+                const panel = generatedFixture.nativeElement.querySelector(
+                    `#${tab.getAttribute("aria-controls")}`
+                );
+                expect(panel?.getAttribute("aria-labelledby")).toBe(tab.id);
+            });
+        });
+
+        it("should select the first enabled heading when the first heading is disabled", () => {
+            const disabledFixture = TestBed.createComponent(
+                TestFirstDisabledTabHeadingComponent
+            );
+            disabledFixture.detectChanges();
+
+            const tabs =
+                disabledFixture.nativeElement.querySelectorAll("[role='tab']");
+
+            expect(tabs[0].getAttribute("aria-disabled")).toBe("true");
+            expect(tabs[0].getAttribute("aria-selected")).toBe("false");
+            expect(tabs[0].tabIndex).toBe(-1);
+            expect(tabs[1].getAttribute("aria-selected")).toBe("true");
+            expect(tabs[1].tabIndex).toBe(0);
+        });
+
+        it("should leave all headings inactive when every heading is disabled", () => {
+            const disabledFixture = TestBed.createComponent(
+                TestAllDisabledTabHeadingComponent
+            );
+            disabledFixture.detectChanges();
+
+            const tabs =
+                disabledFixture.nativeElement.querySelectorAll("[role='tab']");
+
+            tabs.forEach((tab: HTMLElement) => {
+                expect(tab.getAttribute("aria-selected")).toBe("false");
+                expect(tab.tabIndex).toBe(-1);
+            });
+        });
     });
 });

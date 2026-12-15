@@ -31,7 +31,9 @@ import {
     Component,
     ElementRef,
     HostBinding,
+    HostListener,
     Inject,
+    inject,
     Input,
     OnDestroy,
     OnInit,
@@ -41,7 +43,7 @@ import {
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
 
-import { EventBus, IEvent } from "@nova-ui/bits";
+import { EventBus, IEvent, MenuComponent } from "@nova-ui/bits";
 
 import { IHeaderLinkProvider } from "./types";
 import { PizzagnaService } from "../../../pizzagna/services/pizzagna.service";
@@ -51,6 +53,7 @@ import {
     WIDGET_EDIT,
     WIDGET_REMOVE,
 } from "../../../services/types";
+import { WidgetConfigurationService } from "../../../services/widget-configuration.service";
 import { WidgetToDashboardEventProxyService } from "../../../services/widget-to-dashboard-event-proxy.service";
 import {
     HEADER_LINK_PROVIDER,
@@ -110,6 +113,8 @@ export class WidgetHeaderComponent implements OnInit, OnDestroy, AfterViewInit {
     @ViewChild("widgetHeaderCustomElement")
     public widgetHeaderCustomElement: ElementRef;
 
+    @ViewChild("removeMenu") public removeMenu?: MenuComponent;
+
     public withCustomElement: boolean;
     private onDestroy$: Subject<void> = new Subject<void>();
 
@@ -126,6 +131,24 @@ export class WidgetHeaderComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     public linkTooltip = $localize`Explore this data`;
+
+    public get trimmedTitle(): string {
+        return this.title?.trim() ?? "";
+    }
+
+    public get linkAriaLabel(): string {
+        const title = this.trimmedTitle;
+        return title ? $localize`Explore ${title}:title:` : this.linkTooltip;
+    }
+
+    private readonly widgetConfigurationService = inject(
+        WidgetConfigurationService,
+        { optional: true }
+    );
+
+    public get titleId(): string | null {
+        return (this.title && this.widgetConfigurationService?.titleId) || null;
+    }
 
     constructor(
         @Inject(PIZZAGNA_EVENT_BUS) private eventBus: EventBus<IEvent>,
@@ -194,8 +217,28 @@ export class WidgetHeaderComponent implements OnInit, OnDestroy, AfterViewInit {
         this.onDestroy$.complete();
     }
 
-    public removeWidget(): void {
-        this.eventBus.getStream(WIDGET_REMOVE).next({});
+    public removeWidget(event?: MouseEvent | KeyboardEvent): void {
+        this.eventBus
+            .getStream(WIDGET_REMOVE)
+            .next(
+                event instanceof KeyboardEvent
+                    ? { payload: { focusOrigin: "keyboard" } }
+                    : {}
+            );
+    }
+
+    @HostListener("document:focusin", ["$event"])
+    public onDocumentFocusIn(event: FocusEvent): void {
+        const menu = this.removeMenu;
+        const target = event.target;
+        if (
+            menu?.popup?.isOpen &&
+            target instanceof Node &&
+            !menu.menuToggle.nativeElement.contains(target) &&
+            !menu.popup.popupAreaContent?.nativeElement.contains(target)
+        ) {
+            menu.popup.closePopup();
+        }
     }
 
     public toggleCollapsed(): void {

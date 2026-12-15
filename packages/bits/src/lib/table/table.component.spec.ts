@@ -18,9 +18,26 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
+import {
+    CdkVirtualForOf,
+    CdkVirtualScrollViewport,
+} from "@angular/cdk/scrolling";
 import { CdkTableModule } from "@angular/cdk/table";
-import { NO_ERRORS_SCHEMA, SimpleChanges, Type } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import {
+    ElementRef,
+    NO_ERRORS_SCHEMA,
+    RendererFactory2,
+    SimpleChanges,
+    Type,
+} from "@angular/core";
+import {
+    ComponentFixture,
+    fakeAsync,
+    TestBed,
+    tick,
+} from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
+import { EMPTY, Subject } from "rxjs";
 
 import { TableHeaderCellComponent } from "./table-cell/table-header-cell.component";
 import {
@@ -41,6 +58,7 @@ import {
 } from "./table-spec-helpers";
 import { TableSpecHelpers } from "./table-spec-helpers/table-spec-helpers";
 import { TableStateHandlerService } from "./table-state-handler.service";
+import { TableStickyHeaderDirective } from "./table-virtual-scroll/table-sticky-header.directive";
 import { TableComponent } from "./table.component";
 import {
     ClickableRowOptions,
@@ -55,6 +73,7 @@ import {
     UtilService,
 } from "../../public_api";
 import { ISelection } from "../../services/public-api";
+import { OverlayComponent } from "../overlay/overlay-component/overlay.component";
 import { SorterDirection } from "../sorter/public-api";
 
 describe("components >", () => {
@@ -122,6 +141,152 @@ describe("components >", () => {
             fixture.detectChanges();
         }
 
+        describe("virtual sticky header accessibility >", () => {
+            let directive: TableStickyHeaderDirective;
+            let host: HTMLDivElement;
+            let nativeTable: HTMLTableElement;
+            let header: HTMLTableSectionElement;
+            let columnsChange$: Subject<void>;
+
+            function initialize(ariaOwns?: string): void {
+                host = document.createElement("div");
+                host.innerHTML = `<div><table><thead id="sticky-test-head"><tr><th id="sticky-test-column">Name</th></tr></thead><tbody><tr><td>Alice</td></tr></tbody><tfoot><tr><td>Total: 1</td></tr></tfoot></table></div>`;
+                document.body.appendChild(host);
+                const viewportElement =
+                    host.firstElementChild as HTMLDivElement;
+                nativeTable = viewportElement.querySelector("table")!;
+                header = nativeTable.tHead!;
+                if (ariaOwns !== undefined) {
+                    nativeTable.setAttribute("aria-owns", ariaOwns);
+                }
+                const viewport = {
+                    elementRef: new ElementRef(viewportElement),
+                    _contentWrapper: new ElementRef(viewportElement),
+                    elementScrolled: () => EMPTY,
+                } as unknown as CdkVirtualScrollViewport;
+                const renderer = TestBed.inject(
+                    RendererFactory2
+                ).createRenderer(null, null);
+                directive = new TableStickyHeaderDirective(renderer, viewport);
+                columnsChange$ = new Subject<void>();
+                directive.table = {
+                    resizable: false,
+                    columnsOrderChange: columnsChange$,
+                    columnsWidthChange: EMPTY,
+                    _contentColumnDefs: { changes: EMPTY },
+                } as unknown as TableComponent<unknown>;
+                directive.virtualFor = {
+                    dataStream: EMPTY,
+                } as unknown as CdkVirtualForOf<unknown>;
+                directive.ngAfterViewInit();
+            }
+
+            afterEach(() => {
+                directive.ngOnDestroy();
+                host.remove();
+            });
+
+            it("owns the live header before the body and footer", fakeAsync(() => {
+                initialize();
+                tick();
+                const ownedIds = nativeTable
+                    .getAttribute("aria-owns")!
+                    .split(" ");
+                expect(ownedIds).toEqual([
+                    header.id,
+                    nativeTable.tBodies[0].id,
+                    nativeTable.tFoot!.id,
+                ]);
+                expect(
+                    header.parentElement?.getAttribute("aria-hidden")
+                ).toBeNull();
+                expect(host.querySelectorAll("#sticky-test-head").length).toBe(
+                    1
+                );
+                expect(
+                    host.querySelectorAll("#sticky-test-column").length
+                ).toBe(1);
+            }));
+
+            it("keeps the sizing clone hidden and free of duplicate IDs", fakeAsync(() => {
+                initialize();
+                tick();
+                const placeholder = nativeTable.querySelector(
+                    ".sticky-header-placeholder"
+                ) as HTMLElement;
+                expect(placeholder.getAttribute("aria-hidden")).toBe("true");
+                expect(placeholder.style.visibility).toBe("collapse");
+                expect(placeholder.hasAttribute("id")).toBeFalse();
+                expect(placeholder.querySelectorAll("[id]").length).toBe(0);
+                expect(header.querySelector("th")?.id).toBe(
+                    "sticky-test-column"
+                );
+            }));
+
+            it("restores native ownership and the original live header on mode changes", fakeAsync(() => {
+                initialize("consumer-owned-section");
+                tick();
+                expect(nativeTable.getAttribute("aria-owns")).toContain(
+                    "consumer-owned-section"
+                );
+                directive.tableStickyHeader = false;
+                expect(nativeTable.tHead).toBe(header);
+                expect(nativeTable.getAttribute("aria-owns")).toBe(
+                    "consumer-owned-section"
+                );
+                expect(
+                    nativeTable.querySelector(".sticky-header-placeholder")
+                ).toBeNull();
+                directive.tableStickyHeader = true;
+                tick();
+                expect(
+                    nativeTable.getAttribute("aria-owns")?.split(" ")[0]
+                ).toBe(header.id);
+                expect(
+                    host.querySelectorAll("#sticky-test-column").length
+                ).toBe(1);
+            }));
+
+            it("does not replace the live native header in a pending placeholder update", fakeAsync(() => {
+                initialize();
+                columnsChange$.next();
+                directive.tableStickyHeader = false;
+                tick();
+                expect(nativeTable.tHead).toBe(header);
+                expect(nativeTable.hasAttribute("aria-owns")).toBeFalse();
+                expect(
+                    nativeTable.querySelector(".sticky-header-placeholder")
+                ).toBeNull();
+            }));
+
+            it("rebuilds layout clones without cloning live IDs", fakeAsync(() => {
+                initialize();
+                tick();
+                const originalPlaceholder = nativeTable.tHead;
+                columnsChange$.next();
+                tick();
+                expect(nativeTable.tHead).not.toBe(originalPlaceholder);
+                expect(nativeTable.tHead?.getAttribute("aria-hidden")).toBe(
+                    "true"
+                );
+                expect(host.querySelectorAll("#sticky-test-head").length).toBe(
+                    1
+                );
+                expect(
+                    host.querySelectorAll("#sticky-test-column").length
+                ).toBe(1);
+            }));
+
+            it("restores consumer ownership on destruction", fakeAsync(() => {
+                initialize("consumer-owned-section");
+                tick();
+                directive.ngOnDestroy();
+                expect(nativeTable.getAttribute("aria-owns")).toBe(
+                    "consumer-owned-section"
+                );
+            }));
+        });
+
         describe("pinned header table >", () => {
             beforeEach(() => {
                 setupTableTestApp(PinnedHeaderTableComponent);
@@ -130,8 +295,7 @@ describe("components >", () => {
                 fixture.detectChanges();
             });
 
-            // todo check this test
-            xit("should have sticky position when sticky is true", () => {
+            it("should have sticky position when sticky is true", () => {
                 const headerRow: Element | undefined =
                     TableSpecHelpers.getHeaderRow(tableElement) ?? undefined;
                 if (!headerRow) {
@@ -147,8 +311,7 @@ describe("components >", () => {
                 });
             });
 
-            // todo check this test
-            xit("should have sticky cdk-table-sticky class when sticky is true", () => {
+            it("should have sticky cdk-table-sticky class when sticky is true", () => {
                 const headerRow: Element | undefined =
                     TableSpecHelpers.getHeaderRow(tableElement) ?? undefined;
                 if (!headerRow) {
@@ -549,8 +712,7 @@ describe("components >", () => {
                         `cdk-table-sticky`
                     );
                 });
-                // todo check this test
-                xit("first cell should contain cdk-table-sticky class when sticky is true", () => {
+                it("first cell should contain cdk-table-sticky class when sticky is true", () => {
                     const headerRow: Element | undefined =
                         TableSpecHelpers.getHeaderRow(tableElement) ??
                         undefined;
@@ -560,12 +722,12 @@ describe("components >", () => {
                     const headerCell =
                         TableSpecHelpers.getHeaderCells(headerRow)[0];
                     component.isSticky = true;
+                    fixture.changeDetectorRef.markForCheck();
                     fixture.detectChanges();
                     expect(headerCell.classList).toContain(`cdk-table-sticky`);
                 });
 
-                // todo check this test
-                xit("first cell should have sticky position when sticky is true", () => {
+                it("first cell should have sticky position when sticky is true", () => {
                     const headerRow: Element | undefined =
                         TableSpecHelpers.getHeaderRow(tableElement) ??
                         undefined;
@@ -575,6 +737,7 @@ describe("components >", () => {
                     const headerCell =
                         TableSpecHelpers.getHeaderCells(headerRow)[0];
                     component.isSticky = true;
+                    fixture.changeDetectorRef.markForCheck();
                     fixture.detectChanges();
                     expect(
                         window
@@ -750,6 +913,115 @@ describe("components >", () => {
                 expect(tableContainer.scrollWidth).toBe(
                     tableContainer.clientWidth
                 );
+            });
+
+            describe("numeric column width", () => {
+                let header: TableHeaderCellComponent;
+                let popup: jasmine.SpyObj<OverlayComponent>;
+                let input: HTMLInputElement;
+                let trigger: HTMLButtonElement;
+
+                beforeEach(() => {
+                    const headerDebug = fixture.debugElement
+                        .queryAll(By.directive(TableHeaderCellComponent))
+                        .find(
+                            cell =>
+                                cell.componentInstance.columnLabel === "Name"
+                        );
+                    if (!headerDebug) {
+                        throw new Error("Name header was not rendered");
+                    }
+                    header = headerDebug.componentInstance;
+                    tableStateHandlerService = headerDebug.injector.get(
+                        TableStateHandlerService
+                    );
+                    popup = jasmine.createSpyObj<OverlayComponent>(
+                        "columnWidthOverlay",
+                        ["hide", "show"],
+                        { showing: true }
+                    );
+                    trigger = document.createElement("button");
+                    fixture.nativeElement.appendChild(trigger);
+                    popup.toggleReference = trigger;
+                    header.columnWidthOverlay = popup;
+                    input = document.createElement("input");
+                    input.type = "number";
+                    fixture.nativeElement.appendChild(input);
+                });
+
+                [46, 120, 2000].forEach(width => {
+                    it(`should apply ${width}px only to the selected column and restore focus`, () => {
+                        const assetWidth =
+                            tableStateHandlerService.getColumnWidth("asset");
+                        const setWidth = spyOn(
+                            tableStateHandlerService,
+                            "setColumnWidth"
+                        ).and.callThrough();
+                        input.value = String(width);
+                        const event = new Event("submit", { cancelable: true });
+
+                        header.applyColumnWidth(event, input);
+
+                        expect(event.defaultPrevented).toBe(true);
+                        expect(setWidth).toHaveBeenCalledOnceWith(
+                            "name",
+                            width
+                        );
+                        expect(
+                            tableStateHandlerService.getColumnWidth("name")
+                        ).toBe(width);
+                        expect(
+                            tableStateHandlerService.getColumnWidth("asset")
+                        ).toBe(assetWidth);
+                        expect(header.columnWidthAnnouncement).toContain(
+                            String(width)
+                        );
+                        expect(popup.hide).toHaveBeenCalledTimes(1);
+                        expect(document.activeElement).toBe(trigger);
+                    });
+                });
+
+                ["", "45", "0", "-1", "Infinity"].forEach(value => {
+                    it(`should reject invalid width '${value}' without closing or applying`, () => {
+                        const setWidth = spyOn(
+                            tableStateHandlerService,
+                            "setColumnWidth"
+                        );
+                        input.value = value;
+
+                        header.applyColumnWidth(new Event("submit"), input);
+
+                        expect(header.isColumnWidthInvalid).toBe(true);
+                        expect(setWidth).not.toHaveBeenCalled();
+                        expect(popup.hide).not.toHaveBeenCalled();
+                        expect(document.activeElement).toBe(input);
+                    });
+                });
+
+                it("should cancel without changing width and return focus to the trigger", () => {
+                    const setWidth = spyOn(
+                        tableStateHandlerService,
+                        "setColumnWidth"
+                    );
+                    input.focus();
+
+                    header.closeColumnWidth();
+
+                    expect(setWidth).not.toHaveBeenCalled();
+                    expect(popup.hide).toHaveBeenCalledTimes(1);
+                    expect(document.activeElement).toBe(trigger);
+                });
+
+                it("should not steal focus when dismissed by an outside click", () => {
+                    const outside = document.createElement("button");
+                    fixture.nativeElement.appendChild(outside);
+                    outside.focus();
+
+                    header.closeColumnWidth(false);
+
+                    expect(popup.hide).toHaveBeenCalledTimes(1);
+                    expect(document.activeElement).toBe(outside);
+                });
             });
         });
     });

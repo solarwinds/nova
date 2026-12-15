@@ -18,7 +18,13 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Component, Input, NO_ERRORS_SCHEMA } from "@angular/core";
+import {
+    Component,
+    Input,
+    NO_ERRORS_SCHEMA,
+    provideZoneChangeDetection,
+    ViewChild,
+} from "@angular/core";
 import {
     ComponentFixture,
     fakeAsync,
@@ -43,12 +49,20 @@ import { LoggerService } from "../../services/log-service";
         [enableScroll]="enableScroll"
     >
         <nui-wizard-step [title]="'step1'"></nui-wizard-step>
-        <nui-wizard-step [title]="'step2'"></nui-wizard-step>
+        <nui-wizard-step
+            [title]="'step2'"
+            [stepTemplate]="removableStep"></nui-wizard-step>
         <nui-wizard-step [title]="'step3'"></nui-wizard-step>
-    </nui-wizard>`,
+    </nui-wizard>
+    <ng-template #removableStep>
+        <button type="button" (click)="wizard.removeStep(1)">
+            Remove active step
+        </button>
+    </ng-template>`,
     standalone: false,
 })
 class TestWrapperComponent {
+    @ViewChild(WizardComponent) public wizard!: WizardComponent;
     @Input() public bodyContainerHeight: string;
     @Input() public enableScroll: boolean = false;
 }
@@ -67,7 +81,12 @@ describe("components >", () => {
                     WizardStepComponent,
                 ],
                 schemas: [NO_ERRORS_SCHEMA],
-                providers: [IconService, LoggerService],
+                providers: [
+                    IconService,
+                    LoggerService,
+                    // Preserve this legacy suite's zone-based fixture updates.
+                    provideZoneChangeDetection(),
+                ],
             });
         });
 
@@ -78,6 +97,23 @@ describe("components >", () => {
             // Double detectChanges to fully settle WizardComponent state after ngAfterContentInit
             // (Angular 21 NG0100 prevention pattern).
             fixture.detectChanges();
+        });
+
+        it("should preserve external focus during initial rendering", () => {
+            const opener = document.createElement("button");
+            document.body.appendChild(opener);
+            opener.focus();
+            const initialFixture =
+                TestBed.createComponent(TestWrapperComponent);
+
+            try {
+                initialFixture.detectChanges();
+
+                expect(document.activeElement).toBe(opener);
+            } finally {
+                initialFixture.destroy();
+                opener.remove();
+            }
         });
 
         describe("selectionChange >", () => {
@@ -134,6 +170,61 @@ describe("components >", () => {
         });
 
         describe("hideStep >", () => {
+            it("keeps the active panel named when its header is hidden and restores the reference", () => {
+                const step = component.steps.toArray()[0];
+                expect(component.currentStep).toBe(step);
+                component.hideStep(step);
+                fixture.detectChanges();
+
+                const panel: HTMLElement =
+                    fixture.nativeElement.querySelector("[role=tabpanel]");
+                expect(component.currentStep).toBe(step);
+                expect(
+                    fixture.nativeElement.querySelector(`[id="${step.stepId}"]`)
+                ).toBeNull();
+                expect(panel.getAttribute("aria-labelledby")).toBeNull();
+                expect(panel.getAttribute("aria-label")).toBe(step.title);
+
+                component.showStep(step);
+                fixture.detectChanges();
+
+                expect(panel.getAttribute("aria-label")).toBeNull();
+                expect(panel.getAttribute("aria-labelledby")).toBe(step.stepId);
+                expect(
+                    fixture.nativeElement.querySelector(`[id="${step.stepId}"]`)
+                ).not.toBeNull();
+            });
+
+            it("should exclude the whole hidden header and restore its relationships", () => {
+                const step = component.steps.toArray()[1];
+                const originalId = step.stepId;
+
+                component.hideStep(step);
+                fixture.detectChanges();
+
+                expect(
+                    fixture.nativeElement.querySelectorAll("[role=tab]").length
+                ).toBe(2);
+                expect(
+                    fixture.nativeElement.querySelector(`[id="${originalId}"]`)
+                ).toBeNull();
+                expect(component.steps.toArray()[1]).toBe(step);
+                expect(component.steps.length).toBe(3);
+
+                component.showStep(step);
+                fixture.detectChanges();
+
+                const header: HTMLElement = fixture.nativeElement.querySelector(
+                    `[id="${originalId}"]`
+                );
+                expect(
+                    fixture.nativeElement.querySelectorAll("[role=tab]").length
+                ).toBe(3);
+                expect(header.textContent).toContain("step2");
+                expect(header.getAttribute("aria-controls")).toBe(step.panelId);
+                expect(component.steps.toArray()[1]).toBe(step);
+            });
+
             it("should hide wizard step", () => {
                 component.hideStep(component.steps.toArray()[0]);
                 expect(component.steps.toArray()[0].hidden).toBeTruthy();
@@ -163,28 +254,95 @@ describe("components >", () => {
             });
 
             it("should move to next wizard step", () => {
+                const nextButton: HTMLButtonElement =
+                    fixture.nativeElement.querySelector(
+                        ".nui-wizard__next-button"
+                    );
+                nextButton.focus();
                 component.onNextClick();
+                fixture.detectChanges();
                 expect(component.currentStep).toBe(
                     component.steps.toArray()[1]
+                );
+                expect(document.activeElement).toBe(
+                    fixture.nativeElement.querySelector(
+                        "[role='tab'][aria-selected='true']"
+                    )
                 );
             });
 
             it("should move to next step only after delay (simulating long action on exit step)", () => {
+                const nextButton: HTMLButtonElement =
+                    fixture.nativeElement.querySelector(
+                        ".nui-wizard__next-button"
+                    );
+                nextButton.focus();
                 component.navigationControl.next({
                     busyState: { busy: false },
                     allowStepChange: false,
                 });
                 component.onNextClick();
+                fixture.detectChanges();
                 expect(component.currentStep).toBe(
                     component.steps.toArray()[0]
                 );
+                expect(document.activeElement).toBe(nextButton);
                 component.navigationControl.next({
                     busyState: { busy: false },
                     allowStepChange: true,
                 });
+                fixture.detectChanges();
                 expect(component.currentStep).toBe(
                     component.steps.toArray()[1]
                 );
+                expect(document.activeElement).toBe(
+                    fixture.nativeElement.querySelector(
+                        "[role='tab'][aria-selected='true']"
+                    )
+                );
+            });
+
+            it("should preserve external focus handed off by a selectionChange subscriber", () => {
+                const outside = document.createElement("button");
+                document.body.appendChild(outside);
+                const subscription = component.selectionChange.subscribe(() =>
+                    outside.focus()
+                );
+
+                try {
+                    fixture.nativeElement
+                        .querySelector(".nui-wizard__next-button")
+                        .focus();
+                    component.onNextClick();
+                    expect(document.activeElement).toBe(outside);
+                    fixture.detectChanges();
+
+                    expect(component.currentStep).toBe(
+                        component.steps.toArray()[1]
+                    );
+                    expect(document.activeElement).toBe(outside);
+                } finally {
+                    subscription.unsubscribe();
+                    outside.remove();
+                }
+            });
+
+            it("should leave focus alone when the step changes while focus is outside the wizard", () => {
+                const outside = document.createElement("button");
+                document.body.appendChild(outside);
+
+                try {
+                    outside.focus();
+                    component.onNextClick();
+                    fixture.detectChanges();
+
+                    expect(component.currentStep).toBe(
+                        component.steps.toArray()[1]
+                    );
+                    expect(document.activeElement).toBe(outside);
+                } finally {
+                    outside.remove();
+                }
             });
         });
 
@@ -209,9 +367,22 @@ describe("components >", () => {
         describe("onBackClick >", () => {
             it("should move to previous wizard step", () => {
                 component.onNextClick();
+                fixture.detectChanges();
+                const backButton: HTMLButtonElement =
+                    fixture.nativeElement.querySelector(
+                        ".nui-wizard__back-button"
+                    );
+                backButton.focus();
+
                 component.onBackClick();
+                fixture.detectChanges();
                 expect(component.currentStep).toBe(
                     component.steps.toArray()[0]
+                );
+                expect(document.activeElement).toBe(
+                    fixture.nativeElement.querySelector(
+                        "[role='tab'][aria-selected='true']"
+                    )
                 );
             });
 
@@ -275,6 +446,29 @@ describe("components >", () => {
         });
 
         describe("remove step >", () => {
+            function removeFocusedStepWhilePaused(): void {
+                component.addStepDynamic(component.steps.toArray()[1], 1);
+                const dynamicStep = component.steps.toArray()[1];
+                component.selectStep(dynamicStep);
+                fixture.detectChanges();
+                const removeButton: HTMLButtonElement = fixture.debugElement
+                    .queryAll(By.directive(WizardStepComponent))
+                    .find(step => step.componentInstance === dynamicStep)!
+                    .nativeElement.querySelector("button");
+                removeButton.focus();
+                component.navigationControl.next({
+                    busyState: { busy: false },
+                    allowStepChange: false,
+                });
+
+                removeButton.click();
+                fixture.detectChanges();
+
+                expect(removeButton.isConnected).toBeFalse();
+                expect(document.activeElement).toBe(document.body);
+                expect(component.currentStep).toBe(dynamicStep);
+            }
+
             it("should not remove step if index less 1", () => {
                 const length = component.steps.toArray().length;
 
@@ -304,6 +498,107 @@ describe("components >", () => {
                 component.selectStep(toSelectStep);
                 component.removeStep(index);
                 expect(spy).toHaveBeenCalled();
+            });
+
+            it("should move focus to the selected step header when the active step is removed", () => {
+                component.selectStep(component.steps.toArray()[1]);
+                fixture.detectChanges();
+                const backButton: HTMLButtonElement =
+                    fixture.nativeElement.querySelector(
+                        ".nui-wizard__back-button"
+                    );
+                backButton.focus();
+
+                component.removeStep(1);
+                fixture.detectChanges();
+
+                expect(component.currentStep).toBe(
+                    component.steps.toArray()[0]
+                );
+                expect(document.activeElement).toBe(
+                    fixture.nativeElement.querySelector(
+                        "[role='tab'][aria-selected='true']"
+                    )
+                );
+            });
+
+            it("should restore header focus after paused navigation removes the focused step content", () => {
+                removeFocusedStepWhilePaused();
+
+                component.navigationControl.next({
+                    busyState: { busy: false },
+                    allowStepChange: true,
+                });
+                fixture.detectChanges();
+
+                expect(component.currentStep).toBe(component.steps.first);
+                expect(document.activeElement).toBe(
+                    fixture.nativeElement.querySelector(
+                        "[role='tab'][aria-selected='true']"
+                    )
+                );
+            });
+
+            it("should preserve focus moved outside after the paused step is removed", () => {
+                removeFocusedStepWhilePaused();
+                const outside = document.createElement("button");
+                document.body.appendChild(outside);
+
+                try {
+                    outside.focus();
+                    component.navigationControl.next({
+                        busyState: { busy: false },
+                        allowStepChange: true,
+                    });
+                    fixture.detectChanges();
+
+                    expect(component.currentStep).toBe(component.steps.first);
+                    expect(document.activeElement).toBe(outside);
+                } finally {
+                    outside.remove();
+                }
+            });
+
+            it("should discard removal focus recovery when pending navigation is superseded", () => {
+                removeFocusedStepWhilePaused();
+                const otherStep = component.steps.toArray()[1];
+                otherStep.disabled = false;
+                component.selectStep(otherStep);
+                component.selectStep(component.steps.first);
+
+                component.navigationControl.next({
+                    busyState: { busy: false },
+                    allowStepChange: true,
+                });
+                fixture.detectChanges();
+
+                expect(component.currentStep).toBe(component.steps.first);
+                expect(document.activeElement).toBe(document.body);
+            });
+
+            it("should restore header focus when the focused remove button is destroyed with the active step content", () => {
+                const dynamicStep = component.addStepDynamic(
+                    component.steps.toArray()[1],
+                    1
+                );
+                component.selectStep(component.steps.toArray()[1]);
+                fixture.detectChanges();
+                const removeButton: HTMLButtonElement = fixture.debugElement
+                    .queryAll(By.directive(WizardStepComponent))
+                    .find(step => step.componentInstance === dynamicStep)!
+                    .nativeElement.querySelector("button");
+                removeButton.focus();
+                expect(document.activeElement).toBe(removeButton);
+
+                removeButton.click();
+                fixture.detectChanges();
+
+                expect(removeButton.isConnected).toBeFalse();
+                expect(document.activeElement).toBe(
+                    fixture.nativeElement.querySelector(
+                        "[role='tab'][aria-selected='true']"
+                    )
+                );
             });
         });
 

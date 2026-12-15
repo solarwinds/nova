@@ -20,17 +20,23 @@
 
 import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 import {
+    afterNextRender,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
+    ElementRef,
     EventEmitter,
+    inject,
+    Injector,
     Input,
     OnChanges,
     OnDestroy,
     OnInit,
     Output,
+    QueryList,
     SimpleChanges,
     ViewChild,
+    ViewChildren,
     ViewEncapsulation,
 } from "@angular/core";
 import _chunk from "lodash/chunk";
@@ -41,6 +47,7 @@ import _min from "lodash/min";
 import _range from "lodash/range";
 import { Subject } from "rxjs";
 
+import { PaginatorPopupKeyboardController } from "./paginator-popup-keyboard.controller";
 import { IPaginatorItem } from "./public-api";
 import {
     IFilter,
@@ -49,6 +56,7 @@ import {
 } from "../../services/data-source/public-api";
 import { LoggerService } from "../../services/log-service";
 import { PopupContainerService } from "../popup/popup-container.service";
+import { PopupComponent } from "../popup-adapter/popup-adapter.component";
 import { SelectComponent } from "../select";
 import { ISelectChangedEvent } from "../select/public-api";
 import { InputValueTypes } from "../select-v2/types";
@@ -68,11 +76,12 @@ const containerPaddingsWithScroll = 37;
     changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrls: ["./paginator.component.less"],
     encapsulation: ViewEncapsulation.None,
-    providers: [PopupContainerService],
+    providers: [PopupContainerService, PaginatorPopupKeyboardController],
     host: {
-        role: "navigation",
+        "role": "navigation",
         "[attr.aria-label]": "ariaLabel",
     },
+    // eslint-disable-next-line @angular-eslint/prefer-standalone -- Preserve the existing NgModule-based library API.
     standalone: false,
 })
 export class PaginatorComponent
@@ -159,6 +168,23 @@ export class PaginatorComponent
     @ViewChild(CdkVirtualScrollViewport)
     private virtualScrollViewport: CdkVirtualScrollViewport;
 
+    @ViewChildren(CdkVirtualScrollViewport)
+    private virtualScrollViewports: QueryList<CdkVirtualScrollViewport>;
+
+    @ViewChildren(PopupComponent)
+    private popups: QueryList<PopupComponent>;
+
+    @ViewChildren("popupPages", { read: ElementRef })
+    private popupPages: QueryList<ElementRef<HTMLElement>>;
+
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly focusInjector = inject(Injector);
+    private readonly popupKeyboardController = inject(
+        PaginatorPopupKeyboardController
+    );
+    private focusRestorePending = false;
+    private pendingFocusRestoreElement?: Element;
+
     private _dotsPagesPerRow = 5;
 
     public get dotsPagesPerRow(): number {
@@ -167,13 +193,24 @@ export class PaginatorComponent
     private mainRangeStart: number;
     private mainRangeEnd: number;
 
+    /* eslint-disable @angular-eslint/prefer-inject -- Preserve the public constructor signature for existing consumers. */
     public constructor(
         private logger: LoggerService,
         private popupContainer: PopupContainerService,
         private cd: ChangeDetectorRef
     ) {
         this.popupContainer.parent = this;
+        this.popupKeyboardController.setPopupContext(
+            popup => this.getPopupViewport(popup),
+            () => this.dotsPagesPerRow
+        );
     }
+    /* eslint-enable @angular-eslint/prefer-inject */
+
+    /** Keeps DOM nodes (and focus) stable across page changes. */
+    public trackItem = (index: number, item: IPaginatorItem): unknown =>
+        item.iconName ??
+        (item.value === this.dots ? `dots-${index}` : item.value);
 
     /**
      * Component initialization
@@ -345,16 +382,108 @@ ${this.pageSizeSet[0]}. To set the desired initial page size, include it as part
     /**
      * Re-renders the virtual scroll viewport to properly display items within the virtual scroll viewport
      */
-    public handleDotsClick(): void {
-        if (this.virtualScrollViewport) {
-            this.virtualScrollViewport.checkViewportSize();
+    public handleDotsClick(popup?: PopupComponent): void {
+        const viewport = popup
+            ? this.getPopupViewport(popup)
+            : this.virtualScrollViewport;
+        viewport?.checkViewportSize();
+    }
+
+    public onPopupOpened(isOpen: boolean, popup: PopupComponent): void {
+        this.popupKeyboardController.onPopupOpened(isOpen, popup);
+    }
+
+    public onDotsKeydown(
+        event: KeyboardEvent,
+        popup: PopupComponent,
+        item?: IPaginatorItem
+    ): void {
+        this.popupKeyboardController.onDotsKeydown(event, popup, item);
+    }
+
+    public onPopupKeydown(
+        event: KeyboardEvent,
+        popup: PopupComponent,
+        item?: IPaginatorItem
+    ): void {
+        this.popupKeyboardController.onPopupKeydown(event, popup, item);
+    }
+
+    public onPopupFocusOut(event: FocusEvent, popup: PopupComponent): void {
+        this.popupKeyboardController.onPopupFocusOut(event, popup);
+    }
+
+    private getPopupViewport(
+        popup: PopupComponent
+    ): CdkVirtualScrollViewport | undefined {
+        const content: HTMLElement | undefined =
+            popup.popupAreaContent?.nativeElement;
+        if (!content) {
+            return undefined;
         }
+        return this.virtualScrollViewports?.find(viewport =>
+            content.contains(viewport.elementRef.nativeElement)
+        );
+    }
+
+    private scheduleFocusRestore(focusedElement: Element | null): void {
+        if (this.focusRestorePending) {
+            return;
+        }
+        this.focusRestorePending = true;
+        afterNextRender(
+            () => {
+                this.focusRestorePending = false;
+                const element = this.host.nativeElement;
+                const active =
+                    this.popupKeyboardController.getDeepActiveElement(
+                        element.ownerDocument
+                    );
+                const isActiveDisabled =
+                    element.contains(active) &&
+                    (active as HTMLButtonElement).disabled === true;
+                const focusRoot = focusedElement?.getRootNode();
+                const focusRootHost =
+                    focusRoot instanceof ShadowRoot ? focusRoot.host : null;
+                // Focus can fall to the body or shadow host when a focused control is removed or disabled.
+                const isFocusLost =
+                    (active === element.ownerDocument.body ||
+                        active === focusRootHost) &&
+                    (focusedElement?.isConnected === false ||
+                        (focusedElement as HTMLButtonElement | null)
+                            ?.disabled === true);
+
+                if (isActiveDisabled || isFocusLost) {
+                    element
+                        .querySelector<HTMLElement>("button[aria-current=page]")
+                        ?.focus();
+                }
+            },
+            { injector: this.focusInjector }
+        );
     }
 
     /**
      * Add items to paginator component
      */
     private assemble() {
+        this.popupKeyboardController.cancelPendingNavigation();
+        const focusedElement =
+            this.pendingFocusRestoreElement ??
+            this.popupKeyboardController.getDeepActiveElement(
+                this.host.nativeElement.ownerDocument
+            );
+        this.pendingFocusRestoreElement = undefined;
+        const focusedPopup = this.popups?.find(
+            popup =>
+                popup.isOpen &&
+                this.popupKeyboardController.isPopupContentFocused(popup)
+        );
+        const hadFocus =
+            this.host.nativeElement.contains(focusedElement) ||
+            this.popupPages?.some(pages =>
+                pages.nativeElement.contains(focusedElement)
+            );
         this.itemsList = [];
         if (this.getPageCount() <= 0) {
             return;
@@ -382,6 +511,14 @@ ${this.pageSizeSet[0]}. To set the desired initial page size, include it as part
 
         this.addNext();
         this.cd.detectChanges();
+
+        // Removing a focused node does not dispatch focusout in every browser.
+        if (focusedPopup) {
+            this.popupKeyboardController.schedulePopupFocusCheck(focusedPopup);
+        }
+        if (hadFocus) {
+            this.scheduleFocusRestore(focusedElement);
+        }
     }
 
     /**
@@ -499,8 +636,11 @@ ${this.pageSizeSet[0]}. To set the desired initial page size, include it as part
             value: item.value,
             title: item.title,
             style: isDisabled ? this.disabledClass : "",
-            action: () => {
+            action: (event: Event) => {
                 if (item.page) {
+                    if (event.currentTarget instanceof Element) {
+                        this.pendingFocusRestoreElement = event.currentTarget;
+                    }
                     this.goToPage(item.page);
                 }
                 return false;

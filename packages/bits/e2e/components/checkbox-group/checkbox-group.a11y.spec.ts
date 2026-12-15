@@ -19,7 +19,7 @@
 //  THE SOFTWARE.
 
 import { CheckboxGroupAtom } from "./checkbox-group.atom";
-import { Helpers, test } from "../../setup";
+import { expect, Helpers, test } from "../../setup";
 
 test.describe("a11y: checkbox-group", () => {
     // disabling the rule until NUI-6015 is addressed
@@ -35,7 +35,32 @@ test.describe("a11y: checkbox-group", () => {
         );
     });
 
-    test("should verify a11y of checkbox group", async ({ runA11yScan }) => {
+    test("should verify a11y of checkbox group", async ({
+        page,
+        runA11yScan,
+    }) => {
+        const basic = page.locator("#nui-demo-checkbox-group-basic");
+        for (const name of ["Cabbage", "Potato", "Tomato", "Carrot"]) {
+            await expect(
+                basic.getByRole("checkbox", { name, exact: true })
+            ).toHaveCount(1);
+        }
+        const mixed = page
+            .locator("#nui-demo-checkbox-group-in-form-disabled-checkboxes")
+            .getByRole("checkbox");
+        await expect(mixed).toHaveCount(4);
+        await expect(mixed.nth(0)).toBeDisabled();
+        await expect(mixed.nth(1)).toBeEnabled();
+        await expect(mixed.nth(2)).toBeDisabled();
+        await expect(mixed.nth(3)).toBeEnabled();
+
+        const disabled = page
+            .locator("#nui-demo-checkbox-group-in-form")
+            .getByRole("checkbox");
+        await expect(disabled).toHaveCount(4);
+        for (let index = 0; index < 4; index++) {
+            await expect(disabled.nth(index)).toBeDisabled();
+        }
         await runA11yScan(CheckboxGroupAtom, rulesToDisable);
     });
 });

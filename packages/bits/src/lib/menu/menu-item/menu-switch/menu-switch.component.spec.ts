@@ -61,19 +61,29 @@ describe("components >", () => {
                 expect(spyForSwitchEmit).toHaveBeenCalledWith(true);
             });
 
-            it("should refresh the view and emit when toggled through doAction", () => {
-                const detectChangesSpy = spyOn(changeDetector, "detectChanges");
-                const markForCheckSpy = spyOn(changeDetector, "markForCheck");
+            for (const disabled of [true, false]) {
+                it(`should consume keyboard activation with disabled=${disabled}`, () => {
+                    const event = new KeyboardEvent("keydown", {
+                        key: "Enter",
+                        code: "Enter",
+                        bubbles: true,
+                        cancelable: true,
+                    });
+                    const stopPropagation = spyOn(event, "stopPropagation");
+                    menuSwitch.disabled = disabled;
 
-                menuSwitch.checked = true;
+                    menuSwitch.onKeydown(event);
 
-                menuSwitch.doAction();
-
-                expect(menuSwitch.checked).toBe(false);
-                expect(markForCheckSpy).toHaveBeenCalled();
-                expect(detectChangesSpy).toHaveBeenCalled();
-                expect(spyForSwitchEmit).toHaveBeenCalledWith(false);
-            });
+                    expect(event.defaultPrevented).toBeTrue();
+                    expect(stopPropagation).toHaveBeenCalled();
+                    expect(menuSwitch.checked).toBe(!disabled);
+                    if (disabled) {
+                        expect(spyForSwitchEmit).not.toHaveBeenCalled();
+                    } else {
+                        expect(spyForSwitchEmit).toHaveBeenCalledOnceWith(true);
+                    }
+                });
+            }
         });
     });
 });

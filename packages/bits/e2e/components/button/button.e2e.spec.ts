@@ -115,6 +115,7 @@ test.describe("USERCONTROL Button >", () => {
 
     test("should accept mouse and keyboard events", async () => {
         const resultSpan = Helpers.page.locator("#nui-demo-click-results");
+        await expect(resultSpan).toHaveText(/^\s*\d+\s*$/);
         const text = await resultSpan.textContent();
         const count: number = parseInt(text ?? "", 10);
         await upBtn.click();
@@ -140,6 +141,7 @@ test.describe("USERCONTROL Button >", () => {
 
     test("should fire event twice when clicking twice", async () => {
         const resultSpan = Helpers.page.locator("#nui-demo-click-results");
+        await expect(resultSpan).toHaveText(/^\s*\d+\s*$/);
         const text = await resultSpan.textContent();
         const count: number = parseInt(text ?? "", 10);
         await upBtn.click();

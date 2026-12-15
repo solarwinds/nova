@@ -21,7 +21,7 @@
 import { Locator } from "playwright-core";
 
 import { PanelAtom } from "./panel.atom";
-import { test, Helpers } from "../../setup";
+import { test, Helpers, expect } from "../../setup";
 
 test.describe("a11y: panel", () => {
     const rulesToDisable: string[] = [];
@@ -45,10 +45,107 @@ test.describe("a11y: panel", () => {
         expanders = expanderIds.map(id => page.locator(`#${id}`));
     });
 
+    test("should expose keyboard-focusable hoverable content without nested controls", async ({
+        page,
+        runA11yScan,
+    }) => {
+        await Helpers.prepareBrowser("panel/panel-test", page);
+        await page.mouse.move(0, 0);
+        const panel = page.locator("#nui-demo-keyboard-hoverable-panel");
+        const pane = panel.getByRole("group", { name: "Keyboard panel" });
+        await pane.focus();
+        await expect(pane).toHaveAttribute("aria-expanded", "true");
+        await expect(panel.getByLabel("Panel input")).toBeVisible();
+        await runA11yScan("#nui-demo-keyboard-hoverable-panel");
+        await panel.getByLabel("Panel input").focus();
+        await page.keyboard.press("Escape");
+        await expect(pane).toHaveAttribute("aria-expanded", "false");
+        await expect(pane).toBeFocused();
+        await runA11yScan("#nui-demo-keyboard-hoverable-panel");
+    });
+
+    test("should expose named keyboard separators with valid ranges", async ({
+        page,
+        runA11yScan,
+    }) => {
+        await Helpers.prepareBrowser("panel/panel-test", page);
+        for (const orientation of ["left", "right", "top"]) {
+            const selector = `#keyboard-resize-${orientation}`;
+            const separator = page.locator(selector).getByRole("separator", {
+                name: `Resizable ${orientation}`,
+                exact: true,
+            });
+            await separator.focus();
+            await runA11yScan(selector);
+            await page.keyboard.press("Home");
+            await expect(separator).toHaveAttribute("aria-valuenow", "100");
+            await runA11yScan(selector);
+        }
+    });
+
     test("should check a11y of panel", async ({ runA11yScan }) => {
         for (const expander of expanders) {
             await expander.click();
         }
         await runA11yScan(PanelAtom, rulesToDisable);
+    });
+
+    test("should expose primary content and the toggle while the sidebar is collapsed", async ({
+        page,
+    }) => {
+        await Helpers.prepareBrowser("panel/collapsible", page);
+        const panel = page.locator("#nui-demo-collapsible-panel");
+        const root = panel.locator(":scope > .nui-panel");
+        const primaryContent = panel.locator(".nui-panel__center-pane p");
+        const sidebarBody = panel.locator(".nui-panel__side-pane-body");
+        await expect(primaryContent).toBeVisible();
+        const primaryText = (await primaryContent.innerText())
+            .replace(/\s+/g, " ")
+            .trim();
+        const session = await page.context().newCDPSession(page);
+        const expectPrimaryExposure = async () => {
+            await expect(primaryContent).toBeVisible();
+            const { nodes } = await session.send("Accessibility.getFullAXTree");
+            expect(
+                nodes.some(
+                    node =>
+                        !node.ignored &&
+                        node.role?.value === "StaticText" &&
+                        node.name?.value.replace(/\s+/g, " ").trim() ===
+                            primaryText
+                )
+            ).toBe(true);
+        };
+
+        try {
+            await expect(root).toHaveClass(/nui-panel--is-collapsed/);
+            await expect(sidebarBody).toHaveCount(0);
+            const expandButton = panel.getByRole("button", {
+                name: "Expand panel",
+                exact: true,
+            });
+            await expect(expandButton).toBeVisible();
+            await expect(expandButton).toBeEnabled();
+            await expectPrimaryExposure();
+
+            await expandButton.click();
+            const collapseButton = panel.getByRole("button", {
+                name: "Collapse panel",
+                exact: true,
+            });
+            await expect(collapseButton).toBeEnabled();
+            await expect(sidebarBody).toBeVisible();
+            await expect(root).not.toHaveClass(/nui-panel--is-collapsed/);
+            await expectPrimaryExposure();
+
+            await collapseButton.click();
+            await expect(root).toHaveClass(/nui-panel--is-collapsed/);
+            await expect(sidebarBody).toHaveCount(0);
+            await expect(expandButton).toBeVisible();
+            await expect(expandButton).toBeEnabled();
+            await expectPrimaryExposure();
+        } finally {
+            await session.detach();
+        }
     });
 });

@@ -121,7 +121,7 @@ export abstract class BaseLayout
             });
     }
 
-    private updateNodeConfigs(changes?: SimpleChanges) {
+    protected updateNodeConfigs(changes?: SimpleChanges) {
         this.nodeConfigs = mergeChanges(
             this.nodeConfigs,
             this.getTemplateChangeForNodes(changes),

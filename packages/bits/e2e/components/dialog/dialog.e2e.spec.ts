@@ -26,6 +26,110 @@ import { DateTimepickerAtom } from "../datetimepicker/datetimepicker.atom";
 import { SelectV2Atom } from "../select-v2/select-v2.atom";
 import { DialogAtom } from "./dialog.atom";
 
+test.describe("Dialog focus restoration with a removed trigger", () => {
+    for (const action of ["close", "dismiss", "escape"] as const) {
+        test(`should focus the next action after ${action} and preserve Tab order`, async ({
+            page,
+        }) => {
+            await Helpers.prepareBrowser("dialog/focus-restoration", page);
+            const example = page.locator(
+                "nui-dialog-focus-restoration-example"
+            );
+            const opener = example.getByRole("button", {
+                name: "Open dialog and remove trigger",
+                exact: true,
+            });
+            const nextAction = example.getByRole("button", {
+                name: "Continue workflow",
+                exact: true,
+            });
+            await opener.focus();
+            await page.keyboard.press("Enter");
+            await expect(opener).toHaveCount(0);
+            const dialog = page.getByRole("dialog");
+            await expect(dialog).toBeVisible();
+
+            if (action === "escape") {
+                await page.keyboard.press("Escape");
+            } else {
+                await dialog
+                    .getByRole("button", {
+                        name:
+                            action === "close"
+                                ? "Close dialog"
+                                : "Dismiss dialog",
+                        exact: true,
+                    })
+                    .focus();
+                await page.keyboard.press("Enter");
+            }
+
+            await expect(dialog).toHaveCount(0);
+            await expect(nextAction).toBeFocused();
+            await page.keyboard.press("Enter");
+            await expect(example.getByRole("status")).toHaveText(
+                "Workflow continued."
+            );
+            await page.keyboard.press("Tab");
+            await expect(
+                example.getByRole("button", {
+                    name: "Reset example",
+                    exact: true,
+                })
+            ).toBeFocused();
+            await page.keyboard.press("Shift+Tab");
+            await expect(nextAction).toBeFocused();
+        });
+    }
+});
+
+test.describe("Escape handling for a menu inside a dialog", () => {
+    for (const appendToBody of [false, true]) {
+        test(`should close the menu before the dialog (appendToBody=${appendToBody})`, async ({
+            page,
+        }) => {
+            await Helpers.prepareBrowser("dialog/zindex-test", page);
+            await page.locator("#nui-visual-test-open-overlay-btn").click();
+
+            const placement = page.locator(
+                "#nui-visual-test-switch-appendToBody-btn"
+            );
+            if (appendToBody) {
+                await placement.click();
+            }
+            await expect(placement).toContainText(
+                `appendToBody=${appendToBody}`
+            );
+
+            await page.locator("#nui-visual-test-inner-dialog-btn").click();
+            const dialog = page
+                .locator("nui-dialog-window")
+                .filter({ hasText: "Inner Dialog Title" });
+            await expect(dialog).toBeVisible();
+
+            const menuButton = dialog.getByRole("button", {
+                name: "Menu",
+                exact: true,
+            });
+            await menuButton.focus();
+            await page.keyboard.press("Enter");
+            await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+            const menuId = await menuButton.getAttribute("aria-controls");
+            await expect(page.locator(`#${menuId}`)).toBeFocused();
+
+            await page.keyboard.down("Escape");
+            await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+            await expect(menuButton).toBeFocused();
+            await page.keyboard.down("Escape");
+            await page.keyboard.up("Escape");
+            await expect(dialog).toBeVisible();
+
+            await page.keyboard.press("Escape");
+            await expect(dialog).toHaveCount(0);
+        });
+    }
+});
+
 test.describe("USERCONTROL Dialog", () => {
     let defaultDialogBtn: ButtonAtom;
     let closableDialogBtn: ButtonAtom;
@@ -283,7 +387,7 @@ test.describe("USERCONTROL Dialog", () => {
 
                 const selectorB = `.${DialogAtom.BACKDROP_CSS_CLASS}`;
                 const overlayB = await overlayContainer
-                    ?.locator(selector)
+                    ?.locator(selectorB)
                     .elementHandle();
                 if (!overlayB) {
                     throw new Error("The overlayB is not defined");

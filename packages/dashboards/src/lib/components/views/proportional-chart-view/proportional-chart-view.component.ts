@@ -130,12 +130,38 @@ export class ProportionalChartViewComponent
         inject(UnitConversionService)
     );
     private chartSeries: Array<IChartAssistSeries<IAccessors>> = [];
+    private keyboardFocusedSeriesId: string | null = null;
+    private mouseHoveredSeriesId: string | null = null;
 
     public get isEmpty(): boolean {
         return !this.data || this.data.length === 0;
     }
 
     public ngOnChanges(changes: SimpleChanges): void {
+        const hadKeyboardEmphasis =
+            this.keyboardFocusedSeriesId !== null &&
+            this.mouseHoveredSeriesId === null;
+        if (changes.data) {
+            if (
+                !this.data?.some(
+                    item => item.id === this.keyboardFocusedSeriesId
+                )
+            ) {
+                this.keyboardFocusedSeriesId = null;
+            }
+            if (
+                !this.data?.some(item => item.id === this.mouseHoveredSeriesId)
+            ) {
+                this.mouseHoveredSeriesId = null;
+            }
+        }
+        if (changes.legendPlacement && !this.hasLegend()) {
+            this.keyboardFocusedSeriesId = null;
+            this.mouseHoveredSeriesId = null;
+        }
+        if (hadKeyboardEmphasis && this.keyboardFocusedSeriesId === null) {
+            this.chartAssist?.resetVisibleSeries();
+        }
         if (changes.data || changes.colors) {
             this.updateChartColors();
         }
@@ -177,13 +203,58 @@ export class ProportionalChartViewComponent
         return this.legendPlacement === "right";
     }
 
-    public onInteraction(legendSeries: any): void {
+    public onInteraction(legendSeries: { id: string }): void {
         if (!this.interactive) {
             return;
         }
-        const item = this.data.find((d) => d.id === legendSeries?.id);
+        const item = this.data.find(d => d.id === legendSeries?.id);
         if (item) {
             this.itemClick.emit(item);
+        }
+    }
+
+    public onLegendSeriesMouseEnter(legendSeries: { id: string }): void {
+        this.mouseHoveredSeriesId = legendSeries.id;
+        this.chartAssist.emphasizeSeries(legendSeries.id);
+    }
+
+    public onLegendMouseLeave(): void {
+        this.mouseHoveredSeriesId = null;
+        if (this.keyboardFocusedSeriesId !== null) {
+            this.chartAssist.emphasizeSeries(this.keyboardFocusedSeriesId);
+        } else {
+            this.chartAssist.resetVisibleSeries();
+        }
+    }
+
+    public onLegendSeriesFocus(
+        legendSeries: { id: string },
+        event: FocusEvent
+    ): void {
+        const target = event.target;
+        if (
+            !(target instanceof HTMLElement) ||
+            !target.matches(":focus-visible") ||
+            !(
+                target === event.currentTarget ||
+                target.classList.contains(
+                    "proportional-chart__legend-action"
+                ) ||
+                target instanceof HTMLAnchorElement
+            )
+        ) {
+            return;
+        }
+        this.keyboardFocusedSeriesId = legendSeries.id;
+        if (this.mouseHoveredSeriesId === null) {
+            this.chartAssist.emphasizeSeries(legendSeries.id);
+        }
+    }
+
+    public onLegendFocusOut(): void {
+        this.keyboardFocusedSeriesId = null;
+        if (this.mouseHoveredSeriesId === null) {
+            this.chartAssist.resetVisibleSeries();
         }
     }
 
@@ -231,10 +302,8 @@ export class ProportionalChartViewComponent
         this.chartTypeSubscription$ = this.chartAssist.chart
             .getEventBus()
             .getStream(SELECT_DATA_POINT_EVENT)
-            .subscribe((event) => {
-                const item = this.data.find(
-                    (d) => d.id === event.data.seriesId
-                );
+            .subscribe(event => {
+                const item = this.data.find(d => d.id === event.data.seriesId);
                 if (item) {
                     this.onInteraction({ id: item.id });
                 }
@@ -317,7 +386,7 @@ export class ProportionalChartViewComponent
     private updateChartColors(): void {
         let colorProvider: IValueProvider<string>;
 
-        const dataColors = this.data?.map((v) => v.color);
+        const dataColors = this.data?.map(v => v.color);
         const configColors = this.colors;
 
         if (some(dataColors)) {
@@ -343,7 +412,7 @@ export class ProportionalChartViewComponent
 
     private getDataDrivenColorProvider(): IValueProvider<string> {
         const dataColors = this.data
-            ?.map((v) => v.color)
+            ?.map(v => v.color)
             .filter((v): v is string => !!v);
 
         if (dataColors.length === this.data.length) {
@@ -370,7 +439,7 @@ export class ProportionalChartViewComponent
     }
 
     private mapDataToSeries(): Array<IChartAssistSeries<IAccessors>> {
-        return this.data.map((item) => ({
+        return this.data.map(item => ({
             id: item.id,
             name: item.name,
             data: [{ value: item.value }],

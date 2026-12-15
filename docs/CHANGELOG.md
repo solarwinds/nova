@@ -1,10 +1,41 @@
 # Changelog
 
-## [21.0.7] 📅 2026-12-01
+## [21.0.8] 📅 2026-12-15
 
 ### Added
 
-- `@nova-ui/bits` | Added `panel-collapse` and `panel-expand` icons.
+- `@nova-ui/bits` | Added keyboard and non-dragging table column resizing, and keyboard resizing for LTR panels with resolvable numeric size bounds. Panel separators announce their size in whole pixels.
+- `@nova-ui/bits` | Added `useRegionLandmark` to `nui-expander`; the body is no longer a `region` landmark by default.
+- `@nova-ui/charts` | Added opt-in keyboard tooltip inspection for aligned chart series and optional focusable legend series for focus-driven emphasis.
+- `@nova-ui/dashboards` | Added keyboard activation and visible focus to interactive KPI and risk-score tiles while preserving native links.
+- `@nova-ui/dashboards` | Added keyboard access to interactive proportional chart legends and separated timeseries legend visibility controls from drilldown links.
+- `@nova-ui/dashboards` | Added keyboard reordering to dynamic items, table columns V2, and background-color rules. Generic drag/repeat components and click/tap reordering remain outside this change.
+
+### Fixes
+
+- `@nova-ui/bits` | Improved accessibility across form controls, pickers, panels, expanders, repeat lists, tables and wizards.
+- `@nova-ui/bits` | Corrected checkbox, switch and radio accessible names, label relationships, descriptions and states. Preserved explicit accessible names, prevented duplicate captions and conflicting input IDs, and kept unnamed radio groups independent.
+- `@nova-ui/bits` | Preserved consumer-provided descriptions when form-field hints change and corrected form-field updates in OnPush hosts.
+- `@nova-ui/bits` | Exposed progressbar semantics only on the progress bar, including determinate zero and indeterminate values.
+- `@nova-ui/bits` | Improved keyboard access and focus visibility for tabs, hoverable and collapsible panels, sortable table headers, menus and toolbars.
+- `@nova-ui/bits` | Improved dialog and wizard focus management, including responsive wizard navigation, active-step removal, removed dialog openers and dialogs across multiple containers.
+- `@nova-ui/bits` | Corrected popover Escape dismissal and Tab/Shift+Tab navigation. Fixed lazy popup initialization, canceled stale open/close timers and preserved native activation of host-referenced popups.
+- `@nova-ui/bits` | Corrected menu keyboard focus and active-descendant semantics. Escape now closes a menu inside a dialog without dismissing the dialog.
+- `@nova-ui/bits` | Preserved paginator focus after page changes, including disabled Previous/Next controls, Shadow DOM and virtualized/body-appended popups. Improved popup Escape dismissal, focus-leave handling and logical Tab order.
+- `@nova-ui/bits` | Preserved numeric zero values in SelectV2 selections and option updates, and added numbers to the option value type.
+- `@nova-ui/bits` | Enforced toast activation limits and queue ordering, and canceled pending activation when toasts are cleared, removed or destroyed.
+- `@nova-ui/bits` | Aligned message dismiss buttons with status icons, including wrapped messages.
+- `@nova-ui/charts` | Excluded series marked `preprocess: false` from percentage-area stack totals.
+- `@nova-ui/dashboards` | Restored keyboard scrolling in table widgets and made overflowing scroll areas keyboard-focusable regions named by their widget titles.
+- `@nova-ui/dashboards` | Displayed accessible placeholders for unavailable PerfStack values and supported per-series multipliers in percentage-stacked legends while preserving missing values and legacy fallback behavior.
+- `@nova-ui/dashboards` | Improved widget editor and Remove Widget menu keyboard navigation, dismissal and focus recovery after widget removal.
+- `@nova-ui/dashboards` | Improved widget-header link accessibility and accessible names for empty or whitespace-only interactive KPI and risk-score tiles.
+
+## [21.0.7] 📅 2026-12-01
+
+### Fixes
+
+- `@nova-ui/dashboards` | Improved link accessibility in widget headers (WCAG 2.4.4).
 
 ## [21.0.5] 📅 2026-12-01
 

@@ -18,19 +18,196 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { ChangeDetectorRef, Component } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import {
+    ChangeDetectorRef,
+    Component,
+    provideZoneChangeDetection,
+} from "@angular/core";
+import {
+    ComponentFixture,
+    fakeAsync,
+    TestBed,
+    tick,
+} from "@angular/core/testing";
 
 import { SwitchComponent } from "./switch.component";
+import { NuiFormFieldModule } from "../form-field/form-field.module";
 
 import createSpy = jasmine.createSpy;
 import Spy = jasmine.Spy;
 
 @Component({
-    template: `<nui-switch id="public-switch-id">Refresh widget</nui-switch>`,
+    template: `
+        <nui-switch
+            id="public-switch-id"
+            [tabIndex]="tabIndex"
+            [disabled]="disabled">
+            Refresh widget
+        </nui-switch>
+    `,
     standalone: false,
 })
-class SwitchHostComponent {}
+class SwitchHostComponent {
+    public tabIndex = 0;
+    public disabled = false;
+}
+
+@Component({
+    template: `
+        <nui-form-field [caption]="caption">
+            <nui-switch [ariaLabel]="label">{{ content }}</nui-switch>
+        </nui-form-field>
+    `,
+    standalone: false,
+})
+class SwitchFormFieldHostComponent {
+    public caption = "Notifications";
+    public content = "Email alerts";
+    public label = "";
+}
+
+describe("switch in a form field", () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            // Preserve this legacy suite's zone-based fixture updates.
+            providers: [provideZoneChangeDetection()],
+        });
+    });
+
+    it("references matching caption and projected text only once", fakeAsync(() => {
+        TestBed.configureTestingModule({
+            declarations: [SwitchComponent, SwitchFormFieldHostComponent],
+            imports: [NuiFormFieldModule],
+        });
+        const fixture = TestBed.createComponent(SwitchFormFieldHostComponent);
+        const host = fixture.componentInstance;
+        host.caption = "  EMAIL   ALERTS\n";
+        host.content = "Email alerts ";
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+
+        const bar = fixture.nativeElement.querySelector(
+            ".nui-switch__bar"
+        ) as HTMLElement;
+        const caption = fixture.nativeElement.querySelector(
+            ".nui-form-field__control-label"
+        ) as HTMLLabelElement;
+        const label = fixture.nativeElement.querySelector(
+            ".nui-switch__label"
+        ) as HTMLElement;
+        const bothIds = `${caption.id} ${label.id}`;
+        expect(bar.getAttribute("aria-labelledby")).toBe(label.id);
+
+        host.caption = "Notifications";
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-labelledby")).toBe(bothIds);
+
+        host.caption = "\t email alerts ";
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-labelledby")).toBe(label.id);
+
+        host.content = "";
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-labelledby")).toBe(caption.id);
+
+        host.content = "  EMAIL\tALERTS ";
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-labelledby")).toBe(label.id);
+    }));
+
+    it("updates the automatic name as the caption and projected text change", fakeAsync(() => {
+        TestBed.configureTestingModule({
+            declarations: [SwitchComponent, SwitchFormFieldHostComponent],
+            imports: [NuiFormFieldModule],
+        });
+        const fixture = TestBed.createComponent(SwitchFormFieldHostComponent);
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+
+        const bar = fixture.nativeElement.querySelector(
+            ".nui-switch__bar"
+        ) as HTMLElement;
+        const caption = fixture.nativeElement.querySelector(
+            ".nui-form-field__control-label"
+        ) as HTMLLabelElement;
+        const label = fixture.nativeElement.querySelector(
+            ".nui-switch__label"
+        ) as HTMLElement;
+        expect(bar.getAttribute("aria-label")).toBeNull();
+        expect(bar.getAttribute("aria-labelledby")).toBe(
+            `${caption.id} ${label.id}`
+        );
+
+        fixture.componentInstance.content = "";
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-labelledby")).toBe(caption.id);
+
+        fixture.componentInstance.caption = "";
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-labelledby")).toBeNull();
+        expect(bar.getAttribute("aria-label")).toBe("Switch");
+
+        fixture.componentInstance.content = "Email alerts";
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-label")).toBeNull();
+        expect(bar.getAttribute("aria-labelledby")).toBe(label.id);
+    }));
+
+    it("lets an explicit name override the caption and projected text until cleared", fakeAsync(() => {
+        TestBed.configureTestingModule({
+            declarations: [SwitchComponent, SwitchFormFieldHostComponent],
+            imports: [NuiFormFieldModule],
+        });
+        const fixture = TestBed.createComponent(SwitchFormFieldHostComponent);
+        fixture.componentInstance.label = "Notifications Email alerts by email";
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+
+        const bar = fixture.nativeElement.querySelector(
+            ".nui-switch__bar"
+        ) as HTMLElement;
+        const caption = fixture.nativeElement.querySelector(
+            ".nui-form-field__control-label"
+        ) as HTMLLabelElement;
+        const label = fixture.nativeElement.querySelector(
+            ".nui-switch__label"
+        ) as HTMLElement;
+        expect(bar.getAttribute("aria-label")).toBe(
+            "Notifications Email alerts by email"
+        );
+        expect(bar.getAttribute("aria-labelledby")).toBeNull();
+
+        fixture.componentInstance.label = "";
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-label")).toBeNull();
+        expect(bar.getAttribute("aria-labelledby")).toBe(
+            `${caption.id} ${label.id}`
+        );
+
+        fixture.componentInstance.label = "Notifications Email alerts custom";
+        fixture.componentInstance.caption = "";
+        fixture.detectChanges();
+        tick();
+        fixture.detectChanges();
+        expect(bar.getAttribute("aria-label")).toBe(
+            "Notifications Email alerts custom"
+        );
+        expect(bar.getAttribute("aria-labelledby")).toBeNull();
+    }));
+});
 
 describe("components >", () => {
     describe("switch >", () => {
@@ -42,7 +219,8 @@ describe("components >", () => {
         beforeEach(() => {
             TestBed.configureTestingModule({
                 declarations: [SwitchComponent, SwitchHostComponent],
-                providers: [ChangeDetectorRef],
+                // Preserve this legacy suite's zone-based fixture updates.
+                providers: [ChangeDetectorRef, provideZoneChangeDetection()],
             });
 
             switchFixture = TestBed.createComponent(SwitchComponent);
@@ -79,6 +257,38 @@ describe("components >", () => {
         });
 
         describe("accessibility >", () => {
+            it("should keep a standalone switch in the tab order by default", () => {
+                switchFixture.detectChanges();
+
+                const switchBar: HTMLElement =
+                    switchFixture.nativeElement.querySelector(
+                        ".nui-switch__bar"
+                    );
+                expect(switchBar.tabIndex).toBe(0);
+            });
+
+            for (const tabIndex of [0, -1]) {
+                it(`should restore tabIndex=${tabIndex} when re-enabled`, () => {
+                    const hostFixture =
+                        TestBed.createComponent(SwitchHostComponent);
+                    hostFixture.componentInstance.tabIndex = tabIndex;
+                    hostFixture.detectChanges();
+                    const switchBar: HTMLElement =
+                        hostFixture.nativeElement.querySelector(
+                            ".nui-switch__bar"
+                        );
+                    expect(switchBar.tabIndex).toBe(tabIndex);
+
+                    hostFixture.componentInstance.disabled = true;
+                    hostFixture.detectChanges();
+                    expect(switchBar.tabIndex).toBe(-1);
+
+                    hostFixture.componentInstance.disabled = false;
+                    hostFixture.detectChanges();
+                    expect(switchBar.tabIndex).toBe(tabIndex);
+                });
+            }
+
             it("should set aria-labelledby when a projected label is provided", () => {
                 const hostFixture =
                     TestBed.createComponent(SwitchHostComponent);

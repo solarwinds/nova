@@ -18,7 +18,13 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
+import {
+    ComponentFixture,
+    fakeAsync,
+    TestBed,
+    tick,
+    waitForAsync,
+} from "@angular/core/testing";
 
 import { EventBus } from "@nova-ui/bits";
 import { IHeaderLinkProvider } from "@nova-ui/dashboards";
@@ -28,6 +34,7 @@ import { NuiDashboardsModule } from "../../../dashboards.module";
 import { DynamicComponentCreator } from "../../../pizzagna/services/dynamic-component-creator.service";
 import { PizzagnaService } from "../../../pizzagna/services/pizzagna.service";
 import { REFRESH, WIDGET_EDIT, WIDGET_REMOVE } from "../../../services/types";
+import { WidgetConfigurationService } from "../../../services/widget-configuration.service";
 import { WidgetToDashboardEventProxyService } from "../../../services/widget-to-dashboard-event-proxy.service";
 import { HEADER_LINK_PROVIDER, PIZZAGNA_EVENT_BUS } from "../../../types";
 
@@ -36,6 +43,20 @@ class TestHeaderLinkProviderService implements IHeaderLinkProvider {
         return template + "toe";
     }
 }
+
+const widgetHeaderProviders = [
+    PizzagnaService,
+    DynamicComponentCreator,
+    WidgetToDashboardEventProxyService,
+    {
+        provide: PIZZAGNA_EVENT_BUS,
+        useClass: EventBus,
+    },
+    {
+        provide: HEADER_LINK_PROVIDER,
+        useClass: TestHeaderLinkProviderService,
+    },
+];
 
 describe("WidgetHeaderComponent", () => {
     let component: WidgetHeaderComponent;
@@ -46,19 +67,7 @@ describe("WidgetHeaderComponent", () => {
     beforeEach(waitForAsync(() => {
         TestBed.configureTestingModule({
             imports: [NuiDashboardsModule],
-            providers: [
-                PizzagnaService,
-                DynamicComponentCreator,
-                WidgetToDashboardEventProxyService,
-                {
-                    provide: PIZZAGNA_EVENT_BUS,
-                    useClass: EventBus,
-                },
-                {
-                    provide: HEADER_LINK_PROVIDER,
-                    useClass: TestHeaderLinkProviderService,
-                },
-            ],
+            providers: widgetHeaderProviders,
         }).compileComponents();
     }));
 
@@ -79,6 +88,29 @@ describe("WidgetHeaderComponent", () => {
     });
 
     describe("removable configuration >", () => {
+        it("should close the remove menu on external focus without closing for its own controls", fakeAsync(() => {
+            const menu = component.removeMenu!;
+            menu.popup.isOpen = true;
+            fixture.detectChanges();
+            tick();
+            const close = spyOn(menu.popup, "closePopup");
+            menu.menuToggle.nativeElement.dispatchEvent(
+                new FocusEvent("focusin", { bubbles: true })
+            );
+            expect(close).not.toHaveBeenCalled();
+            menu.popup.popupAreaContent.nativeElement.dispatchEvent(
+                new FocusEvent("focusin", { bubbles: true })
+            );
+            expect(close).not.toHaveBeenCalled();
+            document.body.dispatchEvent(
+                new FocusEvent("focusin", { bubbles: true })
+            );
+            expect(close).toHaveBeenCalledTimes(1);
+            close.and.callThrough();
+            menu.popup.closePopup();
+            tick();
+        }));
+
         [true, false].forEach(removable => {
             it(`is removable button shown ${removable}`, () => {
                 component.removable = removable;
@@ -117,6 +149,43 @@ describe("WidgetHeaderComponent", () => {
                 ".nui-widget-header__action-edit"
             );
             expect(pencilEl).toBeTruthy();
+        });
+    });
+
+    describe("link configuration > ", () => {
+        const getLink = (): HTMLElement => {
+            component.url = "http://example.com";
+            component.editMode = false;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+
+            return bannerElement.querySelector(
+                ".nui-widget-header__action-link"
+            ) as HTMLElement;
+        };
+
+        it("includes the widget title in the aria-label of the link", () => {
+            component.title = "CPU usage";
+
+            expect(getLink().getAttribute("aria-label")).toBe(
+                "Explore CPU usage"
+            );
+            expect(
+                bannerElement.querySelector("h2 a")?.textContent?.trim()
+            ).toBe("CPU usage");
+        });
+
+        ["", " "].forEach(title => {
+            it(`renders only the Explore link with its fallback label for title ${JSON.stringify(
+                title
+            )}`, () => {
+                component.title = title;
+
+                expect(getLink().getAttribute("aria-label")).toBe(
+                    component.linkTooltip
+                );
+                expect(bannerElement.querySelector("h2 a")).toBeNull();
+            });
         });
     });
 
@@ -268,5 +337,55 @@ describe("WidgetHeaderComponent", () => {
                 "tictactoe"
             );
         });
+    });
+
+    describe("titleId without WidgetConfigurationService", () => {
+        it("returns null", () => {
+            fixture.componentRef.setInput("title", "Widget title");
+            fixture.detectChanges();
+
+            expect(component.titleId).toBeNull();
+        });
+    });
+});
+
+describe("WidgetHeaderComponent titleId", () => {
+    let component: WidgetHeaderComponent;
+    let fixture: ComponentFixture<WidgetHeaderComponent>;
+    let widgetConfigurationService: WidgetConfigurationService;
+
+    beforeEach(waitForAsync(() => {
+        TestBed.configureTestingModule({
+            imports: [NuiDashboardsModule],
+            providers: [...widgetHeaderProviders, WidgetConfigurationService],
+        }).compileComponents();
+    }));
+
+    beforeEach(() => {
+        fixture = TestBed.createComponent(WidgetHeaderComponent);
+        component = fixture.componentInstance;
+        widgetConfigurationService = TestBed.inject(WidgetConfigurationService);
+    });
+
+    it("sets the rendered h2 id from WidgetConfigurationService when titled", () => {
+        component.title = "Widget title";
+        fixture.detectChanges();
+
+        const titleElement = fixture.nativeElement.querySelector("h2");
+
+        expect(component.titleId).toBe(widgetConfigurationService.titleId);
+        expect(titleElement.getAttribute("id")).toBe(
+            widgetConfigurationService.titleId
+        );
+    });
+
+    it("returns null and omits the h2 id when the title is empty", () => {
+        component.title = "";
+        fixture.detectChanges();
+
+        const titleElement = fixture.nativeElement.querySelector("h2");
+
+        expect(component.titleId).toBeNull();
+        expect(titleElement.hasAttribute("id")).toBeFalse();
     });
 });

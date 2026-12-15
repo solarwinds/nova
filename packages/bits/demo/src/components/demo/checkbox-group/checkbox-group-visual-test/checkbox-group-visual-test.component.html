@@ -64,7 +64,7 @@
                 <nui-checkbox-group
                     id="nui-demo-checkbox-group-in-form-disabled-checkboxes"
                     name="vegetable"
-                    formControlName="enabledCheckboxGroup">
+                    formControlName="checkboxGroup2">
                     <nui-checkbox
                         [value]="vegetables[0]"
                         [disabled]="true"
@@ -99,7 +99,7 @@
             <nui-checkbox-group
                 id="nui-demo-checkbox-group-in-form"
                 name="vegetable"
-                formControlName="disabledCheckboxGroup">
+                formControlName="checkboxGroup">
                 @for (vegetable of vegetables; track vegetable) {
                 <nui-checkbox
                     [value]="vegetable"

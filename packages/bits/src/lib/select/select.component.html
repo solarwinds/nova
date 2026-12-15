@@ -12,10 +12,11 @@
         [appendToBody]="appendToBody"
         [widthOfPopup]="getWidth()"
         [contextClass]="
-            (justified ? 'nui-select--justified ' : '') +
-            'nui-select-popup-host'
-        "
-        [attr.aria-label]="ariaLabel">
+                (justified ? 'nui-select--justified ' : '') +
+                'nui-select-popup-host'
+            "
+        [ariaLabel]="ariaLabel"
+        [ariaDescribedby]="resolvedAriaDescribedby">
         @if (isRemoveValueEnabled) {
         <nui-menu-action (actionDone)="select(null)">
             {{ removeValueText }}
@@ -27,6 +28,7 @@
             @if (!customTemplate) {
             {{ getItemDisplay(item) }}
             }
+
             <ng-container
                 [ngTemplateOutlet]="customTemplate"
                 [ngTemplateOutletContext]="{ context: item }">
