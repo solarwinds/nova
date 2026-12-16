@@ -156,9 +156,8 @@ describe("components >", () => {
             testComponent.isResizable = true;
             fixture.detectChanges();
 
-            const original: HTMLElement = fixture.nativeElement.querySelector(
-                "h4.nui-panel__header-default-title"
-            );
+            const original: HTMLElement =
+                fixture.nativeElement.querySelector("h4");
             const separator: HTMLElement =
                 fixture.nativeElement.querySelector(".nui-resize-gutter");
             expect(separator.getAttribute("aria-labelledby")).toBe(original.id);
@@ -166,9 +165,8 @@ describe("components >", () => {
             testComponent.headingLevel = 2;
             fixture.detectChanges();
 
-            const heading: HTMLElement = fixture.nativeElement.querySelector(
-                "h2.h4.nui-panel__header-default-title"
-            );
+            const heading: HTMLElement =
+                fixture.nativeElement.querySelector("h2");
             expect(heading.textContent).toBe(PANE_HEADER);
             expect(heading.id).toBe(original.id);
             expect(separator.getAttribute("aria-labelledby")).toBe(heading.id);

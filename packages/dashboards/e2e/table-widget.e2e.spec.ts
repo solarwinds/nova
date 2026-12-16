@@ -1,5 +1,27 @@
 import { expect, Helpers, test } from "@nova-ui/bits/sdk/atoms-playwright";
 
+test("names table searches using their widget titles", async ({ page }) => {
+    await Helpers.prepareBrowser("prototypes/table", page);
+
+    for (const title of [
+        "Table Widget with paginator!",
+        "Table Widget with virtual scroll!",
+    ]) {
+        const widget = page.locator("nui-widget").filter({
+            has: page.locator("h2").filter({ hasText: title }),
+        });
+        await widget.getByRole("button", { name: "Expand header" }).click();
+        await expect(
+            widget.getByRole("heading", { name: title, exact: true })
+        ).toBeVisible();
+        const search = widget.getByRole("search");
+        await expect(search).toHaveAccessibleName(`Search ${title}`);
+        await expect(search.getByRole("searchbox")).toHaveAccessibleName(
+            "Search"
+        );
+    }
+});
+
 test("selects a table data source by mouse inside the configurator", async ({
     page,
 }) => {

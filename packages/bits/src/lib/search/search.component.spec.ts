@@ -78,6 +78,7 @@ describe("components >", () => {
             expect(host.getAttribute("aria-label")).toBe("Filter search");
             expect(label?.textContent?.trim()).toBe("Search entries");
             expect(label?.htmlFor).toBe(input?.id);
+            expect(input?.getAttribute("aria-labelledby")).toBe(label?.id);
 
             fixture.componentRef.setInput("landmarkAriaLabel", "");
             fixture.detectChanges();

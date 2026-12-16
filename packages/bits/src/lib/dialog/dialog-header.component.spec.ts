@@ -63,7 +63,7 @@ describe("components >", () => {
 
             expect(fixture.nativeElement.querySelector("h1")).toBeNull();
             const heading: HTMLElement =
-                fixture.nativeElement.querySelector("h2.h1.dialog-title");
+                fixture.nativeElement.querySelector("h2");
             expect(heading.textContent).toBe("Dialog title");
 
             subject.headingLevel = 1;

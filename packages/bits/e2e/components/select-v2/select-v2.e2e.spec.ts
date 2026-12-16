@@ -256,12 +256,17 @@ test.describe("USERCONTROL Select V2 >", () => {
 });
 
 test.describe("Select V2 custom display examples", () => {
-    for (const { example, label } of [
+    for (const { example, label, selection } of [
         {
             example: "customize-options",
             label: "Select Item - customized options",
+            selection: "Item 1",
         },
-        { example: "custom-content", label: "Select Item - saved data filter" },
+        {
+            example: "custom-content",
+            label: "Select Item - saved data filter",
+            selection: "Unified Communication Apps",
+        },
     ]) {
         test(`${example} names and operates the custom select by keyboard`, async ({
             page,
@@ -276,16 +281,17 @@ test.describe("Select V2 custom display examples", () => {
             const listbox = page.getByRole("listbox", { name: label });
             await expect(listbox).toBeVisible();
             await expect(trigger).toHaveAttribute("aria-expanded", "true");
-            await expect(trigger).toHaveAttribute(
-                "aria-controls",
-                "nui-overlay"
-            );
+            const listboxId = await listbox.getAttribute("id");
+            if (!listboxId) {
+                throw new Error("The listbox has no ID");
+            }
+            await expect(trigger).toHaveAttribute("aria-controls", listboxId);
 
             await page.keyboard.press("ArrowDown");
             await page.keyboard.press("Enter");
             await expect(listbox).toBeHidden();
             await expect(trigger).toBeFocused();
-            await expect(trigger).not.toContainText("Select Item");
+            await expect(trigger).toHaveText(selection);
             await page.keyboard.press("Space");
             await expect(listbox).toBeVisible();
         });

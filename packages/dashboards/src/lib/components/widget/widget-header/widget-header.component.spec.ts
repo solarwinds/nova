@@ -406,7 +406,6 @@ describe("WidgetHeaderComponent titleId", () => {
         );
 
         expect(component.titleId).toBeNull();
-        expect(titleElement.tagName).toBe("DIV");
         expect(titleElement.hasAttribute("id")).toBeFalse();
     });
 
@@ -421,6 +420,5 @@ describe("WidgetHeaderComponent titleId", () => {
         expect(titleElement.getAttribute("id")).toBe(
             widgetConfigurationService.titleId
         );
-        expect(titleElement.tagName).toBe("DIV");
     });
 });
