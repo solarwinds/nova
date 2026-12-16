@@ -83,6 +83,7 @@ export class SelectV2Component
     implements AfterContentInit, AfterViewInit, OnDestroy, OnChanges
 {
     /**
+     * Custom template for displaying the selected value in the select trigger.
      * Custom display must provide an accessible, keyboard-operable trigger.
      * Set ariaLabel or a form-field caption to name its listbox.
      */
