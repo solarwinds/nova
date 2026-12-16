@@ -1,6 +1,8 @@
 <nui-select-v2
     placeholder="Select Item"
     i18n-placeholder
+    ariaLabel="Select Item - customized options"
+    i18n-ariaLabel
     [formControl]="selectControl"
     [displayValueTemplate]="customTemplate"
     #select>
@@ -14,7 +16,16 @@
 </nui-select-v2>
 
 <ng-template #customTemplate let-item>
-    <div class="nui-select-v2__value">
+    <div
+        class="nui-select-v2__value"
+        role="combobox"
+        [attr.tabindex]="select.isDisabled ? -1 : 0"
+        aria-haspopup="listbox"
+        [attr.aria-label]="select.ariaLabel"
+        [attr.aria-expanded]="select.isDropdownOpen"
+        [attr.aria-controls]="select.isDropdownOpen ? 'nui-overlay' : null"
+        [attr.aria-disabled]="select.isDisabled"
+        (keydown.space)="$event.preventDefault()">
         <div
             *ngIf="item; else empty"
             class="d-flex align-items-center nui-select-v2__value-content">

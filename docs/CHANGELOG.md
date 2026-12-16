@@ -4,6 +4,9 @@
 
 ### Fixes
 
+- `@nova-ui/bits` | Avoid empty wizard-step headings, support contextual dialog and panel heading levels, and allow distinct search landmark labels.
+- `@nova-ui/bits` | Name custom SelectV2 listboxes from an explicit accessible label or form-field caption when provided.
+- `@nova-ui/dashboards` | Avoid empty widget-title headings and include widget titles in table search landmark names without changing the search input name.
 - `@nova-ui/dashboards` | Improved link accessibility in widget headers (WCAG 2.4.4).
 
 ## [20.0.14] 📅 2026-11-26

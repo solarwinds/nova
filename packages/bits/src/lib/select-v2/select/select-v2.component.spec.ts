@@ -94,6 +94,7 @@ class SelectV2WrapperWithValueComponent {
             </nui-select-v2>
         </nui-form-field>
     `,
+    // eslint-disable-next-line @angular-eslint/prefer-standalone -- Uses the existing NgModule-based test fixture.
     standalone: false,
 })
 class SelectV2WrapperWithCustomTriggerComponent {

@@ -254,3 +254,40 @@ test.describe("USERCONTROL Select V2 >", () => {
         });
     });
 });
+
+test.describe("Select V2 custom display examples", () => {
+    for (const { example, label } of [
+        {
+            example: "customize-options",
+            label: "Select Item - customized options",
+        },
+        { example: "custom-content", label: "Select Item - saved data filter" },
+    ]) {
+        test(`${example} names and operates the custom select by keyboard`, async ({
+            page,
+        }) => {
+            await Helpers.prepareBrowser(`select-v2/${example}`, page);
+            const trigger = page.getByRole("combobox", { name: label });
+            await expect(trigger).toHaveAttribute("tabindex", "0");
+            await expect(trigger).toHaveAttribute("aria-disabled", "false");
+            await trigger.focus();
+            await page.keyboard.press("Space");
+
+            const listbox = page.getByRole("listbox", { name: label });
+            await expect(listbox).toBeVisible();
+            await expect(trigger).toHaveAttribute("aria-expanded", "true");
+            await expect(trigger).toHaveAttribute(
+                "aria-controls",
+                "nui-overlay"
+            );
+
+            await page.keyboard.press("ArrowDown");
+            await page.keyboard.press("Enter");
+            await expect(listbox).toBeHidden();
+            await expect(trigger).toBeFocused();
+            await expect(trigger).not.toContainText("Select Item");
+            await page.keyboard.press("Space");
+            await expect(listbox).toBeVisible();
+        });
+    }
+});
