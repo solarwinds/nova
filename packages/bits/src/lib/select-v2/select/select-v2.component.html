@@ -36,7 +36,8 @@
 </div>
 <nui-overlay
     roleAttr="listbox"
-    [ariaLabelledby]="triggerId"
+    [ariaLabel]="displayValueTemplate && ariaLabel ? ariaLabel : undefined"
+    [ariaLabelledby]="displayValueTemplate && ariaLabel ? undefined : triggerId"
     [toggleReference]="elRef.nativeElement"
     [viewportMargin]="popupViewportMargin"
     [overlayConfig]="overlayConfig">
