@@ -78,7 +78,6 @@
 
     &--active {
         .setCssVariable(background-color, nui-color-bg-light-hover);
-        .focus-outline-inset();
         &.nui-menu-item--selected,
         &.nui-menu-item.checked {
             .setCssVariable(background-color, nui-color-selected-hover);
@@ -91,5 +90,11 @@
         &:hover {
             .setCssVariable(background-color, nui-color-selected-hover);
         }
+    }
+}
+
+.nui-menu-content--keyboard-mode {
+    .nui-menu-item--active {
+        .focus-outline-inset();
     }
 }

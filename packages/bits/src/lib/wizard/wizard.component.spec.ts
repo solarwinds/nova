@@ -23,6 +23,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 
 import { IWizardSelectionEvent } from "./public-api";
+import { WizardFooterActionDirective } from "./wizard-footer-action.directive";
 import { WizardStepComponent } from "./wizard-step.component";
 import { WizardComponent } from "./wizard.component";
 import { ButtonComponent } from "../../lib/button/button.component";
@@ -48,15 +49,59 @@ import { LoggerService } from "../../services/log-service";
 })
 class TestWrapperComponent {}
 
+@Component({
+    selector: "nui-wizard-footer-test",
+    template: `
+        <nui-wizard finishText="Finish">
+            <nui-wizard-step
+                title="First"
+                [stepTemplate]="firstStep"></nui-wizard-step>
+            <nui-wizard-step
+                title="Middle"
+                [stepTemplate]="middleStep"></nui-wizard-step>
+            <nui-wizard-step
+                title="Last"
+                [stepTemplate]="lastStep"></nui-wizard-step>
+            @if (showHelp) {
+            <button nui-button nuiWizardFooterAction type="button">Help</button>
+            }
+            <button nui-button type="button">Legacy action</button>
+            <button
+                nui-button
+                nuiWizardFooterAction
+                type="button"
+                disabled>
+                Disabled custom
+            </button>
+        </nui-wizard>
+        <ng-template #firstStep>
+            <button type="button" id="wizard-body-first">
+                First step content
+            </button>
+        </ng-template>
+        <ng-template #middleStep>
+            <button type="button">Middle step content</button>
+        </ng-template>
+        <ng-template #lastStep>
+            <button type="button">Last step content</button>
+        </ng-template>
+    `,
+    standalone: false,
+})
+class WizardFooterTestComponent {
+    public showHelp = true;
+}
+
 describe("components >", () => {
     describe("wizard >", () => {
         let component: WizardComponent;
         let fixture: ComponentFixture<TestWrapperComponent>;
         beforeEach(() => {
             TestBed.configureTestingModule({
-                imports: [IconComponent],
+                imports: [IconComponent, WizardFooterActionDirective],
                 declarations: [
                     TestWrapperComponent,
+                    WizardFooterTestComponent,
                     ButtonComponent,
                     WizardComponent,
                     WizardStepComponent,
@@ -70,6 +115,203 @@ describe("components >", () => {
             fixture = TestBed.createComponent(TestWrapperComponent);
             component = fixture.debugElement.children[0].componentInstance;
             fixture.detectChanges();
+        });
+
+        describe("footer actions >", () => {
+            let footerFixture: ComponentFixture<WizardFooterTestComponent>;
+            let footerTestComponent: WizardFooterTestComponent;
+            let footerWizard: WizardComponent;
+
+            function createFooterFixture(): void {
+                footerFixture = TestBed.createComponent(
+                    WizardFooterTestComponent
+                );
+                footerTestComponent = footerFixture.componentInstance;
+                footerFixture.detectChanges();
+                footerWizard = footerFixture.debugElement.query(
+                    By.directive(WizardComponent)
+                ).componentInstance;
+            }
+
+            const footerButtons = (): HTMLButtonElement[] =>
+                Array.from(
+                    footerFixture.nativeElement.querySelectorAll(
+                        ".nui-wizard__footer button"
+                    )
+                );
+
+            const tabbableFooterButtonNames = (): string[] =>
+                footerButtons()
+                    .filter(button => !button.disabled && button.tabIndex >= 0)
+                    .map(button => button.textContent!.trim());
+
+            const footerButtonNames = (): string[] =>
+                footerButtons().map(button => button.textContent!.trim());
+
+            const sendTabKey = (
+                button: HTMLButtonElement,
+                shiftKey = false
+            ): KeyboardEvent => {
+                const event = new KeyboardEvent("keydown", {
+                    key: "Tab",
+                    code: "Tab",
+                    shiftKey,
+                    bubbles: true,
+                    cancelable: true,
+                });
+                button.dispatchEvent(event);
+                return event;
+            };
+
+            beforeEach(() => createFooterFixture());
+
+            it("orders custom actions before Cancel on the first, middle, and last steps", () => {
+                expect(footerButtonNames()).toEqual([
+                    "Help",
+                    "Legacy action",
+                    "Disabled custom",
+                    "Cancel",
+                    "Next",
+                ]);
+                expect(tabbableFooterButtonNames()).toEqual([
+                    "Help",
+                    "Legacy action",
+                    "Cancel",
+                    "Next",
+                ]);
+
+                footerWizard.onNextClick();
+                footerFixture.detectChanges();
+                expect(footerButtonNames()).toEqual([
+                    "Help",
+                    "Legacy action",
+                    "Disabled custom",
+                    "Cancel",
+                    "Back",
+                    "Next",
+                ]);
+                expect(tabbableFooterButtonNames()).toEqual([
+                    "Help",
+                    "Legacy action",
+                    "Cancel",
+                    "Back",
+                    "Next",
+                ]);
+
+                footerWizard.onNextClick();
+                footerFixture.detectChanges();
+                expect(footerButtonNames()).toEqual([
+                    "Help",
+                    "Legacy action",
+                    "Disabled custom",
+                    "Cancel",
+                    "Back",
+                    "Finish",
+                ]);
+                expect(tabbableFooterButtonNames()).toEqual([
+                    "Help",
+                    "Legacy action",
+                    "Cancel",
+                    "Back",
+                    "Finish",
+                ]);
+
+                expect(
+                    footerButtons().some(button => button.tabIndex > 0)
+                ).toBeFalse();
+            });
+
+            it("updates the footer tab order when a custom action is shown or hidden", () => {
+                footerTestComponent.showHelp = false;
+                footerFixture.detectChanges();
+                expect(tabbableFooterButtonNames()).toEqual([
+                    "Legacy action",
+                    "Cancel",
+                    "Next",
+                ]);
+
+                footerTestComponent.showHelp = true;
+                footerFixture.detectChanges();
+                expect(tabbableFooterButtonNames()).toEqual([
+                    "Help",
+                    "Legacy action",
+                    "Cancel",
+                    "Next",
+                ]);
+            });
+
+            it("skips disabled custom actions and busy navigation actions", () => {
+                expect(tabbableFooterButtonNames()).toEqual([
+                    "Help",
+                    "Legacy action",
+                    "Cancel",
+                    "Next",
+                ]);
+                expect(
+                    footerButtons().find(button =>
+                        button.textContent?.includes("Disabled custom")
+                    )?.disabled
+                ).toBeTrue();
+
+                for (let stepIndex = 0; stepIndex < 3; stepIndex++) {
+                    footerWizard.navigationControl.next({
+                        busyState: { busy: true },
+                        allowStepChange: false,
+                    });
+                    footerFixture.detectChanges();
+
+                    expect(tabbableFooterButtonNames()).toEqual([
+                        "Help",
+                        "Legacy action",
+                        "Cancel",
+                    ]);
+                    expect(
+                        footerButtons()
+                            .filter(button =>
+                                ["Back", "Next", "Finish"].includes(
+                                    button.textContent!.trim()
+                                )
+                            )
+                            .every(button => button.tabIndex === -1)
+                    ).toBeTrue();
+
+                    footerWizard.navigationControl.next({
+                        busyState: { busy: false },
+                        allowStepChange: true,
+                    });
+                    if (stepIndex < 2) {
+                        footerWizard.onNextClick();
+                    }
+                    footerFixture.detectChanges();
+                }
+            });
+
+            it("does not trap Tab or Shift+Tab in the footer", () => {
+                const buttons = footerButtons();
+                const helpButton = buttons.find(button =>
+                    button.textContent?.includes("Help")
+                )!;
+                const nextButton = buttons.find(button =>
+                    button.textContent?.includes("Next")
+                )!;
+                const bodyButton = footerFixture.nativeElement.querySelector(
+                    "#wizard-body-first"
+                ) as HTMLButtonElement;
+
+                expect(tabbableFooterButtonNames().reverse()).toEqual([
+                    "Next",
+                    "Cancel",
+                    "Legacy action",
+                    "Help",
+                ]);
+                expect(bodyButton.compareDocumentPosition(helpButton)).toBe(
+                    Node.DOCUMENT_POSITION_FOLLOWING
+                );
+                expect(
+                    sendTabKey(helpButton, true).defaultPrevented
+                ).toBeFalse();
+                expect(sendTabKey(nextButton).defaultPrevented).toBeFalse();
+            });
         });
 
         it("should preserve external focus during initial rendering", () => {

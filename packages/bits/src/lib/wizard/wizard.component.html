@@ -105,6 +105,7 @@
         <ng-template #container></ng-template>
     </div>
     <div class="nui-wizard__footer">
+        <ng-content select="[nuiWizardFooterAction], [nui-button]"></ng-content>
         <button
             nui-button
             type="button"
@@ -112,13 +113,13 @@
             class="nui-wizard__cancel-button">
             <span i18n>Cancel</span>
         </button>
-        <ng-content select="[nui-button]"></ng-content>
         @if (!steps.first.active) {
         <button
             nui-button
             type="button"
             class="nui-wizard__back-button"
             [isBusy]="currentStep?.busyConfig?.busy"
+            [attr.tabindex]="currentStep?.busyConfig?.busy ? -1 : null"
             [icon]="'caret-left'"
             (click)="onBackClick()">
             <span i18n>Back</span>
@@ -129,6 +130,7 @@
             type="button"
             class="nui-wizard__next-button"
             [isBusy]="currentStep?.busyConfig?.busy"
+            [attr.tabindex]="currentStep?.busyConfig?.busy ? -1 : null"
             [displayStyle]="'primary'"
             [icon]="'caret-right'"
             [iconRight]="true"
@@ -140,6 +142,7 @@
             nui-button
             type="button"
             class="nui-wizard__finish-button"
+            [attr.tabindex]="currentStep?.busyConfig?.busy ? -1 : null"
             [displayStyle]="'primary'"
             (click)="onFinishClick()">
             <span>{{ finishText }}</span>
