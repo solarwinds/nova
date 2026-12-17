@@ -27,6 +27,14 @@ import { PreloadAllModules, RouterModule, Routes } from "@angular/router";
 
 const appRoutes: Routes = [
     {
+        path: "accessibility-playground",
+        loadComponent: async () =>
+            import(
+                "../accessibility-playground/accessibility-playground.component"
+            ).then(m => m.AccessibilityPlaygroundComponent),
+        data: { srlc: { hideIndicator: true } },
+    },
+    {
         path: "static",
         loadChildren: async () =>
             import("../../../src/static/static-example.module"),

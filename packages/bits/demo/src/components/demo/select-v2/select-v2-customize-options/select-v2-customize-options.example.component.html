@@ -22,7 +22,7 @@
         [attr.tabindex]="select.isDisabled ? -1 : 0"
         aria-haspopup="listbox"
         [attr.aria-label]="select.ariaLabel"
-        [attr.aria-expanded]="select.isDropdownOpen"
+        [attr.aria-expanded]="select.isDropdownOpen ?? false"
         [attr.aria-controls]="select.isDropdownOpen ? 'nui-overlay' : null"
         [attr.aria-disabled]="select.isDisabled"
         (keydown.space)="$event.preventDefault()">

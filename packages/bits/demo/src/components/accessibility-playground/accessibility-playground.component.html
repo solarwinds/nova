@@ -1,0 +1,126 @@
+<main class="container py-4">
+    <h1>Accessibility playground</h1>
+
+    <section class="my-4" aria-labelledby="wizard-qa">
+        <h2 id="wizard-qa">Wizard step title</h2>
+        <button type="button" (click)="wizardTitle = 'Select nodes'"
+            >Set title</button
+        >
+        <button type="button" (click)="wizardTitle = ''">Clear title</button>
+        <button type="button" (click)="wizardTitle = '   '"
+            >Whitespace title</button
+        >
+        <ng-template #wizardContent><p>Wizard step content</p></ng-template>
+        <nui-wizard finishText="Finish">
+            <nui-wizard-step
+                shortTitle="Nodes"
+                [title]="wizardTitle"
+                [stepTemplate]="wizardContent"></nui-wizard-step>
+        </nui-wizard>
+    </section>
+
+    <section class="my-4" aria-labelledby="dialog-qa">
+        <h2 id="dialog-qa">Dialog title level</h2>
+        <button
+            type="button"
+            (click)="dialogHeadingLevel = 1; openDialog(dialog)"
+            >Open default level 1</button
+        >
+        <button
+            type="button"
+            (click)="dialogHeadingLevel = 2; openDialog(dialog)"
+            >Open level 2</button
+        >
+        <ng-template #dialog let-close="close">
+            <nui-dialog-header
+                title="Dialog title"
+                [headingLevel]="dialogHeadingLevel"
+                (closed)="close()"></nui-dialog-header>
+            <div class="dialog-body">Dialog content</div>
+            <nui-dialog-footer>
+                <button type="button" nui-button (click)="close()"
+                    >Close</button
+                >
+            </nui-dialog-footer>
+        </ng-template>
+    </section>
+
+    <section class="my-4" aria-labelledby="panel-qa">
+        <h2 id="panel-qa">Panel title level</h2>
+        <button type="button" (click)="panelHeadingLevel = 4"
+            >Default level 4</button
+        >
+        <button type="button" (click)="panelHeadingLevel = 2">Level 2</button>
+        <div style="width: 600px; height: 200px">
+            <nui-panel
+                heading="Panel title"
+                [headingLevel]="panelHeadingLevel"
+                [isResizable]="true"
+                paneSize="200px">
+                <p nuiPanelEmbeddedBody>Side panel content</p>
+                <p>Main panel content</p>
+            </nui-panel>
+        </div>
+    </section>
+
+    <section class="my-4" aria-labelledby="search-qa">
+        <h2 id="search-qa">Search landmark label</h2>
+        <button type="button" (click)="landmarkLabel = 'Alerts table search'"
+            >Set landmark label</button
+        >
+        <button type="button" (click)="landmarkLabel = ''"
+            >Clear landmark label</button
+        >
+        <button type="button" (click)="landmarkLabel = '   '"
+            >Whitespace landmark label</button
+        >
+        <nui-search
+            ariaLabel="Search alerts"
+            [landmarkAriaLabel]="landmarkLabel"></nui-search>
+    </section>
+
+    <section class="my-4" aria-labelledby="select-qa">
+        <h2 id="select-qa">Custom SelectV2 listbox label</h2>
+        <button type="button" (click)="selectCaption = 'Icon'; selectLabel = ''"
+            >Caption: Icon</button
+        >
+        <button
+            type="button"
+            (click)="selectCaption = 'Color'; selectLabel = ''"
+            >Caption: Color</button
+        >
+        <button type="button" (click)="selectLabel = 'Color icon choice'"
+            >Use explicit label</button
+        >
+        <button type="button" (click)="selectCaption = ''; selectLabel = ''"
+            >Clear both labels</button
+        >
+        <nui-form-field [caption]="selectCaption">
+            <nui-select-v2
+                #select
+                [ariaLabel]="selectLabel"
+                [displayValueTemplate]="customValue">
+                <nui-select-v2-option value="One">One</nui-select-v2-option>
+                <nui-select-v2-option value="Two">Two</nui-select-v2-option>
+            </nui-select-v2>
+        </nui-form-field>
+        <ng-template #customValue let-value let-open="open">
+            <div
+                class="nui-select-v2__value"
+                role="combobox"
+                tabindex="0"
+                [attr.aria-label]="select.ariaLabel || 'Custom choice'"
+                aria-haspopup="listbox"
+                [attr.aria-expanded]="open"
+                [attr.aria-controls]="open ? 'nui-overlay' : null"
+                (keydown.space)="$event.preventDefault()">
+                {{ value || "Select an item" }}
+            </div>
+        </ng-template>
+        <p>Standard select:</p>
+        <nui-select-v2 ariaLabel="Standard choice" placeholder="Select an item">
+            <nui-select-v2-option value="One">One</nui-select-v2-option>
+            <nui-select-v2-option value="Two">Two</nui-select-v2-option>
+        </nui-select-v2>
+    </section>
+</main>
