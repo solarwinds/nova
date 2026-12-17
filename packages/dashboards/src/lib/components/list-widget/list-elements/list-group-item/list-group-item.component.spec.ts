@@ -23,7 +23,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { NuiIconModule } from "@nova-ui/bits";
 
 import { ListGroupItemComponent } from "./list-group-item.component";
-import { getA11yState } from "../../../../a11y.spec";
+import { getA11yState } from "../../../../../spec-helpers/a11y";
 
 describe("ListGroupItemComponent", () => {
     let fixture: ComponentFixture<ListGroupItemComponent>;

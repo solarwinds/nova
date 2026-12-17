@@ -23,7 +23,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { NuiButtonModule } from "@nova-ui/bits";
 
 import { ConfiguratorHeadingComponent } from "./configurator-heading.component";
-import { getAriaLabels } from "../../../a11y.spec";
+import { getAriaLabels } from "../../../../spec-helpers/a11y";
 import { ConfiguratorHeadingService } from "../../services/configurator-heading.service";
 
 describe("ConfiguratorHeadingComponent", () => {

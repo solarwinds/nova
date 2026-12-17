@@ -53,19 +53,65 @@ export function computeA11yForGraphic(
     return { role, ariaHidden, ariaLabel };
 }
 
-export function formatIconLabel(iconName?: string | null): string | null {
-    if (!iconName) {
-        return null;
+/**
+ * Localized text alternative for a known `status_*` icon.
+ * Returns null for any other icon, which then stays decorative unless the caller supplies a label.
+ */
+export function getStatusIconLabel(iconName?: string | null): string | null {
+    switch (iconName?.trim().toLowerCase()) {
+        case "status_acknowledged":
+            return $localize`Acknowledged`;
+        case "status_critical":
+            return $localize`Critical`;
+        case "status_disabled":
+            return $localize`Disabled`;
+        case "status_down":
+            return $localize`Down`;
+        case "status_external":
+            return $localize`External`;
+        case "status_inactive":
+            return $localize`Inactive`;
+        case "status_issues":
+            return $localize`Issues`;
+        case "status_missing":
+            return $localize`Missing`;
+        case "status_mixed":
+            return $localize`Mixed`;
+        case "status_notrunning":
+            return $localize`Not running`;
+        case "status_reserved":
+            return $localize`Reserved`;
+        case "status_shutdown":
+            return $localize`Shut down`;
+        case "status_sleep":
+            return $localize`Sleeping`;
+        case "status_standby":
+            return $localize`Standby`;
+        case "status_suspended":
+            return $localize`Suspended`;
+        case "status_testing":
+            return $localize`Testing`;
+        case "status_transient":
+            return $localize`Transient`;
+        case "status_undefined":
+            return $localize`Undefined`;
+        case "status_unknown":
+            return $localize`Unknown`;
+        case "status_unmanaged":
+            return $localize`Unmanaged`;
+        case "status_unplugged":
+            return $localize`Unplugged`;
+        case "status_unreachable":
+            return $localize`Unreachable`;
+        case "status_up":
+            return $localize`Up`;
+        case "status_used":
+            return $localize`Used`;
+        case "status_warning":
+            return $localize`Warning`;
+        default:
+            return null;
     }
-    const stripped = iconName
-        .trim()
-        .replace(/^(status|severity|entity)[_-]/i, "")
-        .replace(/[_-]+/g, " ")
-        .trim();
-    if (!stripped) {
-        return null;
-    }
-    return stripped.charAt(0).toUpperCase() + stripped.slice(1);
 }
 
 /**

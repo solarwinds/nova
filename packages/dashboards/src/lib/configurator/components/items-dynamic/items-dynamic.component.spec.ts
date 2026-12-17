@@ -31,7 +31,7 @@ import {
 import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 
 import { ItemsDynamicComponent } from "./items-dynamic.component";
-import { getAriaLabels } from "../../../a11y.spec";
+import { getAriaLabels } from "../../../../spec-helpers/a11y";
 import { NuiDashboardsModule } from "../../../dashboards.module";
 import { ComponentRegistryService } from "../../../pizzagna/services/component-registry.service";
 import { PizzagnaService } from "../../../pizzagna/services/pizzagna.service";

@@ -25,7 +25,10 @@ import {
     ViewChild,
     ViewEncapsulation,
 } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
+import cloneDeep from "lodash/cloneDeep";
 import keyBy from "lodash/keyBy";
+import set from "lodash/set";
 
 import { ThemeSwitchService } from "@nova-ui/bits";
 import {
@@ -33,6 +36,8 @@ import {
     DATA_SOURCE,
     IDashboard,
     IWidget,
+    LegendPlacement,
+    PizzagnaLayer,
     ProviderRegistryService,
     WidgetTypesService,
 } from "@nova-ui/dashboards";
@@ -81,7 +86,8 @@ export class AcmeDashboardComponent implements OnInit {
         private providerRegistry: ProviderRegistryService,
         public submitHandler: AcmeFormSubmitHandler,
         public themeSwitcherService: ThemeSwitchService,
-        private widgetTypesService: WidgetTypesService
+        private widgetTypesService: WidgetTypesService,
+        private route: ActivatedRoute
     ) {
         this.providerRegistry.setProviders({
             [TestTimeseriesDataSource.providerId]: {
@@ -113,8 +119,12 @@ export class AcmeDashboardComponent implements OnInit {
     }
 
     public ngOnInit(): void {
+        const withoutLegend =
+            this.route.snapshot.queryParamMap.get("legend") === "none";
         const widgetsWithStructure = widgetConfigs.map(w =>
-            this.widgetTypesService.mergeWithWidgetType(w)
+            this.widgetTypesService.mergeWithWidgetType(
+                withoutLegend ? this.removeLegend(w) : w
+            )
         );
         const widgetsIndex = keyBy(widgetsWithStructure, (w: IWidget) => w.id);
 
@@ -126,5 +136,22 @@ export class AcmeDashboardComponent implements OnInit {
 
     public onDsErrorChange(error: boolean): void {
         TestTimeseriesDataSource.mockError = error;
+    }
+
+    private removeLegend(widget: IWidget): IWidget {
+        const clone = cloneDeep(widget);
+        set(
+            clone,
+            [
+                "pizzagna",
+                PizzagnaLayer.Configuration,
+                "chart",
+                "properties",
+                "configuration",
+                "legendPlacement",
+            ],
+            LegendPlacement.None
+        );
+        return clone;
     }
 }

@@ -23,7 +23,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { EventBus, NuiButtonModule } from "@nova-ui/bits";
 
 import { ListNavigationBarComponent } from "./list-navigation-bar.component";
-import { getAriaLabels } from "../../../../a11y.spec";
+import { getAriaLabels } from "../../../../../spec-helpers/a11y";
 import { PIZZAGNA_EVENT_BUS } from "../../../../types";
 
 describe("ListNavigationBarComponent", () => {

@@ -23,7 +23,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { NuiIconModule } from "@nova-ui/bits";
 
 import { IconFormatterComponent } from "./icon-formatter.component";
-import { getA11yState } from "../../../../a11y.spec";
+import { getA11yState } from "../../../../../spec-helpers/a11y";
 
 describe("IconFormatterComponent", () => {
     let fixture: ComponentFixture<IconFormatterComponent>;

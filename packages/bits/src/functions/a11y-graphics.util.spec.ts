@@ -1,7 +1,7 @@
 import {
     computeA11yForGraphic,
-    formatIconLabel,
     getSeverityLabel,
+    getStatusIconLabel,
     A11yGraphicOptions,
 } from "./a11y-graphics.util";
 
@@ -97,19 +97,24 @@ describe("computeA11yForGraphic", () => {
     });
 });
 
-describe("formatIconLabel", () => {
-    it("strips known status/severity/entity prefixes and formats words", () => {
-        expect(formatIconLabel("status_up")).toBe("Up");
-        expect(formatIconLabel("severity_critical")).toBe("Critical");
-        expect(formatIconLabel("entity_virtual-machine")).toBe(
-            "Virtual machine"
-        );
+describe("getStatusIconLabel", () => {
+    it("maps known status icons to localized names", () => {
+        expect(getStatusIconLabel("status_up")).toBe("Up");
+        expect(getStatusIconLabel("status_unreachable")).toBe("Unreachable");
+        expect(getStatusIconLabel("status_notrunning")).toBe("Not running");
+        expect(getStatusIconLabel(" STATUS_WARNING ")).toBe("Warning");
+    });
+
+    it("returns null for icons without a localized name instead of deriving English from the key", () => {
+        expect(getStatusIconLabel("severity_critical")).toBeNull();
+        expect(getStatusIconLabel("entity_virtual-machine")).toBeNull();
+        expect(getStatusIconLabel("status_not_a_real_status")).toBeNull();
     });
 
     it("returns null for empty or nullish input", () => {
-        expect(formatIconLabel("")).toBeNull();
-        expect(formatIconLabel(undefined)).toBeNull();
-        expect(formatIconLabel(null)).toBeNull();
+        expect(getStatusIconLabel("")).toBeNull();
+        expect(getStatusIconLabel(undefined)).toBeNull();
+        expect(getStatusIconLabel(null)).toBeNull();
     });
 });
 

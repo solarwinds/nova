@@ -25,7 +25,7 @@ import { By } from "@angular/platform-browser";
 import { EventBus } from "@nova-ui/bits";
 
 import { GroupingConfigurationComponent } from "./grouping-configuration.component";
-import { getAriaLabels } from "../../../../../a11y.spec";
+import { getAriaLabels } from "../../../../../../spec-helpers/a11y";
 import { NuiDashboardsModule } from "../../../../../dashboards.module";
 import { PIZZAGNA_EVENT_BUS } from "../../../../../types";
 import { WidgetEditorAccordionComponent } from "../../../widget-editor-accordion/widget-editor-accordion.component";

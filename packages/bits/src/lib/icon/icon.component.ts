@@ -37,7 +37,7 @@ import { IconService } from "./icon.service";
 import { IconData, IconStatus } from "./types";
 import {
     computeA11yForGraphic,
-    formatIconLabel,
+    getStatusIconLabel,
 } from "../../functions/a11y-graphics.util";
 
 /**
@@ -208,7 +208,7 @@ export class IconComponent implements DoCheck {
         return computeA11yForGraphic({
             decorative: resolvedDecorative,
             explicitRole: this.explicitRole(),
-            label: explicitLabel || formatIconLabel(this.icon()),
+            label: explicitLabel || getStatusIconLabel(this.icon()),
             hasAlt: false,
             statusParts,
         });

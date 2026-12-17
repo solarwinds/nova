@@ -5,7 +5,7 @@ import {
     TimeseriesWidgetComponent,
 } from "@nova-ui/dashboards";
 
-import { getA11yState } from "../../a11y.spec";
+import { getA11yState } from "../../../spec-helpers/a11y";
 
 describe(TimeseriesWidgetComponent.name, () => {
     let component: TimeseriesWidgetComponent;

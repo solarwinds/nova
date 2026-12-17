@@ -23,7 +23,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { NuiImageModule } from "@nova-ui/bits";
 
 import { WidgetErrorComponent } from "./widget-error.component";
-import { getA11yState } from "../../../a11y.spec";
+import { getA11yState } from "../../../../spec-helpers/a11y";
 
 describe("WidgetErrorComponent", () => {
     let component: WidgetErrorComponent;

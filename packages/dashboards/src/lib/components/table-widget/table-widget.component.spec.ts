@@ -53,7 +53,7 @@ import {
     ITableWidgetConfig,
     ScrollType,
 } from "./types";
-import { getA11yState } from "../../a11y.spec";
+import { getA11yState } from "../../../spec-helpers/a11y";
 import { NuiDashboardsModule } from "../../dashboards.module";
 import { mockLoggerService } from "../../mocks.spec";
 import { NuiPizzagnaModule } from "../../pizzagna/pizzagna.module";

@@ -26,7 +26,7 @@ import { Subject } from "rxjs";
 import { EventBus } from "@nova-ui/bits";
 
 import { TableColumnsConfigurationV2Component } from "./table-columns-configuration-v2.component";
-import { getAriaLabels } from "../../../../../a11y.spec";
+import { getAriaLabels } from "../../../../../../spec-helpers/a11y";
 import { NuiDashboardsModule } from "../../../../../dashboards.module";
 import { PizzagnaService } from "../../../../../pizzagna/services/pizzagna.service";
 import { PIZZAGNA_EVENT_BUS } from "../../../../../types";

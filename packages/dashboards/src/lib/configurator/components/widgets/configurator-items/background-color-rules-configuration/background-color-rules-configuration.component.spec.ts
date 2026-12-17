@@ -23,7 +23,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 
 import { BackgroundColorRulesConfigurationComponent } from "./background-color-rules-configuration.component";
-import { getAriaLabels } from "../../../../../a11y.spec";
+import { getAriaLabels } from "../../../../../../spec-helpers/a11y";
 import { NuiDashboardsModule } from "../../../../../dashboards.module";
 import { WidgetEditorAccordionComponent } from "../../../widget-editor-accordion/widget-editor-accordion.component";
 

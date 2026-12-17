@@ -59,6 +59,11 @@ import { getA11yState, IA11yState } from "../../spec-helpers/a11y";
             [decorative]="false"
         ></nui-icon>
         <nui-icon
+            id="non-decorative-unnamed-icon"
+            icon="printer"
+            [decorative]="false"
+        ></nui-icon>
+        <nui-icon
             id="toggle-input-icon"
             icon="printer"
             [ariaLabel]="toggleInput"
@@ -348,6 +353,12 @@ describe("components >", () => {
             it("should name a non-decorative status icon from its icon name", () => {
                 expect(getState("non-decorative-fallback-icon")).toEqual(
                     exposedAs("Warning")
+                );
+            });
+
+            it("should keep a non-decorative icon without a known localized name hidden", () => {
+                expect(getState("non-decorative-unnamed-icon")).toEqual(
+                    hiddenWith()
                 );
             });
         });

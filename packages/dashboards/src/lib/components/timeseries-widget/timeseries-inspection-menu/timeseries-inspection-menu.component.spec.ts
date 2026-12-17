@@ -27,7 +27,7 @@ import { EventBus, PopoverComponent } from "@nova-ui/bits";
 import { TimeseriesZoomPluginsSyncService } from "@nova-ui/charts";
 
 import { TimeseriesInspectionMenuComponent } from "./timeseries-inspection-menu.component";
-import { getAriaLabels } from "../../../a11y.spec";
+import { getAriaLabels } from "../../../../spec-helpers/a11y";
 import { NuiDashboardsModule } from "../../../dashboards.module";
 import { PIZZAGNA_EVENT_BUS } from "../../../types";
 
