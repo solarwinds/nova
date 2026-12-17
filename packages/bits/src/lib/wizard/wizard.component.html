@@ -51,6 +51,11 @@
                                             step.shortTitle || step.title
                                         }}</span
                                     >
+                                    @if (step.complete && !step.active) {
+                                    <span class="cdk-visually-hidden" i18n
+                                        >Completed</span
+                                    >
+                                    }
                                     <div
                                         class="nui-wizard__header-step-link-container">
                                         <div

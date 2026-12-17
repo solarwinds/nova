@@ -23,6 +23,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { DialogHeaderComponent } from "./dialog-header.component";
 import { ButtonComponent, IconComponent } from "../../public_api";
 import { LoggerService } from "../../services/log-service";
+import { getA11yState } from "../../spec-helpers/a11y";
 
 describe("components >", () => {
     describe("Dialog header >", () => {
@@ -73,6 +74,30 @@ describe("components >", () => {
             expect(fixture.nativeElement.querySelector("h1").textContent).toBe(
                 "Dialog title"
             );
+        });
+
+        it("should expose severity icon as meaningful img with localized label", () => {
+            fixture.componentRef.setInput("severity", "critical");
+            fixture.detectChanges();
+
+            const iconEl: HTMLElement | null =
+                fixture.nativeElement.querySelector("nui-icon");
+            expect(getA11yState(iconEl)).toEqual({
+                role: "img",
+                ariaHidden: null,
+                ariaLabel: "Critical",
+            });
+            expect(fixture.nativeElement.querySelector("h1")).toBeTruthy();
+
+            fixture.componentRef.setInput("headingLevel", 2);
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector("h2")).toBeTruthy();
+            expect(getA11yState(iconEl)).toEqual({
+                role: "img",
+                ariaHidden: null,
+                ariaLabel: "Critical",
+            });
         });
 
         it("should emit event outside from dialog header", () => {

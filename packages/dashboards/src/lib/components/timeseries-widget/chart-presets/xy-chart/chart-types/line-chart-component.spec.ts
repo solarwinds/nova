@@ -256,6 +256,45 @@ describe("LineChartComponent", () => {
             }
         });
 
+        it("should label the rendered chart from the axis label and series names", () => {
+            const chart: HTMLElement =
+                fixture.nativeElement.querySelector("nui-chart");
+            expect(chart.getAttribute("role")).toBe("img");
+            expect(chart.getAttribute("aria-label")).toBe(
+                "Timeseries chart: Metric"
+            );
+
+            component.configuration.leftAxisLabel = "Latency";
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+
+            expect(chart.getAttribute("aria-label")).toBe("Latency: Metric");
+        });
+
+        it("should expose real-time and transformer indicators as named images", () => {
+            const metric = component.chartAssist.legendSeriesSet[0];
+            metric.realtime = true;
+            metric.transformer = { displayName: "Difference" } as any;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const getLabel = (icon: string) =>
+                host
+                    .querySelector(
+                        `.xy-chart__legend-series nui-icon[icon='${icon}'][role='img']`
+                    )
+                    ?.getAttribute("aria-label");
+            expect(getLabel("fast-poll")).toBe("Real-time polling");
+            expect(getLabel("performance")).toBe("Difference");
+
+            metric.transformer.displayName = "";
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+
+            expect(getLabel("performance")).toBe("Transformed data");
+        });
+
         it("should project the conditional legend menu and summary remove button", () => {
             component.configuration.allowLegendMenu = true;
             fixture.changeDetectorRef.markForCheck();

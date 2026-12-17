@@ -26,8 +26,11 @@ import { ToastPackage } from "./toast-package";
 import { ToastRef } from "./toast-ref";
 import { ToastComponent } from "./toast.component";
 import { ToastService } from "./toast.service";
+import { ToastServiceBase } from "./toast.servicebase";
 import { IconComponent } from "../../lib/icon/icon.component";
 import { NotificationService } from "../../services/notification-service";
+import { getA11yState, getAriaLabels } from "../../spec-helpers/a11y";
+import { NuiButtonModule } from "../button/button.module";
 
 describe("components >", () => {
     describe("toast >", () => {
@@ -235,5 +238,65 @@ describe("components >", () => {
             expect(remove).toHaveBeenCalledOnceWith(toastPackage.toastId);
             componentInstance.ngOnDestroy();
         }));
+    });
+
+    describe("toast accessibility >", () => {
+        let toastType: string;
+
+        const render = (type: string): HTMLElement => {
+            toastType = type;
+            const fixture = TestBed.createComponent(ToastComponent);
+            fixture.detectChanges();
+            return fixture.nativeElement;
+        };
+
+        beforeEach(() => {
+            TestBed.configureTestingModule({
+                declarations: [ToastComponent],
+                imports: [IconComponent, NuiButtonModule],
+                providers: [
+                    NotificationService,
+                    ToastContainerService,
+                    ToastService,
+                    {
+                        provide: ToastServiceBase,
+                        useExisting: ToastService,
+                    },
+                    {
+                        provide: ToastPackage,
+                        useFactory: (container: ToastContainerService) =>
+                            new ToastPackage(
+                                1,
+                                { closeButton: true },
+                                "Body",
+                                "Title",
+                                toastType,
+                                new ToastRef<ToastComponent>(container)
+                            ),
+                        deps: [ToastContainerService],
+                    },
+                ],
+            });
+        });
+
+        it("should label the close button", () => {
+            expect(getAriaLabels(render("error"), "button")).toEqual(["Close"]);
+        });
+
+        [
+            { type: "error", label: "Error" },
+            { type: "warning", label: "Warning" },
+            { type: "info", label: "Information" },
+            { type: "success", label: "Success" },
+            { type: "custom", label: "Notification" },
+        ].forEach(({ type, label }) => {
+            it(`should expose the ${type} severity icon as "${label}"`, () => {
+                expect(
+                    getA11yState(
+                        render(type).querySelector(".nui-toast__status-icon")
+                    )
+                ).toEqual({ role: "img", ariaHidden: null, ariaLabel: label });
+            });
+        });
     });
 });

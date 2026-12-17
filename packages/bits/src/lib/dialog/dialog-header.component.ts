@@ -20,6 +20,7 @@
 
 import { Component, EventEmitter, Input, OnInit, Output } from "@angular/core";
 
+import { getSeverityLabel } from "../../functions/a11y-graphics.util";
 import { SeverityLevels } from "./public-api";
 
 /**
@@ -58,6 +59,10 @@ export class DialogHeaderComponent implements OnInit {
             this.severityClass = `dialog-header-${this.severity}`;
             this.severityIcon = `severity_${this.severity}`;
         }
+    }
+
+    public get severityLabel(): string {
+        return getSeverityLabel(this.severity);
     }
 
     public innerClose(event: any): void {

@@ -4,7 +4,11 @@
     (@dismiss.start)="animationStart($event)"
     class="nui-flex-container nui-flex--nowrap nui-message {{ messageClass }}"
     [ngClass]="{ 'nui-message-allow-dismiss': allowDismiss }">
-    <nui-icon class="nui-message-icon" [icon]="icon"></nui-icon>
+    <nui-icon
+        class="nui-message-icon"
+        [icon]="icon"
+        [decorative]="false"
+        [ariaLabel]="severityLabel"></nui-icon>
 
     <div class="nui-message-content">
         <span class="nui-message-content-text">
@@ -19,6 +23,8 @@
             displayStyle="action"
             size="default"
             icon="close"
+            ariaLabel="Close"
+            i18n-ariaLabel
             (click)="dismissMessage()"></button>
     </div>
 </div>

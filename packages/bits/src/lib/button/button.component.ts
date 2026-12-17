@@ -26,9 +26,11 @@ import {
     ElementRef,
     HostBinding,
     HostListener,
+    inject,
     Input,
     OnDestroy,
     OnInit,
+    Renderer2,
     ViewChild,
     ViewContainerRef,
     ViewEncapsulation,
@@ -164,9 +166,8 @@ export class ButtonComponent implements OnInit, OnDestroy, AfterContentChecked {
         );
     }
 
-    @HostBinding("attr.aria-label")
-    public get ariaIconLabel(): string {
-        return this.ariaLabel || this.getAriaLabel();
+    public get ariaIconLabel(): string | null {
+        return this.resolveAriaLabel().label;
     }
 
     @HostBinding("class.active")
@@ -175,16 +176,21 @@ export class ButtonComponent implements OnInit, OnDestroy, AfterContentChecked {
     @ViewChild("contentContainer", { static: true, read: ViewContainerRef })
     private contentContainer: ViewContainerRef;
 
+    private renderer = inject(Renderer2);
     private ngUnsubscribe: Subject<void> = new Subject<void>();
     private _iconColor: string;
     private _isContentEmpty: boolean;
     private _size: ButtonSizeType;
+    private externalAriaLabel: string | null;
+    private lastAppliedAriaLabel: string | null = null;
 
     constructor(
         @Attribute("type") private type: string,
         private el: ElementRef,
         private logger: LoggerService
     ) {
+        this.externalAriaLabel =
+            this.getHostElement().getAttribute("aria-label")?.trim() || null;
         if (this.getHostElement().tagName === "BUTTON" && !type) {
             this.logger.error(
                 `No type specified for button element. To avoid potential problems, the "type" attribute \
@@ -202,6 +208,7 @@ should be set explicitly: `,
         if (this.isEmpty === undefined) {
             this.setIsContentEmptyValue();
         }
+        this.syncAriaLabel();
     }
 
     public ngOnDestroy(): void {
@@ -257,6 +264,52 @@ should be set explicitly: `,
             width: `${d}px`,
             height: `${d}px`,
         };
+    }
+
+    /**
+     * Remembers the caller-managed label (static `aria-label` or `[attr.aria-label]`), so it can be restored
+     * after `[ariaLabel]` is cleared, since Angular only rewrites an unchanged binding when its value changes.
+     * Limitation: a caller label that changes to exactly the active `[ariaLabel]` text cannot be detected,
+     * because the DOM value does not change.
+     */
+    private trackExternalAriaLabel(): void {
+        const currentDomLabel =
+            this.getHostElement().getAttribute("aria-label");
+        if (currentDomLabel === null) {
+            this.externalAriaLabel = null;
+        } else if (currentDomLabel !== this.lastAppliedAriaLabel) {
+            this.externalAriaLabel = currentDomLabel.trim() || null;
+        }
+    }
+
+    /**
+     * Resolves the label in order: [ariaLabel] input, caller-managed static or `[attr.aria-label]` value,
+     * then the button text (or icon name). `isExternal` tells whether the caller owns the DOM value.
+     */
+    private resolveAriaLabel(): { label: string | null; isExternal: boolean } {
+        if (this.ariaLabel) {
+            return { label: this.ariaLabel, isExternal: false };
+        }
+        if (this.externalAriaLabel) {
+            return { label: this.externalAriaLabel, isExternal: true };
+        }
+        return { label: this.getAriaLabel() || null, isExternal: false };
+    }
+
+    private syncAriaLabel(): void {
+        const host = this.getHostElement();
+        this.trackExternalAriaLabel();
+        const { label, isExternal } = this.resolveAriaLabel();
+
+        if (host.getAttribute("aria-label") !== label) {
+            if (label) {
+                this.renderer.setAttribute(host, "aria-label", label);
+            } else {
+                this.renderer.removeAttribute(host, "aria-label");
+            }
+        }
+        // Only values written by the component are tracked, so caller changes are never mistaken for ours.
+        this.lastAppliedAriaLabel = isExternal ? null : label;
     }
 
     private getAriaLabel() {

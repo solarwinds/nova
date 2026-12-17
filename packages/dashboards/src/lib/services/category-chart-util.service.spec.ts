@@ -117,6 +117,25 @@ describe("services >", () => {
             });
         });
 
+        describe("getChartAriaLabel >", () => {
+            it("summarizes slices and skips empty values", () => {
+                expect(
+                    CategoryChartUtilService.getChartAriaLabel([
+                        { name: "Up", value: 10 },
+                        { name: "Down", value: null },
+                        { value: "5%" },
+                        {},
+                    ])
+                ).toBe("Proportional chart: Up: 10, Down, 5%");
+            });
+
+            it("falls back to a generic label without slices", () => {
+                expect(CategoryChartUtilService.getChartAriaLabel([])).toBe(
+                    "Proportional chart"
+                );
+            });
+        });
+
         describe("getChartAttributes >", () => {
             let chartType: ProportionalWidgetChartTypes;
 

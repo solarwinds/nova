@@ -29,6 +29,7 @@ import {
     effect,
     inject,
     input,
+    isDevMode,
 } from "@angular/core";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 
@@ -37,6 +38,9 @@ import { imagesPresetToken } from "../../constants/images.constants";
 import { computeA11yForGraphic } from "../../functions/a11y-graphics.util";
 import { LoggerService } from "../../services/log-service";
 import { UtilService } from "../../services/util.service";
+
+// Images already reported, so a repeated or re-created image warns only once
+const warnedImages = new Set<string>();
 
 /**
  * <example-url>./../examples/index.html#/image</example-url>
@@ -90,6 +94,13 @@ export class ImageComponent {
      */
     public autoFill = input<boolean>();
     /**
+     * Marks the image as purely decorative. Decorative images are hidden from assistive technologies.
+     * When omitted, an image is named by its `description` and is otherwise hidden from assistive technologies,
+     * except for the built-in `no-data-to-show` and `no-search-results` images, which are named automatically.
+     * Set a `description` for an image that conveys information, or `decorative` to `true` for one that only decorates.
+     */
+    public decorative = input<boolean>();
+    /**
      * Optional ARIA role override. Constrained to 'img' | 'presentation' | null.
      * If omitted, role is inferred from presence of alt/label.
      */
@@ -106,12 +117,10 @@ export class ImageComponent {
 
     public hasAlt = computed<boolean>(() => {
         const img = this.image();
-        const hasCode = !!(
-            img &&
-            typeof img === "object" &&
-            typeof (img as any).code === "string"
-        );
-        return !hasCode;
+        if (typeof img !== "string") {
+            return false;
+        }
+        return !this.getImage(img)?.code;
     });
 
     public imageTemplate = computed<SafeHtml>(() => {
@@ -128,21 +137,60 @@ export class ImageComponent {
             if (fromPreset?.code) {
                 html = fromPreset.code;
             } else {
-                html = `<img src="${img}" alt="${this.description()}">`;
+                const altText =
+                    this.decorative() === true
+                        ? ""
+                        : this.escapeAttribute(this.label() ?? "");
+                html = `<img src="${this.escapeAttribute(
+                    img
+                )}" alt="${altText}">`;
             }
         }
         return this.domSanitizer.bypassSecurityTrustHtml(html);
     });
 
-    private a11y = computed(() =>
-        computeA11yForGraphic({
-            decorative: false,
-            explicitRole: this.role(),
-            label: this.description() || this.imageName() || null,
-            hasAlt: this.hasAlt(),
-            statusParts: undefined,
-        })
+    /**
+     * Text alternative used when no `description` is set: only the built-in presets that carry a meaning
+     * on their own are named.
+     */
+    private defaultLabel = computed<string | null>(() => {
+        switch (this.imageName()) {
+            case "no-data-to-show":
+                return $localize`No data to show`;
+            case "no-search-results":
+                return $localize`No search results`;
+            default:
+                return null;
+        }
+    });
+
+    private label = computed<string | null>(
+        () => this.description()?.trim() || this.defaultLabel()
     );
+
+    private a11y = computed(() => {
+        const decorativeInput = this.decorative();
+        const explicitRole = this.role();
+        const label = this.label();
+        const resolvedDecorative =
+            decorativeInput !== undefined ? decorativeInput : !label;
+
+        if (
+            !resolvedDecorative &&
+            explicitRole !== "presentation" &&
+            this.hasAlt()
+        ) {
+            return { role: null, ariaHidden: null, ariaLabel: null };
+        }
+
+        return computeA11yForGraphic({
+            decorative: resolvedDecorative,
+            explicitRole,
+            label,
+            hasAlt: false,
+            statusParts: undefined,
+        });
+    });
 
     private logger = inject(LoggerService);
     private utilService = inject(UtilService);
@@ -156,6 +204,27 @@ export class ImageComponent {
     public computedAriaLabel = computed(() => this.a11y().ariaLabel);
 
     constructor() {
+        effect(() => {
+            const image = this.image();
+            if (
+                !isDevMode() ||
+                !image ||
+                this.decorative() !== undefined ||
+                this.label()
+            ) {
+                return;
+            }
+            const key = typeof image === "string" ? image : this.imageName();
+            if (!key || warnedImages.has(key)) {
+                return;
+            }
+            warnedImages.add(key);
+            this.logger.warn(
+                `nui-image "${key}" has no 'description', so it is hidden from assistive technologies. ` +
+                    "Set 'description' if it conveys information, or [decorative]='true' if it does not."
+            );
+        });
+
         effect(() => {
             const h = this.height();
             const w = this.width();
@@ -203,6 +272,14 @@ export class ImageComponent {
 
     private getImage = (imageName: string): IImagesPresetItem | undefined =>
         this.images.find(img => img.name === imageName);
+
+    private escapeAttribute(value: string): string {
+        return value
+            .replace(/&/g, "&amp;")
+            .replace(/"/g, "&quot;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+    }
 
     private isImageSizeValid(value: string): boolean {
         return (

@@ -7,6 +7,8 @@
 - `@nova-ui/bits` | Prevent empty wizard headings and support configurable heading levels and search landmark labels.
 - `@nova-ui/bits` | Name custom SelectV2 listboxes from their label or form-field caption.
 - `@nova-ui/dashboards` | Prevent empty widget headings and include widget titles in search landmark names.
+- `@nova-ui/bits` | Improved non-text content accessibility (WCAG 1.1.1): icons, severity icons, color picker options and icon-only buttons now expose localized names, and external images no longer render `alt="undefined"`. `ImageComponent` has a new `decorative` input. The built-in `no-data-to-show` and `no-search-results` images are named automatically, and any other image without a `description` is now hidden from assistive technologies (with a development-mode warning), so set `description` to expose it or `[decorative]="true"` to silence the warning.
+- `@nova-ui/dashboards` | Improved non-text content accessibility (WCAG 1.1.1): empty-state images are announced as "No data to show"; charts, status icons and icon-only buttons expose accessible names; and timeseries charts also list the latest series values (when there is no legend), the value range and the number of status changes.
 - `@nova-ui/dashboards` | Improved link accessibility in widget headers (WCAG 2.4.4).
 
 ## [20.0.14] 📅 2026-11-26
