@@ -223,7 +223,7 @@ export abstract class BaseSelectV2
         );
     }
 
-    /** Unique ID for the trigger element, used for aria-labelledby on the overlay */
+    /** Unique ID for the trigger element */
     public readonly triggerId = `nui-select-trigger-${BaseSelectV2._counter++}`;
     private virtualScrollResizeObserver: ResizeObserver;
 

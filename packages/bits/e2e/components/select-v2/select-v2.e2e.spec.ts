@@ -75,6 +75,25 @@ test.describe("USERCONTROL Select V2 >", () => {
     });
 
     test.describe("select-v2 >", () => {
+        test("finds the popup for the correct custom or standard select", async () => {
+            const custom = Atom.find<SelectV2Atom>(
+                SelectV2Atom,
+                "display-value-mw200"
+            );
+
+            await custom.toggle();
+            await custom.toBeOpened();
+            const firstOption = await custom.getFirstOption();
+            await firstOption.click();
+            await custom.toBeHidden();
+
+            await selectBasic.toggle();
+            await selectBasic.toBeOpened();
+            await custom.toBeHidden();
+            await (await selectBasic.getFirstOption()).click();
+            await selectBasic.toBeHidden();
+        });
+
         test.describe("custom control", () => {
             test("should not be clickable", async () => {
                 await selectCustomControl.click();

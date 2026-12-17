@@ -295,6 +295,54 @@ describe("components >", () => {
             wrapper.destroy();
         }));
 
+        it("associates each custom listbox with its own select", fakeAsync(() => {
+            const first = TestBed.createComponent(
+                SelectV2WrapperWithCustomTriggerComponent
+            );
+            const second = TestBed.createComponent(
+                SelectV2WrapperWithCustomTriggerComponent
+            );
+            first.componentInstance.label = "Icon";
+            second.componentInstance.label = "Icon";
+            first.detectChanges();
+            second.detectChanges();
+            tick();
+
+            first.componentInstance.select.showDropdown();
+            second.componentInstance.select.showDropdown();
+            first.detectChanges();
+            second.detectChanges();
+            tick();
+
+            const listboxes = Array.from(
+                document.querySelectorAll<HTMLElement>(
+                    ".nui-overlay[role='listbox']"
+                )
+            );
+            const firstId = first.componentInstance.select.triggerId;
+            const secondId = second.componentInstance.select.triggerId;
+            expect(firstId).not.toBe(secondId);
+            expect(
+                listboxes
+                    .find(
+                        listbox => listbox.dataset.nuiOverlayOwner === firstId
+                    )
+                    ?.getAttribute("aria-label")
+            ).toBe("Icon");
+            expect(
+                listboxes
+                    .find(
+                        listbox => listbox.dataset.nuiOverlayOwner === secondId
+                    )
+                    ?.getAttribute("aria-label")
+            ).toBe("Icon");
+
+            first.componentInstance.select.hideDropdown();
+            second.componentInstance.select.hideDropdown();
+            first.destroy();
+            second.destroy();
+        }));
+
         describe("ngAfterContentInit", () => {
             afterEach(() => {
                 component.selectedOptions = [];

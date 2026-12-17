@@ -69,6 +69,7 @@ const isMouseEvent = (event: Event): event is MouseEvent =>
             [attr.role]="roleAttr || null"
             [attr.aria-label]="ariaLabel || null"
             [attr.aria-labelledby]="ariaLabelledby || null"
+            [attr.data-nui-overlay-owner]="ownerId || null"
             [ngClass]="{ empty: empty$ | async }"
         >
             <ng-content></ng-content>
@@ -113,6 +114,9 @@ export class OverlayComponent
 
     /** Sets the aria-labelledby attribute for accessibility */
     @Input() ariaLabelledby?: string;
+
+    /** Identifies the control that owns this overlay */
+    @Input() ownerId?: string;
 
     /** Emits MouseEvent when click occurs outside Select/Combobox */
     @Output() public readonly clickOutside = new EventEmitter<MouseEvent>();

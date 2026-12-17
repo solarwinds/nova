@@ -67,7 +67,8 @@ export class BaseSelectV2Atom extends Atom {
         }
 
         return Helpers.page.locator(
-            `.nui-overlay[aria-labelledby="${triggerId}"]`
+            `.nui-overlay[data-nui-overlay-owner="${triggerId}"], ` +
+                `.nui-overlay[aria-labelledby="${triggerId}"]`
         );
     }
 
@@ -107,13 +108,17 @@ export class BaseSelectV2Atom extends Atom {
         // toggle it closed) when another overlay is transitioning.
         await this.focusableTrigger.focus();
         try {
-            await (await this.getOpenOptionsOverlay()).waitFor({
+            await (
+                await this.getOpenOptionsOverlay()
+            ).waitFor({
                 state: "visible",
                 timeout: 3000,
             });
         } catch {
             await this.click();
-            await (await this.getOpenOptionsOverlay()).waitFor({
+            await (
+                await this.getOpenOptionsOverlay()
+            ).waitFor({
                 state: "visible",
                 timeout: 5000,
             });
