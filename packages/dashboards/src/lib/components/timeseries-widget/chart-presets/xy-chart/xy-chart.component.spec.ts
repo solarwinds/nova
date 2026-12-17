@@ -52,6 +52,7 @@ import {
     ISerializableTimeframe,
     PIZZAGNA_EVENT_BUS,
 } from "../../../../types";
+import { LegendPlacement } from "../../../../widget-types/common/widget/legend";
 import {
     ITimeseriesWidgetConfig,
     ITimeseriesWidgetData,
@@ -140,6 +141,36 @@ describe("XYChartComponent", () => {
                 widgetData: { isFirstChange: () => false } as SimpleChange,
             } as SimpleChanges);
             expect(spy).toHaveBeenCalled();
+        });
+
+        it("should refresh the trend summary in the chart label when the data changes", () => {
+            const widgetChange = {
+                widgetData: { isFirstChange: () => false } as SimpleChange,
+            } as SimpleChanges;
+            const setData = (values: number[]): void => {
+                component.widgetData = {
+                    series: [
+                        {
+                            id: "cpu",
+                            name: "CPU",
+                            description: "",
+                            data: values.map((y, x) => ({ x, y })),
+                        },
+                    ],
+                };
+                component.ngOnChanges(widgetChange);
+            };
+            (<any>component).scales = {
+                x: new TimeScale(),
+                y: new LinearScale(),
+            };
+            component.ngOnChanges(initializationChanges);
+
+            setData([4, 9, 2]);
+            expect(component.trendSummary).toBe("CPU (min 2, max 9)");
+
+            setData([5, 30]);
+            expect(component.trendSummary).toBe("CPU (min 5, max 30)");
         });
 
         it("should re-instantiate the chart if there were no series to display in the previous change detection cycle", () => {
@@ -343,74 +374,233 @@ describe("XYChartComponent", () => {
         });
     });
 
+    const setUpStackedPercentSeries = (): void => {
+        component.ngOnChanges({
+            configuration: {
+                isFirstChange: () => false,
+                currentValue: {},
+            } as SimpleChange,
+        });
+        component.configuration = {
+            projectType: TimeseriesWidgetProjectType.PerfstackApp,
+            preset: TimeseriesChartPreset.StackedArea,
+            units: "percent",
+        } as ITimeseriesWidgetConfig;
+        component.widgetData = {
+            series: [
+                {
+                    id: "cpu",
+                    name: "CPU",
+                    description: "",
+                    data: [{ x: 1, y: 2.5 }],
+                    legendValueMultiplier: 16,
+                },
+                {
+                    id: "remaining",
+                    name: "Remaining",
+                    description: "",
+                    data: [{ x: 1, y: 2.5 }],
+                    legendValueMultiplier: 8,
+                },
+            ],
+            summarySerie: {
+                id: "summary",
+                name: "Summary",
+                description: "",
+                data: [],
+            },
+        };
+        const yScale = component.timeseriesScalesService.getScale(
+            {
+                type: TimeseriesScaleType.Linear,
+                properties: { axisUnits: "percent" },
+            },
+            "percent",
+            component.configuration
+        );
+        const mappedSeries = component.mapSeriesSet(
+            component.widgetData.series,
+            { x: new TimeScale(), y: yScale }
+        );
+        mappedSeries[0].accessors = stackedAreaAccessors();
+        mappedSeries[1].accessors = stackedAreaAccessors();
+        spyOn(component.chartAssist.chart, "update");
+        component.chartAssist.update(mappedSeries);
+        const [cpu, remaining] = component.chartAssist.legendSeriesSet;
+        component.chartAssist.highlightedDataPoints = {
+            cpu: {
+                seriesId: cpu.id,
+                dataSeries: cpu,
+                index: 0,
+                data: cpu.data[0],
+            },
+            remaining: {
+                seriesId: remaining.id,
+                dataSeries: remaining,
+                index: 0,
+                data: remaining.data[0],
+            },
+        };
+    };
+
+    describe("chartAriaLabel", () => {
+        beforeEach(setUpStackedPercentSeries);
+
+        it("includes all series names in the chart label", () => {
+            component.configuration.leftAxisLabel = "CPU Load";
+            component.configuration.legendPlacement = LegendPlacement.Right;
+
+            expect(component.chartAriaLabel).toBe("CPU Load: CPU, Remaining");
+        });
+
+        it("includes the series values in the chart label when there is no legend", () => {
+            component.configuration.leftAxisLabel = "CPU Load";
+            component.configuration.legendPlacement = LegendPlacement.None;
+            component.valueAccessorKey = "y1";
+
+            expect(component.chartAriaLabel).toBe(
+                "CPU Load: CPU: 40 %, Remaining: 20 %"
+            );
+        });
+
+        it("omits the value of a series without data when there is no legend", () => {
+            component.configuration.legendPlacement = LegendPlacement.None;
+            component.valueAccessorKey = "y1";
+            const [cpu] = component.chartAssist.legendSeriesSet;
+            cpu.data = [];
+
+            expect(component.chartAriaLabel).toBe(
+                "Timeseries chart: CPU, Remaining: 20 %"
+            );
+        });
+
+        describe("without a legend and without a highlighted point", () => {
+            beforeEach(() => {
+                component.configuration.legendPlacement = LegendPlacement.None;
+                component.valueAccessorKey = "y1";
+                component.chartAssist.highlightedDataPoints = {};
+            });
+
+            it("reports the latest value before any interaction", () => {
+                expect(component.chartAriaLabel).toBe(
+                    "Timeseries chart: CPU: 40 %, Remaining: 20 %"
+                );
+            });
+
+            it("keeps reporting the latest value when another point is highlighted", () => {
+                const [cpu] = component.chartAssist.legendSeriesSet;
+                cpu.data = [
+                    { x: 1, y: 1 },
+                    { x: 2, y: 2.5 },
+                ];
+                component.chartAssist.highlightedDataPoints = {
+                    cpu: {
+                        seriesId: cpu.id,
+                        dataSeries: cpu,
+                        index: 0,
+                        data: cpu.data[0],
+                    },
+                };
+
+                expect(component.chartAriaLabel).toBe(
+                    "Timeseries chart: CPU: 40 %, Remaining: 20 %"
+                );
+            });
+        });
+
+        describe("trend summary", () => {
+            beforeEach(() => {
+                component.configuration.preset = TimeseriesChartPreset.Line;
+                component.configuration.legendPlacement = LegendPlacement.Right;
+            });
+
+            it("summarizes the range of each series", () => {
+                const [cpu, remaining] = component.chartAssist.legendSeriesSet;
+                cpu.data = [
+                    { x: 1, y: 4 },
+                    { x: 2, y: 9 },
+                    { x: 3, y: 2 },
+                ];
+                cpu.scales.y.formatters.tick = (value: any) => `${value}u`;
+                remaining.data = [];
+
+                component.updateTrendSummary();
+
+                expect(component.chartAriaLabel).toBe(
+                    "Timeseries chart: CPU, Remaining. CPU (min 2u, max 9u)"
+                );
+            });
+
+            it("summarizes the series' own values of a stacked percentage area chart", () => {
+                component.configuration.preset =
+                    TimeseriesChartPreset.StackedPercentageArea;
+                component.valueAccessorKey = "y1";
+                const [cpu, remaining] = component.chartAssist.legendSeriesSet;
+                // y is the cumulative stack boundary, y1 the series' own value
+                cpu.accessors = {
+                    data: { y: () => 100, y1: (d: any) => d.y },
+                } as any;
+                cpu.data = [
+                    { x: 1, y: 4 },
+                    { x: 2, y: 9 },
+                ];
+                cpu.scales.y.formatters.tick = (value: any) => `${value}u`;
+                remaining.data = [];
+
+                component.updateTrendSummary();
+
+                expect(component.trendSummary).toBe("CPU (min 4u, max 9u)");
+            });
+
+            it("summarizes the values of a stacked bar chart", () => {
+                component.configuration.preset =
+                    TimeseriesChartPreset.StackedBar;
+                component.valueAccessorKey = "value";
+                const [cpu, remaining] = component.chartAssist.legendSeriesSet;
+                cpu.accessors = { data: { value: (d: any) => d.y } } as any;
+                cpu.data = [
+                    { x: 1, y: 3 },
+                    { x: 2, y: 7 },
+                ];
+                cpu.scales.y.formatters.tick = (value: any) => `${value}u`;
+                remaining.data = [];
+
+                component.updateTrendSummary();
+
+                expect(component.trendSummary).toBe("CPU (min 3u, max 7u)");
+            });
+
+            it("ignores values that are not finite numbers", () => {
+                const [cpu, remaining] = component.chartAssist.legendSeriesSet;
+                cpu.data = [
+                    { x: 1, y: NaN },
+                    { x: 2, y: "n/a" },
+                    { x: 3, y: undefined },
+                ];
+                remaining.data = [];
+
+                component.updateTrendSummary();
+
+                expect(component.trendSummary).toBe("");
+                expect(component.chartAriaLabel).toBe(
+                    "Timeseries chart: CPU, Remaining"
+                );
+            });
+
+            it("does not summarize stacked values, which are scaled for display", () => {
+                component.configuration.preset =
+                    TimeseriesChartPreset.StackedArea;
+
+                component.updateTrendSummary();
+
+                expect(component.trendSummary).toBe("");
+            });
+        });
+    });
+
     describe("getLegendValue", () => {
         beforeEach(() => {
-            component.ngOnChanges({
-                configuration: {
-                    isFirstChange: () => false,
-                    currentValue: {},
-                } as SimpleChange,
-            });
-            component.configuration = {
-                projectType: TimeseriesWidgetProjectType.PerfstackApp,
-                preset: TimeseriesChartPreset.StackedArea,
-                units: "percent",
-            } as ITimeseriesWidgetConfig;
-            component.widgetData = {
-                series: [
-                    {
-                        id: "cpu",
-                        name: "CPU",
-                        description: "",
-                        data: [{ x: 1, y: 2.5 }],
-                        legendValueMultiplier: 16,
-                    },
-                    {
-                        id: "remaining",
-                        name: "Remaining",
-                        description: "",
-                        data: [{ x: 1, y: 2.5 }],
-                        legendValueMultiplier: 8,
-                    },
-                ],
-                summarySerie: {
-                    id: "summary",
-                    name: "Summary",
-                    description: "",
-                    data: [],
-                },
-            };
-            const yScale = component.timeseriesScalesService.getScale(
-                {
-                    type: TimeseriesScaleType.Linear,
-                    properties: { axisUnits: "percent" },
-                },
-                "percent",
-                component.configuration
-            );
-            const mappedSeries = component.mapSeriesSet(
-                component.widgetData.series,
-                { x: new TimeScale(), y: yScale }
-            );
-            mappedSeries[0].accessors = stackedAreaAccessors();
-            mappedSeries[1].accessors = stackedAreaAccessors();
-            spyOn(component.chartAssist.chart, "update");
-            component.chartAssist.update(mappedSeries);
-            const [cpu, remaining] = component.chartAssist.legendSeriesSet;
-            component.chartAssist.highlightedDataPoints = {
-                cpu: {
-                    seriesId: cpu.id,
-                    dataSeries: cpu,
-                    index: 0,
-                    data: cpu.data[0],
-                },
-                remaining: {
-                    seriesId: remaining.id,
-                    dataSeries: remaining,
-                    index: 0,
-                    data: remaining.data[0],
-                },
-            };
+            setUpStackedPercentSeries();
             spyOn(
                 component.chartAssist,
                 "getHighlightedValue"

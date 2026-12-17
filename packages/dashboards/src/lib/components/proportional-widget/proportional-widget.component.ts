@@ -268,6 +268,20 @@ export class ProportionalWidgetComponent
         this.eventBus.getStream(INTERACTION).next({ payload: { data } });
     }
 
+    public get chartAriaLabel(): string {
+        if (this.hasLegend()) {
+            return "";
+        }
+        return CategoryChartUtilService.getChartAriaLabel(
+            (this.chartAssist?.legendSeriesSet ?? []).map(s => ({
+                name: s.name,
+                value: this.unitConversionPipe.transform(
+                    this.computeLegendTileValue(s.data?.[0])
+                ),
+            }))
+        );
+    }
+
     /** Configures the chart options */
     private buildChart(chartType: ProportionalWidgetChartTypes): void {
         this.donutContentPlugin = null;

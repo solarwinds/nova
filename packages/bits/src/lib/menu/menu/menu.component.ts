@@ -142,7 +142,7 @@ export class MenuComponent implements AfterViewInit, OnChanges, OnDestroy {
      * Accessible name for the menu toggle.
      */
     public get menuAriaLabel(): string | null {
-        return this.ariaLabel || (this.title ? null : "Menu");
+        return this.ariaLabel || (this.title ? null : $localize`Menu`);
     }
 
     private menuKeyControlListeners: Function[] = [];

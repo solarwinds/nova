@@ -13,7 +13,7 @@
         "inlineSources": true,
         "types": ["node"]
     },
-    "exclude": ["./src/test.ts", "./**/*.spec.ts"],
+    "exclude": ["./src/test.ts", "./**/*.spec.ts", "./src/spec-helpers/**"],
     "extends": "./tsconfig.json",
     "include": ["./src/**/*.ts"]
 }

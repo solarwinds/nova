@@ -341,6 +341,34 @@ describe("WidgetHeaderComponent", () => {
             expect(component.titleId).toBeNull();
         });
     });
+
+    describe("accessible button labels >", () => {
+        it("sets descriptive aria-label on Edit widget and Collapse header buttons", () => {
+            component.editable = true;
+            component.editMode = true;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+
+            const editBtn: HTMLElement | null =
+                fixture.nativeElement.querySelector(
+                    ".nui-widget-header__action-edit"
+                );
+            expect(editBtn?.getAttribute("aria-label")).toBe("Edit widget");
+
+            component.editMode = false;
+            component.collapsible = true;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+
+            const collapseBtn: HTMLElement | null =
+                fixture.nativeElement.querySelector(
+                    ".nui-widget-header__action-toggle-collapsed"
+                );
+            expect(collapseBtn?.getAttribute("aria-label")).toBe(
+                "Collapse header"
+            );
+        });
+    });
 });
 
 describe("WidgetHeaderComponent titleId", () => {

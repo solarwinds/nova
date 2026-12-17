@@ -258,6 +258,20 @@ export class ProportionalChartViewComponent
         }
     }
 
+    public get chartAriaLabel(): string {
+        if (this.hasLegend()) {
+            return "";
+        }
+        return CategoryChartUtilService.getChartAriaLabel(
+            (this.chartAssist?.legendSeriesSet ?? []).map(s => ({
+                name: s.name,
+                value: this.unitConversionPipe.transform(
+                    this.computeLegendTileValue(s.data?.[0])
+                ),
+            }))
+        );
+    }
+
     public computeLegendTileValue(legendSeries: unknown): string | undefined {
         // @ts-ignore: Suppressing series null parameter value error
         return this.accessors.data?.value?.(legendSeries, 0, null, null);

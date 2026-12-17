@@ -1,5 +1,7 @@
 import {
     computeA11yForGraphic,
+    getSeverityLabel,
+    getStatusIconLabel,
     A11yGraphicOptions,
 } from "./a11y-graphics.util";
 
@@ -92,5 +94,43 @@ describe("computeA11yForGraphic", () => {
         expect(r.role).toBe("presentation");
         expect(r.ariaHidden).toBe("true");
         expect(r.ariaLabel).toBeNull();
+    });
+});
+
+describe("getStatusIconLabel", () => {
+    it("maps known status icons to localized names", () => {
+        expect(getStatusIconLabel("status_up")).toBe("Up");
+        expect(getStatusIconLabel("status_unreachable")).toBe("Unreachable");
+        expect(getStatusIconLabel("status_notrunning")).toBe("Not running");
+        expect(getStatusIconLabel(" STATUS_WARNING ")).toBe("Warning");
+    });
+
+    it("returns null for icons without a localized name instead of deriving English from the key", () => {
+        expect(getStatusIconLabel("severity_critical")).toBeNull();
+        expect(getStatusIconLabel("entity_virtual-machine")).toBeNull();
+        expect(getStatusIconLabel("status_not_a_real_status")).toBeNull();
+    });
+
+    it("returns null for empty or nullish input", () => {
+        expect(getStatusIconLabel("")).toBeNull();
+        expect(getStatusIconLabel(undefined)).toBeNull();
+        expect(getStatusIconLabel(null)).toBeNull();
+    });
+});
+
+describe("getSeverityLabel", () => {
+    it("maps severities to a shared vocabulary regardless of case", () => {
+        expect(getSeverityLabel("critical")).toBe("Critical");
+        expect(getSeverityLabel("ERROR")).toBe("Error");
+        expect(getSeverityLabel("warning")).toBe("Warning");
+        expect(getSeverityLabel("info")).toBe("Information");
+        expect(getSeverityLabel("ok")).toBe("Success");
+        expect(getSeverityLabel("success")).toBe("Success");
+    });
+
+    it("returns an empty string for unknown or missing severities", () => {
+        expect(getSeverityLabel("unknown")).toBe("");
+        expect(getSeverityLabel(undefined)).toBe("");
+        expect(getSeverityLabel(null)).toBe("");
     });
 });

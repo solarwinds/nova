@@ -5,7 +5,8 @@
         class="nui-toast__status-icon"
         iconSize="large"
         icon="{{ toastIcon }}"
-        aria-hidden="true"></nui-icon>
+        [decorative]="false"
+        [ariaLabel]="toastSeverityLabel"></nui-icon>
     <div class="nui-toast__content-message flex-grow-1">
         <span
             *ngIf="title"
@@ -32,6 +33,8 @@
         displayStyle="action"
         size="default"
         icon="close"
+        ariaLabel="Close"
+        i18n-ariaLabel
         (click)="remove()"></button>
 </div>
 <div

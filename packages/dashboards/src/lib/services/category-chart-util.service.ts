@@ -120,6 +120,26 @@ export class CategoryChartUtilService {
         return result;
     }
 
+    /**
+     * Builds the text alternative of a proportional chart that has no legend from its slices.
+     */
+    public static getChartAriaLabel(
+        entries: Array<{ name?: string; value?: string | number | null }>
+    ): string {
+        const summary = entries
+            .map(({ name, value }) => {
+                if (value == null || value === "") {
+                    return name || "";
+                }
+                return name ? `${name}: ${value}` : `${value}`;
+            })
+            .filter(Boolean)
+            .join(", ");
+        return summary
+            ? $localize`Proportional chart: ${summary}:summary:`
+            : $localize`Proportional chart`;
+    }
+
     private static getChartTools(
         chartType: ProportionalWidgetChartTypes
     ): IChartTools | IChartTools<IRadialAccessors> {

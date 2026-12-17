@@ -25,9 +25,12 @@ import {
     TestBed,
     tick,
 } from "@angular/core/testing";
+import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Subject } from "rxjs";
 
 import { MessageComponent } from "./message.component";
+import { NuiMessageModule } from "./message.module";
+import { getA11yState, getAriaLabels } from "../../spec-helpers/a11y";
 
 describe("components >", () => {
     describe("message >", () => {
@@ -103,6 +106,55 @@ describe("components >", () => {
 
             await componentFixture.whenStable();
             expect(subject.dismiss.complete).toHaveBeenCalled();
+        });
+
+        it("should fall back to the Status label for an unknown type", () => {
+            subject.type = null;
+            expect(subject.severityLabel).toBe("Status");
+        });
+    });
+
+    describe("message accessibility >", () => {
+        let fixture: ComponentFixture<MessageComponent>;
+
+        beforeEach(() => {
+            TestBed.configureTestingModule({
+                imports: [NoopAnimationsModule, NuiMessageModule],
+            });
+            fixture = TestBed.createComponent(MessageComponent);
+        });
+
+        it("should expose the severity icon with its localized name", () => {
+            fixture.componentInstance.type = "info";
+            fixture.detectChanges();
+
+            expect(
+                getA11yState(
+                    fixture.nativeElement.querySelector(".nui-message-icon")
+                )
+            ).toEqual({
+                role: "img",
+                ariaHidden: null,
+                ariaLabel: "Information",
+            });
+        });
+
+        it("should name the dismiss button and omit it when dismiss is not allowed", () => {
+            const dismissButtonSelector = ".nui-message-dismiss-button button";
+            fixture.componentInstance.type = "warning";
+            fixture.componentInstance.allowDismiss = true;
+            fixture.detectChanges();
+
+            expect(
+                getAriaLabels(fixture.nativeElement, dismissButtonSelector)
+            ).toEqual(["Close"]);
+
+            fixture.componentInstance.allowDismiss = false;
+            fixture.detectChanges();
+
+            expect(
+                fixture.nativeElement.querySelector(dismissButtonSelector)
+            ).toBeNull();
         });
     });
 });

@@ -53,6 +53,89 @@ export function computeA11yForGraphic(
     return { role, ariaHidden, ariaLabel };
 }
 
+/**
+ * Localized text alternative for a known `status_*` icon.
+ * Returns null for any other icon, which then stays decorative unless the caller supplies a label.
+ */
+export function getStatusIconLabel(iconName?: string | null): string | null {
+    switch (iconName?.trim().toLowerCase()) {
+        case "status_acknowledged":
+            return $localize`Acknowledged`;
+        case "status_critical":
+            return $localize`Critical`;
+        case "status_disabled":
+            return $localize`Disabled`;
+        case "status_down":
+            return $localize`Down`;
+        case "status_external":
+            return $localize`External`;
+        case "status_inactive":
+            return $localize`Inactive`;
+        case "status_issues":
+            return $localize`Issues`;
+        case "status_missing":
+            return $localize`Missing`;
+        case "status_mixed":
+            return $localize`Mixed`;
+        case "status_notrunning":
+            return $localize`Not running`;
+        case "status_reserved":
+            return $localize`Reserved`;
+        case "status_shutdown":
+            return $localize`Shut down`;
+        case "status_sleep":
+            return $localize`Sleeping`;
+        case "status_standby":
+            return $localize`Standby`;
+        case "status_suspended":
+            return $localize`Suspended`;
+        case "status_testing":
+            return $localize`Testing`;
+        case "status_transient":
+            return $localize`Transient`;
+        case "status_undefined":
+            return $localize`Undefined`;
+        case "status_unknown":
+            return $localize`Unknown`;
+        case "status_unmanaged":
+            return $localize`Unmanaged`;
+        case "status_unplugged":
+            return $localize`Unplugged`;
+        case "status_unreachable":
+            return $localize`Unreachable`;
+        case "status_up":
+            return $localize`Up`;
+        case "status_used":
+            return $localize`Used`;
+        case "status_warning":
+            return $localize`Warning`;
+        default:
+            return null;
+    }
+}
+
+/**
+ * Localized text alternative for a severity/status value shared by messages, toasts, dialogs and notices.
+ * Returns an empty string for unknown values so callers can choose their own fallback.
+ */
+export function getSeverityLabel(severity?: string | null): string {
+    switch (severity?.toLowerCase()) {
+        case "critical":
+            return $localize`Critical`;
+        case "error":
+            return $localize`Error`;
+        case "warning":
+            return $localize`Warning`;
+        case "info":
+            return $localize`Information`;
+        case "ok":
+        case "success":
+            return $localize`Success`;
+        default:
+            return "";
+    }
+}
+
 function normalizeLabel(raw: string | null | undefined): string | null {
     if (!raw) {
         return null;

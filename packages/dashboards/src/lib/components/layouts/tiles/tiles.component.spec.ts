@@ -23,6 +23,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { EventBus } from "@nova-ui/bits";
 
 import { TilesComponent } from "./tiles.component";
+import { getA11yState } from "../../../../spec-helpers/a11y";
 import { NuiDashboardsModule } from "../../../dashboards.module";
 import { DynamicComponentCreator } from "../../../pizzagna/services/dynamic-component-creator.service";
 import { PizzagnaService } from "../../../pizzagna/services/pizzagna.service";
@@ -54,5 +55,17 @@ describe("TilesComponent", () => {
 
     it("should create", () => {
         expect(component).toBeTruthy();
+    });
+
+    it("should expose the empty state image with a text alternative", () => {
+        const image = fixture.nativeElement.querySelector(
+            ".is-empty nui-image"
+        );
+
+        expect(getA11yState(image)).toEqual({
+            role: "img",
+            ariaHidden: null,
+            ariaLabel: "No data to show",
+        });
     });
 });

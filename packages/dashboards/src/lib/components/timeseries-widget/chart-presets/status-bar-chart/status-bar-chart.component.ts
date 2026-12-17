@@ -90,6 +90,7 @@ export class StatusBarChartComponent
     public chartAssist: SparkChartAssist;
     public collectionId: string = uuid("timeseries-status-charts");
     protected accessors: StatusAccessors;
+    private statusChanges = new Map<string, number>();
     protected renderer: Renderer<IAccessors>;
     private chartUpdate$ = new Subject<void>();
 
@@ -219,6 +220,16 @@ export class StatusBarChartComponent
 
         // Update the chart
         this.chartAssist.update(seriesSet);
+        this.statusChanges.clear();
+        seriesSet.forEach(s => {
+            this.statusChanges.set(
+                s.id,
+                s.data.filter(
+                    (d: IStatusData, i: number) =>
+                        i > 0 && d.status !== s.data[i - 1].status
+                ).length
+            );
+        });
 
         if (this.configuration.enableZoom) {
             this.chartAssist.sparks.forEach((spark, i) => {
@@ -347,6 +358,20 @@ export class StatusBarChartComponent
 
         return index === 0 ? series.legendDescriptionSecondary : "";
     }
+
+    public getChartAriaLabel(spark: {
+        chartSeriesSet?: IChartAssistSeries<IAccessors>[];
+    }): string {
+        const series = spark?.chartSeriesSet?.[0];
+        const title = series?.legendDescriptionPrimary || series?.name;
+        const changes = series ? this.statusChanges.get(series.id) : 0;
+        const label = title
+            ? $localize`Status chart: ${title}:title:`
+            : $localize`Status chart`;
+        return changes
+            ? $localize`${label}:label:, status changes: ${changes}:changes:`
+            : label;
+    }
 }
 
 interface IStatusData {
@@ -355,4 +380,5 @@ interface IStatusData {
     thick?: boolean;
     color?: string;
     icon?: string;
+    status?: unknown;
 }

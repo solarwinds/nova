@@ -18,23 +18,28 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Subject } from "rxjs";
 import { take } from "rxjs/operators";
 
 import { FreetypeQueryBuilderComponent } from "./freetype-query-builder.component";
 import { NuiFreetypeQueryModule } from "./freetype-query-builder.module";
+import { QueryToken } from "./models";
 
 describe("FreetypeQueryBuilderComponent accessibility", () => {
-    it("renders the default and supplied names and description on the textarea", () => {
+    let fixture: ComponentFixture<FreetypeQueryBuilderComponent<QueryToken>>;
+
+    beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [NuiFreetypeQueryModule, NoopAnimationsModule],
         });
-        const fixture = TestBed.createComponent(FreetypeQueryBuilderComponent);
+        fixture = TestBed.createComponent(FreetypeQueryBuilderComponent);
         fixture.componentRef.setInput("cursorSetter$", new Subject<number>());
         fixture.detectChanges();
+    });
 
+    it("renders the default and supplied names and description on the textarea", () => {
         const textarea = fixture.nativeElement.querySelector(
             "textarea"
         ) as HTMLTextAreaElement;
@@ -48,6 +53,20 @@ describe("FreetypeQueryBuilderComponent accessibility", () => {
         expect(textarea.getAttribute("aria-describedby")).toBe(
             "query-instructions"
         );
+    });
+
+    it("hides the highlight canvas from assistive technology", () => {
+        const highlightCanvas: HTMLCanvasElement | null =
+            fixture.nativeElement.querySelector("canvas#highlightCanvas");
+
+        expect(highlightCanvas?.getAttribute("aria-hidden")).toBe("true");
+    });
+
+    it("names notice severity icons and falls back to Information", () => {
+        const component = fixture.componentInstance;
+
+        expect(component.getNoticeSeverityLabel("critical")).toBe("Critical");
+        expect(component.getNoticeSeverityLabel(undefined)).toBe("Information");
     });
 });
 

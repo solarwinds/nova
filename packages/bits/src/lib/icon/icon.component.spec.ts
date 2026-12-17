@@ -18,12 +18,71 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
+import { Component } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { DomSanitizer } from "@angular/platform-browser";
 
 import { IconComponent } from "./icon.component";
 import { IconService } from "./icon.service";
 import { IconData, IconStatus } from "./types";
+import { getA11yState, IA11yState } from "../../spec-helpers/a11y";
+
+@Component({
+    standalone: true,
+    imports: [IconComponent],
+    template: `
+        <nui-icon id="default-icon" icon="printer"></nui-icon>
+        <nui-icon
+            id="native-label-icon"
+            icon="printer"
+            aria-label="Printer status"
+        ></nui-icon>
+        <nui-icon
+            id="bound-attr-label-icon"
+            icon="printer"
+            [attr.aria-label]="dynamicLabel"
+        ></nui-icon>
+        <nui-icon
+            id="input-label-icon"
+            icon="printer"
+            [ariaLabel]="'Printer online'"
+        ></nui-icon>
+        <nui-icon
+            id="forced-decorative-icon"
+            icon="printer"
+            [decorative]="true"
+            ariaLabel="Ignored"
+        ></nui-icon>
+        <nui-icon
+            id="non-decorative-fallback-icon"
+            icon="status_warning"
+            [decorative]="false"
+        ></nui-icon>
+        <nui-icon
+            id="non-decorative-unnamed-icon"
+            icon="printer"
+            [decorative]="false"
+        ></nui-icon>
+        <nui-icon
+            id="toggle-input-icon"
+            icon="printer"
+            [ariaLabel]="toggleInput"
+            [attr.aria-label]="'Caller label'"
+        ></nui-icon>
+        <nui-icon
+            id="toggle-decorative-icon"
+            icon="printer"
+            [decorative]="toggleDecorative"
+            [attr.aria-label]="toggleDecorativeLabel"
+        ></nui-icon>
+    `,
+})
+class IconA11yHostComponent {
+    public dynamicLabel: string | null = "Warning";
+    public toggleInput: string | undefined = "Input label";
+    public toggleDecorative: boolean | undefined = true;
+    public toggleDecorativeLabel: string | null = "Caller label";
+}
 
 describe("components >", () => {
     describe("icon >", () => {
@@ -171,6 +230,137 @@ describe("components >", () => {
             const result = subject.resultingSvg().toString();
             expect(result.includes("nui-icon-item__child")).toBeTruthy();
             expect(result.includes("nui-icon-item__grand-child")).toBeTruthy();
+        });
+
+        describe("accessibility >", () => {
+            let hostFixture: ComponentFixture<IconA11yHostComponent>;
+            let root: HTMLElement;
+
+            const getState = (id: string): IA11yState =>
+                getA11yState(root.querySelector(`#${id}`));
+            const exposedAs = (ariaLabel: string): IA11yState => ({
+                role: "img",
+                ariaHidden: null,
+                ariaLabel,
+            });
+            const hiddenWith = (
+                ariaLabel: string | null = null
+            ): IA11yState => ({
+                role: "presentation",
+                ariaHidden: "true",
+                ariaLabel,
+            });
+
+            beforeEach(() => {
+                hostFixture = TestBed.createComponent(IconA11yHostComponent);
+                hostFixture.detectChanges();
+                root = hostFixture.nativeElement;
+            });
+
+            it("should hide an unlabelled icon from assistive technology by default", () => {
+                expect(getState("default-icon")).toEqual(hiddenWith());
+            });
+
+            it("should expose an icon with a static aria-label as an image", () => {
+                expect(getState("native-label-icon")).toEqual(
+                    exposedAs("Printer status")
+                );
+            });
+
+            it("should follow a bound [attr.aria-label] and become decorative again when it is removed", () => {
+                expect(getState("bound-attr-label-icon")).toEqual(
+                    exposedAs("Warning")
+                );
+
+                hostFixture.componentInstance.dynamicLabel = "Critical";
+                hostFixture.detectChanges();
+                expect(getState("bound-attr-label-icon")).toEqual(
+                    exposedAs("Critical")
+                );
+
+                hostFixture.componentInstance.dynamicLabel = null;
+                hostFixture.detectChanges();
+                expect(getState("bound-attr-label-icon")).toEqual(hiddenWith());
+            });
+
+            it("should expose an icon with an [ariaLabel] input as an image", () => {
+                expect(getState("input-label-icon")).toEqual(
+                    exposedAs("Printer online")
+                );
+            });
+
+            it("should keep [decorative]=true hidden even with an [ariaLabel]", () => {
+                expect(getState("forced-decorative-icon")).toEqual(
+                    hiddenWith()
+                );
+            });
+
+            it("should restore the caller's label when [ariaLabel] is cleared and re-apply it when set again", () => {
+                expect(getState("toggle-input-icon")).toEqual(
+                    exposedAs("Input label")
+                );
+
+                hostFixture.componentInstance.toggleInput = undefined;
+                hostFixture.detectChanges();
+                expect(getState("toggle-input-icon")).toEqual(
+                    exposedAs("Caller label")
+                );
+
+                hostFixture.componentInstance.toggleInput = "Input again";
+                hostFixture.detectChanges();
+                expect(getState("toggle-input-icon")).toEqual(
+                    exposedAs("Input again")
+                );
+            });
+
+            it("should expose a labelled icon again when [decorative] is switched off", () => {
+                expect(getState("toggle-decorative-icon")).toEqual(
+                    hiddenWith("Caller label")
+                );
+
+                hostFixture.componentInstance.toggleDecorative = undefined;
+                hostFixture.detectChanges();
+                expect(getState("toggle-decorative-icon")).toEqual(
+                    exposedAs("Caller label")
+                );
+
+                hostFixture.componentInstance.toggleDecorative = true;
+                hostFixture.detectChanges();
+                expect(getState("toggle-decorative-icon")).toEqual(
+                    hiddenWith("Caller label")
+                );
+            });
+
+            it("should not restore a caller label cleared while the icon was decorative", () => {
+                hostFixture.componentInstance.toggleDecorative = undefined;
+                hostFixture.detectChanges();
+                expect(getState("toggle-decorative-icon").ariaLabel).toBe(
+                    "Caller label"
+                );
+
+                hostFixture.componentInstance.toggleDecorative = true;
+                hostFixture.detectChanges();
+                hostFixture.componentInstance.toggleDecorativeLabel = null;
+                hostFixture.detectChanges();
+                hostFixture.componentInstance.toggleDecorative = undefined;
+                hostFixture.detectChanges();
+
+                expect(getState("toggle-decorative-icon")).toEqual(
+                    hiddenWith()
+                );
+            });
+
+            it("should name a non-decorative status icon from its icon name", () => {
+                expect(getState("non-decorative-fallback-icon")).toEqual(
+                    exposedAs("Warning")
+                );
+            });
+
+            it("should keep a non-decorative icon without a known localized name hidden", () => {
+                expect(getState("non-decorative-unnamed-icon")).toEqual(
+                    hiddenWith()
+                );
+            });
         });
     });
 });

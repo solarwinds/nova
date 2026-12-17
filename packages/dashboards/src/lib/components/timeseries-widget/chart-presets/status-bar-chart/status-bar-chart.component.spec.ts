@@ -259,6 +259,54 @@ describe(StatusBarChartComponent.name, () => {
         });
     });
 
+    describe("getChartAriaLabel", () => {
+        const getLabel = (): string =>
+            component.getChartAriaLabel(component.chartAssist.sparks[0]);
+
+        it("should include the number of status changes and refresh it when the data changes", () => {
+            (<any>component).updateChartData();
+            expect(getLabel()).toBe(
+                "Status chart: Test Name, status changes: 2"
+            );
+
+            component.widgetData.series[0].data = [
+                {
+                    x: moment(frozenTime).subtract(4, "day").toDate(),
+                    y: Status.Up,
+                },
+                {
+                    x: moment(frozenTime).subtract(3, "day").toDate(),
+                    y: Status.Critical,
+                },
+                {
+                    x: moment(frozenTime).subtract(2, "day").toDate(),
+                    y: Status.Up,
+                },
+                {
+                    x: moment(frozenTime).subtract(1, "day").toDate(),
+                    y: Status.Critical,
+                },
+                { x: moment(frozenTime).toDate(), y: Status.Critical },
+            ];
+            (<any>component).updateChartData();
+
+            expect(getLabel()).toBe(
+                "Status chart: Test Name, status changes: 3"
+            );
+        });
+
+        it("should not mention status changes when the status never changes", () => {
+            component.widgetData.series[0].data = [
+                { x: moment(frozenTime).toDate(), y: Status.Up },
+                { x: moment(frozenTime).add(1, "day").toDate(), y: Status.Up },
+                { x: moment(frozenTime).add(2, "day").toDate(), y: Status.Up },
+            ];
+            (<any>component).updateChartData();
+
+            expect(getLabel()).toBe("Status chart: Test Name");
+        });
+    });
+
     describe("transformData", () => {
         it("should set end to the next value in the progression if the progression is not on an interval", () => {
             const result = (<any>component).transformData(
@@ -390,11 +438,26 @@ describe("StatusBarChartComponent legend values", () => {
         const buttons: NodeListOf<HTMLButtonElement> =
             fixture.nativeElement.querySelectorAll(".legend-menu button");
         expect(buttons.length).toBe(2);
+        expect(buttons[0].getAttribute("aria-label")).toBe("Remove metric");
+        expect(buttons[1].getAttribute("aria-label")).toBe("Remove metric");
         const removeMetricSpy = spyOn(component, "removeMetric");
         buttons[0].click();
         buttons[1].click();
         expect(removeMetricSpy).toHaveBeenCalledWith("summary");
         expect(removeMetricSpy).toHaveBeenCalledWith("metric");
+    });
+
+    it("should expose each status chart as an image named after its own series", () => {
+        const labels = Array.from(
+            fixture.nativeElement.querySelectorAll("nui-chart")
+        ).map(chart => {
+            expect((chart as HTMLElement).getAttribute("role")).toBe("img");
+            return (chart as HTMLElement).getAttribute("aria-label");
+        });
+        expect(labels).toEqual([
+            "Status chart: Summary",
+            "Status chart: Metric",
+        ]);
     });
 
     it("should restore status placeholders after data becomes empty despite a late highlight", () => {

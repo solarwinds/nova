@@ -310,6 +310,31 @@ describe("components >", () => {
                     outside.remove();
                 }
             });
+
+            it("should expose visually-hidden Completed text on completed inactive steps", () => {
+                component.steps.toArray()[0].complete = true;
+                component.onNextClick();
+                fixture.detectChanges();
+
+                const stepTabs: NodeListOf<HTMLElement> =
+                    fixture.nativeElement.querySelectorAll(
+                        ".nui-wizard__header-step"
+                    );
+                expect(
+                    stepTabs[0]
+                        .querySelector(".cdk-visually-hidden")
+                        ?.textContent?.trim()
+                ).toBe("Completed");
+                expect(
+                    stepTabs[1].querySelector(".cdk-visually-hidden")
+                ).toBeNull();
+
+                component.steps.toArray()[1].complete = true;
+                fixture.detectChanges();
+                expect(
+                    stepTabs[1].querySelector(".cdk-visually-hidden")
+                ).toBeNull();
+            });
         });
 
         describe("cancel >", () => {
