@@ -10,6 +10,23 @@
     icon="caret-up"
     (click)="onCountUpClick()"></button>
 <button
+    id="nui-demo-link-btn"
+    nui-button
+    type="button"
+    displayStyle="link"
+    (click)="onCountUpClick()">
+    1 client
+</button>
+<button
+    id="nui-demo-disabled-link-btn"
+    nui-button
+    type="button"
+    displayStyle="link"
+    [disabled]="true"
+    (click)="onCountUpClick()">
+    Disabled link
+</button>
+<button
     id="nui-demo-primary-compact-btn"
     nui-button
     type="button"

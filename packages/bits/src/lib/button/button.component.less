@@ -170,6 +170,44 @@
         height: 20px;
     }
 
+    &.btn-link {
+        .setCssVariable(color, nui-color-text-link);
+        appearance: none;
+        background-color: transparent;
+        background-image: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        font-size: @nui-font-size-default;
+        font-weight: @nui-font-weight-regular;
+        line-height: @nui-line-height-default;
+        max-width: unset;
+        min-width: 0;
+        padding: 0;
+        vertical-align: baseline;
+
+        &:hover {
+            .setCssVariable(color, nui-color-text-link);
+            text-decoration: underline;
+        }
+
+        &:focus-visible {
+            .focus-outline();
+        }
+
+        &:disabled,
+        &[disabled] {
+            .setCssVariable(color, nui-color-text-disabled);
+            cursor: @cursor-disabled;
+            text-decoration: none;
+        }
+
+        &:active,
+        &.active {
+            transform: none;
+        }
+    }
+
     // These are for button-base mixin support
     // if not doing it here, 'btn-default' will override mixin + class combination
     // e.g. if we apply '.button-base()' mixin to the component and add type as a class.

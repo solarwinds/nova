@@ -58,7 +58,7 @@ import { LoggerService } from "../../services/log-service";
 })
 export class ButtonComponent implements OnInit, OnDestroy, AfterContentChecked {
     /**
-     * Optionally, specify the display style. Supported values are "default", "primary", "action", and "destructive".
+     * Optionally, specify the display style. Supported values are "default", "primary", "action", "destructive", and "link".
      */
     @Input() public displayStyle: string;
     /**
@@ -154,6 +154,11 @@ export class ButtonComponent implements OnInit, OnDestroy, AfterContentChecked {
         return this.displayStyle === "destructive";
     }
 
+    @HostBinding("class.btn-link")
+    public get displayStyleLinkClass(): boolean {
+        return this.displayStyle === "link";
+    }
+
     @HostBinding("class.btn-default")
     public get dispStyleDefaultClass(): boolean {
         return (
@@ -161,7 +166,8 @@ export class ButtonComponent implements OnInit, OnDestroy, AfterContentChecked {
             !(
                 this.dispStylePrimClass ||
                 this.dispStyleActionClass ||
-                this.displayStyleDestructiveClass
+                this.displayStyleDestructiveClass ||
+                this.displayStyleLinkClass
             )
         );
     }
