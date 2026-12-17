@@ -22,6 +22,36 @@ test("names table searches using their widget titles", async ({ page }) => {
     }
 });
 
+test("keeps table search label references valid as the title changes", async ({
+    page,
+}) => {
+    await Helpers.prepareBrowser("accessibility-playground", page);
+
+    const widget = page.locator("nui-playground-table-widget").first();
+    const search = widget.getByRole("search");
+    const expectValidReferences = async (name: string) => {
+        await expect(search).toHaveAccessibleName(name);
+        const referencesResolve = await search.evaluate(element =>
+            (element.getAttribute("aria-labelledby") || "")
+                .split(/\s+/)
+                .every(id => !!id && !!document.getElementById(id))
+        );
+        expect(referencesResolve).toBe(true);
+    };
+
+    await expectValidReferences("Search Active nodes");
+    await page
+        .getByRole("button", { name: "Clear title", exact: true })
+        .click();
+    await expectValidReferences("Search");
+    await page.getByRole("button", { name: "Toggle title link" }).click();
+    await expectValidReferences("Search");
+    await page.getByRole("button", { name: "Whitespace title" }).click();
+    await expectValidReferences("Search");
+    await page.getByRole("button", { name: "Set title", exact: true }).click();
+    await expectValidReferences("Search Active nodes");
+});
+
 test("selects a table data source by mouse inside the configurator", async ({
     page,
 }) => {

@@ -397,7 +397,7 @@ describe("WidgetHeaderComponent titleId", () => {
         );
     });
 
-    it("returns null and omits the title id when the title is empty", () => {
+    it("preserves the title id when the title is empty", () => {
         component.title = "";
         fixture.detectChanges();
 
@@ -405,8 +405,10 @@ describe("WidgetHeaderComponent titleId", () => {
             ".nui-widget__header__content-title"
         );
 
-        expect(component.titleId).toBeNull();
-        expect(titleElement.hasAttribute("id")).toBeFalse();
+        expect(component.titleId).toBe(widgetConfigurationService.titleId);
+        expect(titleElement.getAttribute("id")).toBe(
+            widgetConfigurationService.titleId
+        );
     });
 
     it("preserves the title id for a whitespace-only title", () => {
@@ -420,5 +422,20 @@ describe("WidgetHeaderComponent titleId", () => {
         expect(titleElement.getAttribute("id")).toBe(
             widgetConfigurationService.titleId
         );
+    });
+
+    it("preserves a hidden title target when a linked widget has no title", () => {
+        component.title = "";
+        component.url = "https://example.com";
+        component.editMode = false;
+        fixture.detectChanges();
+
+        const titleElement = fixture.nativeElement.querySelector(
+            `#${widgetConfigurationService.titleId}`
+        ) as HTMLElement;
+
+        expect(titleElement).toBeTruthy();
+        expect(titleElement.hidden).toBeTrue();
+        expect(titleElement.textContent?.trim()).toBe("");
     });
 });

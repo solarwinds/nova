@@ -41,6 +41,9 @@ export class ConfirmationDialogComponent {
     public title: string = $localize`Confirmation`;
 
     @Input()
+    public headingLevel: 1 | 2 = 1;
+
+    @Input()
     public message: string;
 
     @Input()

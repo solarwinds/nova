@@ -37,8 +37,8 @@ export class DialogHeaderComponent implements OnInit {
      */
     @Input() title: string;
     /**
-     * Heading level for the dialog title. Defaults to 1; use [headingLevel]="2"
-     * when the page already has a level-one heading.
+     * Heading level for the dialog title. Defaults to 1; choose a level
+     * appropriate for the dialog's context.
      */
     @Input() headingLevel: 1 | 2 = 1;
     /**

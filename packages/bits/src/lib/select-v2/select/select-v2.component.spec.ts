@@ -283,6 +283,9 @@ describe("components >", () => {
             expect(listbox?.getAttribute("aria-labelledby")).toBe(
                 select.triggerId
             );
+            expect(
+                wrapper.nativeElement.querySelector(`#${select.triggerId}`)
+            ).toBeTruthy();
 
             wrapper.componentInstance.useCustomTrigger = false;
             wrapper.componentInstance.label = "Icon";
@@ -295,7 +298,7 @@ describe("components >", () => {
             wrapper.destroy();
         }));
 
-        it("associates each custom listbox with its own select", fakeAsync(() => {
+        it("keeps each custom listbox's label and overlay owner independent", fakeAsync(() => {
             const first = TestBed.createComponent(
                 SelectV2WrapperWithCustomTriggerComponent
             );
@@ -303,7 +306,7 @@ describe("components >", () => {
                 SelectV2WrapperWithCustomTriggerComponent
             );
             first.componentInstance.label = "Icon";
-            second.componentInstance.label = "Icon";
+            second.componentInstance.caption = "Color";
             first.detectChanges();
             second.detectChanges();
             tick();
@@ -322,20 +325,23 @@ describe("components >", () => {
             const firstId = first.componentInstance.select.triggerId;
             const secondId = second.componentInstance.select.triggerId;
             expect(firstId).not.toBe(secondId);
-            expect(
-                listboxes
-                    .find(
-                        listbox => listbox.dataset.nuiOverlayOwner === firstId
-                    )
-                    ?.getAttribute("aria-label")
-            ).toBe("Icon");
-            expect(
-                listboxes
-                    .find(
-                        listbox => listbox.dataset.nuiOverlayOwner === secondId
-                    )
-                    ?.getAttribute("aria-label")
-            ).toBe("Icon");
+            const firstListbox = listboxes.find(
+                listbox => listbox.dataset.nuiOverlayOwner === firstId
+            );
+            const secondListbox = listboxes.find(
+                listbox => listbox.dataset.nuiOverlayOwner === secondId
+            );
+            expect(firstListbox?.getAttribute("aria-label")).toBe("Icon");
+            expect(secondListbox?.getAttribute("aria-label")).toBe("Color");
+
+            first.componentInstance.label = "Updated icon";
+            first.detectChanges();
+            tick();
+            first.detectChanges();
+            expect(firstListbox?.getAttribute("aria-label")).toBe(
+                "Updated icon"
+            );
+            expect(secondListbox?.getAttribute("aria-label")).toBe("Color");
 
             first.componentInstance.select.hideDropdown();
             second.componentInstance.select.hideDropdown();
