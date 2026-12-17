@@ -38,6 +38,11 @@ export class DialogHeaderComponent implements OnInit {
      */
     @Input() title: string;
     /**
+     * Heading level for the dialog title. Defaults to 1; choose a level
+     * appropriate for the dialog's context.
+     */
+    @Input() headingLevel: 1 | 2 = 1;
+    /**
      * Severity of the dialog. Possible values: 'critical', 'warning', 'info'.
      */
     @Input() severity: SeverityLevels;

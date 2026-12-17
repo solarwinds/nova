@@ -101,11 +101,19 @@
 <ng-template #defaultTitle>
     <div class="nui-panel__header-content">
         <span class="nui-panel__header-content-default">
+            @if (headingLevel === 2) {
+            <h2
+                class="h4 nui-panel__header-default-title"
+                [id]="resizeHeadingId"
+                >{{ heading }}</h2
+            >
+            } @else {
             <h4
                 class="nui-panel__header-default-title"
                 [id]="resizeHeadingId"
                 >{{ heading }}</h4
             >
+            }
         </span>
     </div>
 </ng-template>

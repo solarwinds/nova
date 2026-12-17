@@ -40,6 +40,7 @@ import { By } from "@angular/platform-browser";
 
 import { SelectV2Component } from "./select-v2.component";
 import { KEYBOARD_CODE } from "../../../constants/keycode.constants";
+import { NuiFormFieldModule } from "../../form-field/form-field.module";
 import { NuiOverlayModule } from "../../overlay/overlay.module";
 import { IOptionValueObject, OptionValueType } from "../../overlay/types";
 import { SelectV2OptionComponent } from "../option/select-v2-option.component";
@@ -78,6 +79,29 @@ class SelectV2WrapperWithValueComponent {
     public value: InputValueTypes = this.items[0];
     @ViewChild(SelectV2Component) select: SelectV2Component;
     constructor(public elRef: ElementRef<HTMLElement>) {}
+}
+
+@Component({
+    template: `
+        <ng-template #customTrigger>
+            <div role="combobox" tabindex="0">Custom trigger</div>
+        </ng-template>
+        <nui-form-field [caption]="caption">
+            <nui-select-v2
+                [displayValueTemplate]="useCustomTrigger ? customTrigger : undefined"
+                [ariaLabel]="label">
+                <nui-select-v2-option value="one">One</nui-select-v2-option>
+            </nui-select-v2>
+        </nui-form-field>
+    `,
+    // eslint-disable-next-line @angular-eslint/prefer-standalone -- Uses the existing NgModule-based test fixture.
+    standalone: false,
+})
+class SelectV2WrapperWithCustomTriggerComponent {
+    public useCustomTrigger = true;
+    public label = "";
+    public caption = "";
+    @ViewChild(SelectV2Component) select: SelectV2Component;
 }
 
 @Component({
@@ -136,13 +160,19 @@ describe("components >", () => {
                     SelectV2WrapperWithFormControlComponent,
                     SelectV2WrapperAsyncComponent,
                     SelectV2WrapperWithValueComponent,
+                    SelectV2WrapperWithCustomTriggerComponent,
                 ],
                 providers: [
                     ChangeDetectorRef,
                     OptionKeyControlService,
                     LiveAnnouncer,
                 ],
-                imports: [FormsModule, ReactiveFormsModule, NuiOverlayModule],
+                imports: [
+                    FormsModule,
+                    ReactiveFormsModule,
+                    NuiFormFieldModule,
+                    NuiOverlayModule,
+                ],
                 schemas: [NO_ERRORS_SCHEMA],
             }).compileComponents();
 
@@ -194,6 +224,130 @@ describe("components >", () => {
             expect(component.registerOnChange).toBeDefined();
             expect(component.registerOnTouched).toBeDefined();
         });
+
+        it("names a custom-trigger listbox from the form-field caption and updates it", fakeAsync(() => {
+            const wrapper = TestBed.createComponent(
+                SelectV2WrapperWithCustomTriggerComponent
+            );
+            wrapper.componentInstance.caption = "Icon";
+            wrapper.detectChanges();
+            tick();
+            const select = wrapper.componentInstance.select;
+            wrapper.detectChanges();
+            select.showDropdown();
+            wrapper.detectChanges();
+            tick();
+            const listbox = document.querySelector<HTMLElement>(
+                ".nui-overlay[role='listbox']"
+            );
+            expect(listbox?.getAttribute("aria-label")).toBe("Icon");
+            expect(listbox?.hasAttribute("aria-labelledby")).toBeFalse();
+            expect(
+                wrapper.nativeElement.querySelectorAll("[role='combobox']")
+                    .length
+            ).toBe(1);
+
+            wrapper.componentInstance.caption = "Color";
+            wrapper.detectChanges();
+            tick();
+            wrapper.detectChanges();
+            expect(listbox?.getAttribute("aria-label")).toBe("Color");
+            select.hideDropdown();
+            wrapper.destroy();
+        }));
+
+        it("uses an explicit label for a custom listbox and preserves the default trigger fallback", fakeAsync(() => {
+            const wrapper = TestBed.createComponent(
+                SelectV2WrapperWithCustomTriggerComponent
+            );
+            wrapper.componentInstance.label = "Icon";
+            wrapper.componentInstance.caption = "Caption";
+            wrapper.detectChanges();
+            tick();
+            const select = wrapper.componentInstance.select;
+            select.showDropdown();
+            wrapper.detectChanges();
+            tick();
+            const listbox = document.querySelector<HTMLElement>(
+                ".nui-overlay[role='listbox']"
+            );
+            expect(listbox?.getAttribute("aria-label")).toBe("Icon");
+            expect(listbox?.hasAttribute("aria-labelledby")).toBeFalse();
+
+            wrapper.componentInstance.label = "";
+            wrapper.componentInstance.caption = "";
+            wrapper.detectChanges();
+            tick();
+            wrapper.detectChanges();
+            expect(listbox?.hasAttribute("aria-label")).toBeFalse();
+            expect(listbox?.getAttribute("aria-labelledby")).toBe(
+                select.triggerId
+            );
+            expect(
+                wrapper.nativeElement.querySelector(`#${select.triggerId}`)
+            ).toBeTruthy();
+
+            wrapper.componentInstance.useCustomTrigger = false;
+            wrapper.componentInstance.label = "Icon";
+            wrapper.detectChanges();
+            expect(listbox?.hasAttribute("aria-label")).toBeFalse();
+            expect(listbox?.getAttribute("aria-labelledby")).toBe(
+                select.triggerId
+            );
+            select.hideDropdown();
+            wrapper.destroy();
+        }));
+
+        it("keeps each custom listbox's label and overlay owner independent", fakeAsync(() => {
+            const first = TestBed.createComponent(
+                SelectV2WrapperWithCustomTriggerComponent
+            );
+            const second = TestBed.createComponent(
+                SelectV2WrapperWithCustomTriggerComponent
+            );
+            first.componentInstance.label = "Icon";
+            second.componentInstance.caption = "Color";
+            first.detectChanges();
+            second.detectChanges();
+            tick();
+
+            first.componentInstance.select.showDropdown();
+            second.componentInstance.select.showDropdown();
+            first.detectChanges();
+            second.detectChanges();
+            tick();
+
+            const listboxes = Array.from(
+                document.querySelectorAll<HTMLElement>(
+                    ".nui-overlay[role='listbox']"
+                )
+            );
+            const firstId = first.componentInstance.select.triggerId;
+            const secondId = second.componentInstance.select.triggerId;
+            expect(firstId).not.toBe(secondId);
+            const firstListbox = listboxes.find(
+                listbox => listbox.dataset.nuiOverlayOwner === firstId
+            );
+            const secondListbox = listboxes.find(
+                listbox => listbox.dataset.nuiOverlayOwner === secondId
+            );
+            expect(firstListbox?.getAttribute("aria-label")).toBe("Icon");
+            expect(secondListbox?.getAttribute("aria-label")).toBe("Color");
+
+            first.componentInstance.label = "Updated icon";
+            first.detectChanges();
+            tick();
+            first.detectChanges();
+            expect(firstListbox?.getAttribute("aria-label")).toBe(
+                "Updated icon"
+            );
+            expect(secondListbox?.getAttribute("aria-label")).toBe("Color");
+
+            first.componentInstance.select.hideDropdown();
+            second.componentInstance.select.hideDropdown();
+            first.destroy();
+            second.destroy();
+        }));
 
         describe("ngAfterContentInit", () => {
             afterEach(() => {

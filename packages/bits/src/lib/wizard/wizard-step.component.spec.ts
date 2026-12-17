@@ -18,6 +18,10 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
+import { CommonModule } from "@angular/common";
+import { NO_ERRORS_SCHEMA } from "@angular/core";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
+
 import { WizardStepComponent } from "./wizard-step.component";
 
 describe("components >", () => {
@@ -52,6 +56,41 @@ describe("components >", () => {
             subject.applyExitingStep();
             expect(subject.active).toBeFalsy();
             expect(subject.icon).toBe("step-complete");
+        });
+    });
+
+    describe("WizardStepComponent title", () => {
+        let fixture: ComponentFixture<WizardStepComponent>;
+
+        beforeEach(() => {
+            TestBed.configureTestingModule({
+                imports: [CommonModule],
+                declarations: [WizardStepComponent],
+                schemas: [NO_ERRORS_SCHEMA],
+            });
+            fixture = TestBed.createComponent(WizardStepComponent);
+        });
+
+        it("exposes a heading only when the step title is non-empty", () => {
+            const getHeading = (): HTMLElement | null =>
+                fixture.nativeElement.querySelector(
+                    "h2.nui-wizard__step-title"
+                );
+
+            fixture.detectChanges();
+            expect(getHeading()).toBeNull();
+
+            fixture.componentInstance.title = "  ";
+            fixture.detectChanges();
+            expect(getHeading()).toBeNull();
+
+            fixture.componentInstance.title = "Select nodes";
+            fixture.detectChanges();
+            expect(getHeading()?.textContent?.trim()).toBe("Select nodes");
+
+            fixture.componentInstance.title = "";
+            fixture.detectChanges();
+            expect(getHeading()).toBeNull();
         });
     });
 });

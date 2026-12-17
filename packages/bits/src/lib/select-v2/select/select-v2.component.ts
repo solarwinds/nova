@@ -82,7 +82,11 @@ export class SelectV2Component
     extends BaseSelectV2
     implements AfterContentInit, AfterViewInit, OnDestroy, OnChanges
 {
-    /** Sets a custom template for displaying it in the Option */
+    /**
+     * Custom template for displaying the selected value in the select trigger.
+     * Custom display must provide an accessible, keyboard-operable trigger.
+     * Set ariaLabel or a form-field caption to name its listbox.
+     */
     @Input() public displayValueTemplate?: TemplateRef<any>;
 
     /** Value of the selected Option that derives in the Select */

@@ -75,6 +75,25 @@ test.describe("USERCONTROL Select V2 >", () => {
     });
 
     test.describe("select-v2 >", () => {
+        test("finds the popup for the correct custom or standard select", async () => {
+            const custom = Atom.find<SelectV2Atom>(
+                SelectV2Atom,
+                "display-value-mw200"
+            );
+
+            await custom.toggle();
+            await custom.toBeOpened();
+            const firstOption = await custom.getFirstOption();
+            await firstOption.click();
+            await custom.toBeHidden();
+
+            await selectBasic.toggle();
+            await selectBasic.toBeOpened();
+            await custom.toBeHidden();
+            await (await selectBasic.getFirstOption()).click();
+            await selectBasic.toBeHidden();
+        });
+
         test.describe("custom control", () => {
             test("should not be clickable", async () => {
                 await selectCustomControl.click();
@@ -253,4 +272,122 @@ test.describe("USERCONTROL Select V2 >", () => {
             });
         });
     });
+});
+
+test.describe("Select V2 custom display examples", () => {
+    test("updates the listbox name from the caption or explicit label", async ({
+        page,
+    }) => {
+        await Helpers.prepareBrowser("accessibility-playground", page);
+        const section = page.locator("section").filter({
+            has: page.getByRole("heading", {
+                name: "Custom SelectV2 listbox label",
+            }),
+        });
+
+        for (const { button, name } of [
+            { button: "Caption: Icon", name: "Icon" },
+            { button: "Caption: Color", name: "Color" },
+            { button: "Use explicit label", name: "Color icon choice" },
+        ]) {
+            await section
+                .getByRole("button", { name: button, exact: true })
+                .click();
+            await section.getByRole("combobox", { name, exact: true }).click();
+            const listbox = page.getByRole("listbox", { name, exact: true });
+            await expect(listbox).toBeVisible();
+            await page.keyboard.press("Escape");
+            await expect(listbox).toBeHidden();
+        }
+
+        const standard = section.getByRole("combobox", {
+            name: "Standard choice",
+            exact: true,
+        });
+        await standard.focus();
+        const standardListbox = page.getByRole("listbox");
+        await expect(standardListbox).toBeVisible();
+        const triggerId = await standard.getAttribute("id");
+        if (!triggerId) {
+            throw new Error("The standard select has no trigger ID");
+        }
+        await expect(standardListbox).toHaveAttribute(
+            "aria-labelledby",
+            triggerId
+        );
+    });
+
+    test("opens the corresponding named popup for each custom select", async ({
+        page,
+    }) => {
+        await Helpers.prepareBrowser("select-v2", page);
+        for (const { name, option } of [
+            {
+                name: "Select Item - customized options",
+                option: "Name is Item 0 and icon is",
+            },
+            {
+                name: "Select Item - saved data filter",
+                option: "All Services menu",
+            },
+        ]) {
+            const trigger = page.getByRole("combobox", { name, exact: true });
+            await trigger.scrollIntoViewIfNeeded();
+            await trigger.focus();
+            await page.keyboard.press("Space");
+            const listbox = page.getByRole("listbox", { name, exact: true });
+            await expect(listbox).toBeVisible();
+            await expect(
+                listbox.getByRole("option", { name: option, exact: true })
+            ).toBeVisible();
+            const listboxId = await listbox.getAttribute("id");
+            if (!listboxId) {
+                throw new Error("The listbox has no ID");
+            }
+            await expect(trigger).toHaveAttribute("aria-controls", listboxId);
+            await page.keyboard.press("Escape");
+            await expect(listbox).toBeHidden();
+        }
+    });
+
+    for (const { example, label, selection } of [
+        {
+            example: "customize-options",
+            label: "Select Item - customized options",
+            selection: "Item 1",
+        },
+        {
+            example: "custom-content",
+            label: "Select Item - saved data filter",
+            selection: "Unified Communication Apps",
+        },
+    ]) {
+        test(`${example} names and operates the custom select by keyboard`, async ({
+            page,
+        }) => {
+            await Helpers.prepareBrowser(`select-v2/${example}`, page);
+            const trigger = page.getByRole("combobox", { name: label });
+            await expect(trigger).toHaveAttribute("tabindex", "0");
+            await expect(trigger).toHaveAttribute("aria-disabled", "false");
+            await trigger.focus();
+            await page.keyboard.press("Space");
+
+            const listbox = page.getByRole("listbox", { name: label });
+            await expect(listbox).toBeVisible();
+            await expect(trigger).toHaveAttribute("aria-expanded", "true");
+            const listboxId = await listbox.getAttribute("id");
+            if (!listboxId) {
+                throw new Error("The listbox has no ID");
+            }
+            await expect(trigger).toHaveAttribute("aria-controls", listboxId);
+
+            await page.keyboard.press("ArrowDown");
+            await page.keyboard.press("Enter");
+            await expect(listbox).toBeHidden();
+            await expect(trigger).toBeFocused();
+            await expect(trigger).toHaveText(selection);
+            await page.keyboard.press("Space");
+            await expect(listbox).toBeVisible();
+        });
+    }
 });

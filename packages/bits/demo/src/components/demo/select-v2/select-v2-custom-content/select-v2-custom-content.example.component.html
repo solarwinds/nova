@@ -1,6 +1,8 @@
 <nui-select-v2
     placeholder="Select Item"
     i18n-placeholder
+    ariaLabel="Select Item - saved data filter"
+    i18n-ariaLabel
     class="action"
     #select
     [displayValueTemplate]="customTemplate">
@@ -39,10 +41,13 @@
 <ng-template #customTemplate let-context let-open="open">
     <div
         class="custom-container"
-        tabindex="0"
+        [attr.tabindex]="select.isDisabled ? -1 : 0"
         role="combobox"
         aria-haspopup="listbox"
+        [attr.aria-label]="select.ariaLabel"
         [attr.aria-expanded]="open"
+        [attr.aria-controls]="open ? 'nui-overlay' : null"
+        [attr.aria-disabled]="select.isDisabled"
         (keydown)="onKeyDown($event)">
         @if (context) {
         <div class="custom-input-template">

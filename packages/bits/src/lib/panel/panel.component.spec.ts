@@ -56,6 +56,7 @@ const PANE_HEADER = "DEFAULT HEADER";
             [isResizable]="isResizable"
             [orientation]="orientation"
             [heading]="heading"
+            [headingLevel]="headingLevel"
             [displacePrimaryContent]="displacePrimaryContent"
             [darkBorder]="darkBorder"
             [headerPadding]="headerPadding"
@@ -98,6 +99,7 @@ class TestAppComponent {
     headerIcon: string;
     orientation = "left";
     heading: string;
+    headingLevel: 2 | 4 = 4;
     headerIconCounter: number;
     displacePrimaryContent: boolean;
     darkBorder: boolean;
@@ -148,6 +150,26 @@ describe("components >", () => {
                 By.css(".nui-panel__center-pane .nui-panel__body")
             ).nativeElement;
             expect(centerPaneBody.textContent).toContain(CENTER_PANE_CONTENT);
+        });
+
+        it("preserves the resize label when the default heading level changes", () => {
+            testComponent.isResizable = true;
+            fixture.detectChanges();
+
+            const original: HTMLElement =
+                fixture.nativeElement.querySelector("h4");
+            const separator: HTMLElement =
+                fixture.nativeElement.querySelector(".nui-resize-gutter");
+            expect(separator.getAttribute("aria-labelledby")).toBe(original.id);
+
+            testComponent.headingLevel = 2;
+            fixture.detectChanges();
+
+            const heading: HTMLElement =
+                fixture.nativeElement.querySelector("h2");
+            expect(heading.textContent).toBe(PANE_HEADER);
+            expect(heading.id).toBe(original.id);
+            expect(separator.getAttribute("aria-labelledby")).toBe(heading.id);
         });
 
         it("should expose a labeled keyboard separator only while the panel can be resized", () => {
