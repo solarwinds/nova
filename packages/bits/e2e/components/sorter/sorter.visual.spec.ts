@@ -18,10 +18,10 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Atom } from "../../atom";
-import { test, Helpers, Animations } from "../../setup";
-import { Camera } from "../../virtual-camera/Camera";
 import { SorterAtom } from "./sorter.atom";
+import { Atom } from "../../atom";
+import { test, Helpers, Animations, expect } from "../../setup";
+import { Camera } from "../../virtual-camera/Camera";
 
 const name: string = "Sorter";
 
@@ -46,8 +46,77 @@ test.describe(`Visual tests: ${name}`, () => {
         camera = new Camera().loadFilm(page, name, "Bits");
     });
 
-    test(`${name} visual test`, async () => {
+    test(`${name} visual test`, async ({ page }) => {
         await camera.turn.on();
+
+        const assertSorterFixtureReady = async (
+            instance: SorterAtom,
+            fixtureSelector: string,
+            expectedValue: string,
+            expectedHeaders: string[],
+            expectedMenuItems: string[]
+        ): Promise<void> => {
+            const fixture = page.locator(fixtureSelector);
+            await expect(instance.sorterButton.getLocator()).toBeVisible();
+            await instance.toHaveLabel("Sorter Caption");
+            await instance.toHaveValue(expectedValue);
+
+            const headers = fixture.locator(".sorter-flex-header .header-item");
+            await expect(headers).toHaveCount(3);
+            await expect(headers).toHaveText(expectedHeaders);
+            for (let index = 0; index < 3; index++) {
+                await expect(headers.nth(index)).toBeVisible();
+            }
+
+            const rows = fixture.locator(
+                "nui-repeat .repeat-group .sorter-flex-row"
+            );
+            await expect(rows).toHaveCount(9);
+            for (let index = 0; index < 9; index++) {
+                await expect(rows.nth(index)).toBeVisible();
+            }
+            await expect(rows.first().locator(".sorter-flex-item")).toHaveText([
+                "Citizen Kane",
+                "1941",
+                "Orson Welles",
+            ]);
+            await expect(rows.last().locator(".sorter-flex-item")).toHaveText([
+                "Mulholland Dr.",
+                "2001",
+                "David Lynch",
+            ]);
+
+            await instance.toggle();
+            await instance.toBeExpanded();
+            await instance.toHaveItemCount(3);
+            await expect(instance.items).toHaveText(expectedMenuItems);
+            for (let index = 0; index < 3; index++) {
+                await expect(instance.itemByIndex(index)).toBeVisible();
+            }
+            await instance.toggle();
+            await instance.toBeCollapsed();
+        };
+
+        await assertSorterFixtureReady(
+            sorter,
+            "nui-sorter-recommended-usage-visual-test",
+            "Year",
+            [
+                "LongColumnNameForTitleLongColumnNameForTitle",
+                "Year",
+                "Director",
+            ],
+            ["LongColumnNameForTitleLongColumnNameForTitle", "Year", "Director"]
+        );
+        await assertSorterFixtureReady(
+            sorterLegacyStringInput,
+            "nui-sorter-legacy-string-input-usage-visual-test",
+            "year",
+            ["Title", "Year", "Director"],
+            ["title", "year", "director"]
+        );
+        await Helpers.clickOnEmptySpace();
+
         await camera.say.cheese(`Default`);
 
         await sorter.sorterButton.click();

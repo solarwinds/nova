@@ -18,10 +18,10 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Atom } from "../../atom";
-import { test, Helpers, Animations } from "../../setup";
-import { Camera } from "../../virtual-camera/Camera";
 import { MenuAtom } from "./menu.atom";
+import { Atom } from "../../atom";
+import { test, Helpers, Animations, expect } from "../../setup";
+import { Camera } from "../../virtual-camera/Camera";
 
 const name: string = "Menu";
 
@@ -74,15 +74,35 @@ test.describe(`Visual tests: ${name}`, () => {
         camera = new Camera().loadFilm(page, name, "Bits");
     });
 
-    test(`${name} visual test`, async () => {
+    test(`${name} visual test`, async ({ page }) => {
         await camera.turn.on();
         await camera.say.cheese(`Default`);
+
+        const menuButton = menuBasic.getMenuButton().getLocator();
+        await menuButton.focus();
+        await Helpers.pressKey("ArrowDown");
+        await expect(menuButton).toHaveAttribute("aria-controls", /.+/);
+        const menuContentId = await menuButton.getAttribute("aria-controls");
+        expect(menuContentId).toBeTruthy();
+        const menuContent = page.locator(`#${menuContentId}`);
+        const keyboardActiveItem = menuBasic.getMenuItemByIndex(0).getLocator();
+        await expect(menuContent).toBeFocused();
+        await expect(keyboardActiveItem).toContainClass(
+            "nui-menu-item--active"
+        );
+        await expect(keyboardActiveItem).not.toHaveCSS("box-shadow", "none");
+        await camera.say.cheese("Keyboard focus indicator");
+        await Helpers.pressKey("Escape");
+        await menuBasic.isMenuClosed();
+        await expect(menuButton).toBeFocused();
 
         await menuBasic.mouseDownOnMenuButton();
         await camera.say.cheese(`Mouse down effect`);
 
         await menuBasic.mouseUp();
-        await menuBasic.getMenuItemByIndex(2).hover();
+        const hoveredMenuItem = menuBasic.getMenuItemByIndex(2).getLocator();
+        await hoveredMenuItem.hover();
+        await expect(hoveredMenuItem).toHaveCSS("box-shadow", "none");
         await camera.say.cheese(
             `Basic menu aligned top-left toggled. Edge detection worked fine`
         );

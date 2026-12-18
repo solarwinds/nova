@@ -18,9 +18,9 @@
 //  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //  THE SOFTWARE.
 
-import { Atom } from "../../atom";
-import { test, Helpers, Animations } from "../../setup";
 import { ButtonAtom } from "./button.atom";
+import { Atom } from "../../atom";
+import { test, Helpers, Animations, expect } from "../../setup";
 import { Camera } from "../../virtual-camera/Camera";
 
 const name: string = "Button";
@@ -30,6 +30,7 @@ test.describe(`Visual tests: ${name}`, () => {
     let basicButton: ButtonAtom;
     let primaryButton: ButtonAtom;
     let actionButton: ButtonAtom;
+    let linkButton: ButtonAtom;
 
     test.beforeEach(async ({ page }) => {
         await Helpers.prepareBrowser("button/button-visual-test", page);
@@ -37,6 +38,7 @@ test.describe(`Visual tests: ${name}`, () => {
         basicButton = Atom.find<ButtonAtom>(ButtonAtom, "basic-button");
         primaryButton = Atom.find<ButtonAtom>(ButtonAtom, "primary-button");
         actionButton = Atom.find<ButtonAtom>(ButtonAtom, "action-button");
+        linkButton = Atom.find<ButtonAtom>(ButtonAtom, "link-button");
 
         camera = new Camera().loadFilm(page, name, "Bits");
     });
@@ -44,6 +46,25 @@ test.describe(`Visual tests: ${name}`, () => {
     test(`${name} visual test`, async () => {
         await camera.turn.on();
         await camera.say.cheese(`Default`);
+
+        await linkButton.hover();
+        await expect(linkButton.getLocator()).toHaveCSS(
+            "text-decoration-line",
+            "underline"
+        );
+        await camera.say.cheese("Hover on link button");
+
+        await Helpers.page.mouse.move(0, 0);
+        await basicButton.getLocator().focus();
+        await Helpers.page.keyboard.press("Tab");
+        await expect(linkButton.getLocator()).toBeFocused();
+        expect(
+            await linkButton
+                .getLocator()
+                .evaluate(button => button.matches(":focus-visible"))
+        ).toBe(true);
+        await camera.say.cheese("Keyboard focus on link button");
+        await Helpers.clickOnEmptySpace();
 
         await basicButton.hover();
         await camera.say.cheese(`Hover on basic button`);
@@ -64,6 +85,8 @@ test.describe(`Visual tests: ${name}`, () => {
 
         await actionButton.mouseDown();
         await camera.say.cheese(`After action button mouse down`);
+        await actionButton.mouseUp();
+        await Helpers.clickOnEmptySpace();
 
         await Helpers.switchDarkTheme("on");
         await camera.say.cheese("Dark theme");
