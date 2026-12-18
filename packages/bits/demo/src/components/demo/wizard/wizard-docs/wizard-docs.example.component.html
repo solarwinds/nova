@@ -130,9 +130,17 @@
     <nui-wizard-dynamic-remove-example></nui-wizard-dynamic-remove-example>
 </nui-example-wrapper>
 <h2>Additional button in footer example</h2>
-<p>You are able to provide additional button in footer of wizard.</p>
 <p>
-    To do it you should provide nui-button as a content of nui-wizard component.
+    Use the public <code>nuiWizardFooterAction</code> directive to project a
+    custom action into the wizard footer before Cancel. The legacy behavior of
+    projecting any <code>nui-button</code> child is still supported.
+</p>
+<p>
+    Apply <code>nuiWizardFooterAction</code> to a button or other focusable
+    control inside <code>nui-wizard</code>; no wizard-internal classes are
+    required. Native disabled controls are skipped by the browser's tab order.
+    While the current step is busy, Back, Next, and Finish are removed from the
+    tab order without changing their click behavior.
 </p>
 <nui-example-wrapper
     filenamePrefix="wizard-additional-button"

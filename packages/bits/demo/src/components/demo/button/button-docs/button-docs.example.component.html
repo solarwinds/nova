@@ -35,9 +35,15 @@
 <p>
     To override the default display style, set the
     <code>displayStyle</code> input to one of the following string values:
-    <code>'primary'</code>, <code>'action'</code>, or
-    <code>'destructive'</code>.
+    <code>'primary'</code>, <code>'action'</code>, <code>'destructive'</code>,
+    or <code>'link'</code>.
 </p>
+
+<p>
+    The <code>'link'</code> style displays a compact native button like a text
+    link. Use it for actions, not navigation:
+</p>
+<pre><code>&lt;button nui-button type="button" displayStyle="link"&gt;1 client&lt;/button&gt;</code></pre>
 
 <nui-example-wrapper
     filenamePrefix="button-display-style-primary"

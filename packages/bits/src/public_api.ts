@@ -59,6 +59,7 @@ export { MenuOptionComponent } from "./lib/menu/menu-item/menu-option/menu-optio
 export { MenuPopupComponent } from "./lib/menu/menu-popup/menu-popup.component";
 export { MenuSwitchComponent } from "./lib/menu/menu-item/menu-switch/menu-switch.component";
 export { WizardStepComponent } from "./lib/wizard/wizard-step.component";
+export { WizardFooterActionDirective } from "./lib/wizard/wizard-footer-action.directive";
 export { WizardComponent } from "./lib/wizard/wizard.component";
 export { ToastComponent } from "./lib/toast/toast.component";
 export { PopupDeprecatedComponent } from "./lib/popup/popup.component";

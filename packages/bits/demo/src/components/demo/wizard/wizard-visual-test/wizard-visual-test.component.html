@@ -2,6 +2,9 @@
     <h3>Basic Wizard</h3>
     <ng-template #step1>
         <p>Contents of the step 1</p>
+        <button nui-button type="button" id="nui-demo-wizard-body-action">
+            Step content action
+        </button>
     </ng-template>
     <ng-template #step2>
         <p>Contents of the step 2</p>
@@ -52,7 +55,7 @@
         </button>
     </ng-template>
 
-    <nui-wizard #wizardComponent id="nui-demo-wizard">
+    <nui-wizard #wizardComponent id="nui-demo-wizard" finishText="Finish">
         <nui-wizard-step
             id="nui-demo-wizard-step1"
             [title]="'First'"
@@ -65,7 +68,11 @@
             id="nui-demo-wizard-step3"
             [title]="'Summary'"
             [stepTemplate]="step3"></nui-wizard-step>
-        <button nui-button type="button" id="nui-demo-additional-button">
+        <button
+            nui-button
+            nuiWizardFooterAction
+            type="button"
+            id="nui-demo-additional-button">
             Additional button
         </button>
     </nui-wizard>

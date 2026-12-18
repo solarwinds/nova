@@ -131,6 +131,59 @@ test.describe("USERCONTROL Wizard >", () => {
     });
 
     test.describe("by default", () => {
+        test("keeps projected footer actions in natural forward and reverse tab order", async ({
+            page,
+        }) => {
+            await Helpers.prepareBrowser("wizard/wizard-visual-test", page);
+
+            const host = page.locator("#nui-demo-wizard");
+            const footer = host.locator(".nui-wizard__footer");
+            const footerButtons = footer.locator("button");
+            const customAction = host.locator("#nui-demo-additional-button");
+            const bodyAction = host.locator("#nui-demo-wizard-body-action");
+
+            await expect(footerButtons).toHaveText([
+                "Additional button",
+                "Cancel",
+                "Next",
+            ]);
+
+            await customAction.focus();
+            await page.keyboard.press("Tab");
+            await expect(
+                footer.locator(".nui-wizard__cancel-button")
+            ).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(
+                footer.locator(".nui-wizard__next-button")
+            ).toBeFocused();
+            await page.keyboard.press("Shift+Tab");
+            await expect(
+                footer.locator(".nui-wizard__cancel-button")
+            ).toBeFocused();
+            await page.keyboard.press("Shift+Tab");
+            await expect(customAction).toBeFocused();
+            await page.keyboard.press("Shift+Tab");
+            await expect(bodyAction).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(customAction).toBeFocused();
+
+            await footer.locator(".nui-wizard__next-button").click();
+            await expect(footerButtons).toHaveText([
+                "Additional button",
+                "Cancel",
+                "Back",
+                "Next",
+            ]);
+            await footer.locator(".nui-wizard__next-button").click();
+            await expect(footerButtons).toHaveText([
+                "Additional button",
+                "Cancel",
+                "Back",
+                "Finish",
+            ]);
+        });
+
         test("keeps the active panel named when its first or last tab is hidden", async ({
             page,
         }) => {

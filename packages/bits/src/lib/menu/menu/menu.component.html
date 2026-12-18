@@ -29,6 +29,8 @@
     <div
         #menuContent
         popupAreaContent
+        class="nui-menu-content"
+        [class.nui-menu-content--keyboard-mode]="keyboardMode"
         [id]="popupContentId"
         role="menu"
         tabindex="-1"

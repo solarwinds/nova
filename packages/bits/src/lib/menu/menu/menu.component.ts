@@ -184,6 +184,11 @@ export class MenuComponent implements AfterViewInit, OnChanges, OnDestroy {
                     this.keyControlService.handleToggleKeyup(event)
             ),
             this.renderer.listen(
+                this.menuToggle.nativeElement,
+                "pointerdown",
+                () => this.keyControlService.handlePointerInteraction()
+            ),
+            this.renderer.listen(
                 this.menuContent.nativeElement,
                 "keydown",
                 this.handleMenuKeydown
@@ -194,6 +199,11 @@ export class MenuComponent implements AfterViewInit, OnChanges, OnDestroy {
                 (event: MouseEvent) =>
                     this.keyControlService.handleItemClick(event),
                 { capture: true }
+            ),
+            this.renderer.listen(
+                this.menuContent.nativeElement,
+                "pointerenter",
+                () => this.keyControlService.handlePointerInteraction()
             )
         );
         // Monitor focus changes for accessibility purposes
@@ -281,6 +291,10 @@ export class MenuComponent implements AfterViewInit, OnChanges, OnDestroy {
         const activeItem =
             this.keyControlService.keyboardEventsManager?.activeItem;
         return activeItem?.menuItem?.nativeElement.id || activeItem?.id || null;
+    }
+
+    public get keyboardMode(): boolean {
+        return this.keyControlService.keyboardMode;
     }
 
     public isJustified(): boolean {

@@ -174,6 +174,37 @@ describe("components >", () => {
             it(`should map 'iconColor' to '' if iconColor is not set`, () => {
                 expect(subject.iconColor).toEqual("");
             });
+
+            it("should apply only the class for the selected display style", () => {
+                const button = fixture.nativeElement.querySelector("button");
+                expect(button.classList.contains("btn-default")).toBe(true);
+                const displayStyles = [
+                    { value: "default", className: "btn-default" },
+                    { value: "primary", className: "btn-primary" },
+                    { value: "action", className: "btn-action" },
+                    { value: "destructive", className: "btn-destructive" },
+                    { value: "link", className: "btn-link" },
+                ];
+                const styleClasses = [
+                    "btn-default",
+                    "btn-primary",
+                    "btn-action",
+                    "btn-destructive",
+                    "btn-link",
+                ];
+
+                displayStyles.forEach(({ value, className }) => {
+                    subject.displayStyle = value;
+                    fixture.detectChanges();
+
+                    expect(button.classList.contains(className)).toBe(true);
+                    expect(
+                        styleClasses.filter(styleClass =>
+                            button.classList.contains(styleClass)
+                        )
+                    ).toEqual([className]);
+                });
+            });
         });
 
         describe("logging >", () => {

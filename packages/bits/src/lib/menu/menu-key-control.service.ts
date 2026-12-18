@@ -52,6 +52,7 @@ export class MenuKeyControlService implements OnDestroy {
     public keyControlItemsSource: boolean = false;
     public keyboardEventsManager: ActiveDescendantKeyManager<MenuItemBaseComponent>;
     public menuOpenListenerSubscription: Subscription;
+    public keyboardMode = false;
     private keyboardEventsSubscription: Subscription;
     private _scrollContainer: ElementRef;
     private pendingInitialActivation: "first" | "last" | null = null;
@@ -111,6 +112,19 @@ export class MenuKeyControlService implements OnDestroy {
     }
 
     public handleKeydown(event: KeyboardEvent): void {
+        if (
+            event.code === KEYBOARD_CODE.ARROW_DOWN ||
+            event.code === KEYBOARD_CODE.ARROW_UP ||
+            event.code === KEYBOARD_CODE.HOME ||
+            event.code === KEYBOARD_CODE.END ||
+            event.code === KEYBOARD_CODE.PAGE_DOWN ||
+            event.code === KEYBOARD_CODE.PAGE_UP ||
+            event.code === KEYBOARD_CODE.ENTER ||
+            event.code === KEYBOARD_CODE.SPACE
+        ) {
+            this.keyboardMode = true;
+        }
+
         if (event.code === KEYBOARD_CODE.ESCAPE && !event.repeat) {
             this.suppressEscapeKeyup = false;
         }
@@ -131,7 +145,15 @@ export class MenuKeyControlService implements OnDestroy {
         this.keyboardEventsManager.setActiveItem(index);
     }
 
+    public handlePointerInteraction(): void {
+        this.keyboardMode = false;
+    }
+
     public handleItemClick(event: MouseEvent): void {
+        if (event.detail > 0) {
+            this.handlePointerInteraction();
+        }
+
         if (!(event.target instanceof Node)) {
             return;
         }

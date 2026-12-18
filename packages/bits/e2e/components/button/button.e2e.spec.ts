@@ -31,6 +31,8 @@ test.describe("USERCONTROL Button >", () => {
     let primaryLargePlusIconBtn: ButtonAtom;
     let primaryLargePlusIconBusyBtn: ButtonAtom;
     let upBtn: ButtonAtom;
+    let linkBtn: ButtonAtom;
+    let disabledLinkBtn: ButtonAtom;
     let unlimitedWidthBtn: ButtonAtom;
     test.beforeEach(async ({ page }) => {
         await Helpers.prepareBrowser("button/button-test", page);
@@ -63,6 +65,11 @@ test.describe("USERCONTROL Button >", () => {
             "nui-demo-primary-large-plus-icon-busy-btn"
         );
         upBtn = Atom.find<ButtonAtom>(ButtonAtom, "nui-demo-up-btn");
+        linkBtn = Atom.find<ButtonAtom>(ButtonAtom, "nui-demo-link-btn");
+        disabledLinkBtn = Atom.find<ButtonAtom>(
+            ButtonAtom,
+            "nui-demo-disabled-link-btn"
+        );
         unlimitedWidthBtn = Atom.find<ButtonAtom>(
             ButtonAtom,
             "nui-demo-long-text-btn",
@@ -93,6 +100,76 @@ test.describe("USERCONTROL Button >", () => {
 
     test("should have 'btn-default' css class if 'displayStyle' prop is not defined", async () => {
         await defaultBtnWithIcon.toContainClass("btn-default");
+    });
+
+    test("should display the link style as a compact native button", async () => {
+        const element = linkBtn.getLocator();
+        await linkBtn.toContainClass("btn-link");
+        await linkBtn.toNotContainClass("btn-default");
+        await expect(element).toBeEnabled();
+        await expect(element).toHaveJSProperty("tagName", "BUTTON");
+        await expect(element).toHaveCSS("appearance", "none");
+        await expect(element).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        await expect(element).toHaveCSS("border-top-style", "none");
+        await expect(element).toHaveCSS("border-top-width", "0px");
+        await expect(element).toHaveCSS("padding", "0px");
+        await expect(element).toHaveCSS("min-width", "0px");
+        await expect(element).toHaveCSS("font-size", "13px");
+        await expect(element).toHaveCSS("font-weight", "400");
+        await expect(element).toHaveCSS("line-height", "18px");
+    });
+
+    test("should underline on hover and retain visible keyboard focus", async () => {
+        const element = linkBtn.getLocator();
+        const linkColor = await element.evaluate(
+            button => getComputedStyle(button).color
+        );
+        await element.hover();
+        await expect(element).toHaveCSS("text-decoration-line", "underline");
+        await expect(element).toHaveCSS("color", linkColor);
+
+        await upBtn.getLocator().focus();
+        await Helpers.page.keyboard.press("Tab");
+        await expect(element).toBeFocused();
+        expect(
+            await element.evaluate(button => button.matches(":focus-visible"))
+        ).toBe(true);
+        expect(
+            await element.evaluate(button => getComputedStyle(button).boxShadow)
+        ).not.toBe("none");
+
+        const resultSpan = Helpers.page.locator("#nui-demo-click-results");
+        const count = Number(await resultSpan.textContent());
+        await Helpers.page.keyboard.press("Enter");
+        await expect(resultSpan).toHaveText(String(count + 1));
+    });
+
+    test("should prevent activation and use disabled text styling", async () => {
+        const element = disabledLinkBtn.getLocator();
+        await expect(element).toBeDisabled();
+        const enabledColor = await linkBtn
+            .getLocator()
+            .evaluate(button => getComputedStyle(button).color);
+        const disabledColor = await element.evaluate(
+            button => getComputedStyle(button).color
+        );
+        expect(disabledColor).not.toBe(enabledColor);
+
+        await Helpers.switchDarkTheme("on");
+        const darkEnabledColor = await linkBtn
+            .getLocator()
+            .evaluate(button => getComputedStyle(button).color);
+        const darkDisabledColor = await element.evaluate(
+            button => getComputedStyle(button).color
+        );
+        expect(darkEnabledColor).not.toBe(enabledColor);
+        expect(darkDisabledColor).not.toBe(disabledColor);
+        expect(darkDisabledColor).not.toBe(darkEnabledColor);
+
+        const resultSpan = Helpers.page.locator("#nui-demo-click-results");
+        const count = await resultSpan.textContent();
+        await element.evaluate((button: HTMLButtonElement) => button.click());
+        await expect(resultSpan).toHaveText(count ?? "");
     });
 
     test("should not override user classes in host element with its own classes", async () => {

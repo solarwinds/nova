@@ -111,10 +111,11 @@ test.describe("USERCONTROL Menu", () => {
             await expect(option).toHaveAttribute("aria-checked", "true");
             await expect(input).toBeHidden();
             await expect(option.getByRole("checkbox")).toHaveCount(0);
-            await expect(option).not.toHaveCSS("box-shadow", "none");
+            await expect(option).toHaveCSS("box-shadow", "none");
 
             await Helpers.pressKey("Space");
             await expect(option).toHaveAttribute("aria-checked", "false");
+            await expect(option).not.toHaveCSS("box-shadow", "none");
             await Helpers.pressKey("Enter");
             await expect(option).toHaveAttribute("aria-checked", "true");
             await expect(menuContent).toBeFocused();
@@ -248,6 +249,91 @@ test.describe("USERCONTROL Menu", () => {
             await Helpers.pressKey("Escape");
             await menu.isMenuClosed();
             await expect(button).toBeFocused();
+        });
+
+        test("shows one keyboard focus indicator on the active item, not the menu container", async () => {
+            const button = menu.getMenuButton().getLocator();
+            await button.focus();
+            await Helpers.pressKey("ArrowDown");
+            const menuContent = await menuContentOf(menu);
+
+            await expect(menuContent).toBeFocused();
+            await expect(menuContent).toHaveCSS("outline-style", "none");
+
+            const countFocusIndicators = async () =>
+                menuContent
+                    .locator(".nui-menu-item:not(.nui-menu-item--header)")
+                    .evaluateAll(
+                        items =>
+                            items.filter(
+                                item =>
+                                    getComputedStyle(item).boxShadow !== "none"
+                            ).length
+                    );
+
+            expect(await countFocusIndicators()).toBe(1);
+            await Helpers.pressKey("ArrowDown");
+            expect(await countFocusIndicators()).toBe(1);
+
+            const activeDescendantId = await menuContent.getAttribute(
+                "aria-activedescendant"
+            );
+            expect(activeDescendantId).toBeTruthy();
+            await expect(
+                menuContent.locator(`[id="${activeDescendantId}"]`)
+            ).toHaveCount(1);
+        });
+
+        test("resets keyboard focus styling before a mouse-reopened menu is shown", async () => {
+            const button = menu.getMenuButton().getLocator();
+            await button.focus();
+            await Helpers.pressKey("ArrowDown");
+
+            const menuContent = await menuContentOf(menu);
+            const activeItem = menu.getMenuItemByIndex(0).getLocator();
+            await expect(activeItem).not.toHaveCSS("box-shadow", "none");
+
+            await Helpers.pressKey("Escape");
+            await menu.isMenuClosed();
+
+            await button.click();
+            await menu.isMenuOpened();
+            await expect(menuContent).not.toContainClass(
+                "nui-menu-content--keyboard-mode"
+            );
+
+            const option = menu
+                .getMenuItemByContainingText("Menu Item1")
+                .getLocator();
+            await option.click();
+            await expect(option).toContainClass("nui-menu-item--active");
+            await expect(option).toHaveCSS("box-shadow", "none");
+            await expect(menuContent).toBeFocused();
+            await expect(menuContent).toHaveCSS("outline-style", "none");
+        });
+
+        test("does not show a keyboard focus indicator after mouse click and preserves hover styling", async () => {
+            await menu.toggleMenu();
+            const option = menu
+                .getMenuItemByContainingText("Menu Item1")
+                .getLocator();
+            const nextOption = menu
+                .getMenuItemByContainingText("Menu Item2")
+                .getLocator();
+            await option.click();
+
+            const menuContent = await menuContentOf(menu);
+            await expect(menuContent).toBeFocused();
+            await expect(menuContent).toHaveCSS("outline-style", "none");
+            await expect(option).toContainClass("nui-menu-item--active");
+            await expect(option).toHaveCSS("box-shadow", "none");
+
+            await nextOption.hover();
+            await expect(nextOption).toHaveCSS("box-shadow", "none");
+            const hoverBackground = await nextOption.evaluate(
+                item => getComputedStyle(item).backgroundColor
+            );
+            expect(hoverBackground).not.toBe("rgba(0, 0, 0, 0)");
         });
 
         test("should transfer focus to the menu when switching from mouse to keyboard", async () => {
@@ -390,10 +476,17 @@ test.describe("USERCONTROL Menu", () => {
                 await Helpers.pressKey("Tab");
                 await Helpers.pressKey("Enter");
                 await menu.isMenuOpened();
+                const menuContent = await menuContentOf(menu);
+                await expect(menuContent).toBeFocused();
                 // First menu item should be active
-                await expect(
-                    menu.getMenuItemByIndex(0).getLocator()
-                ).toContainClass("nui-menu-item--active");
+                const firstItem = menu.getMenuItemByIndex(0).getLocator();
+                await expect(firstItem).toContainClass("nui-menu-item--active");
+                await expect(menuContent).toHaveAttribute(
+                    "aria-activedescendant",
+                    (await firstItem
+                        .locator('[role="menuitem"]')
+                        .getAttribute("id"))!
+                );
                 // ENTER on active menu item should close menu
                 await Helpers.pressKey("Enter");
                 await menu.isMenuClosed();
@@ -404,10 +497,17 @@ test.describe("USERCONTROL Menu", () => {
                 await Helpers.pressKey("Tab");
                 await Helpers.pressKey("Space");
                 await menu.isMenuOpened();
+                const menuContent = await menuContentOf(menu);
+                await expect(menuContent).toBeFocused();
                 // First menu item should be active
-                await expect(
-                    menu.getMenuItemByIndex(0).getLocator()
-                ).toContainClass("nui-menu-item--active");
+                const firstItem = menu.getMenuItemByIndex(0).getLocator();
+                await expect(firstItem).toContainClass("nui-menu-item--active");
+                await expect(menuContent).toHaveAttribute(
+                    "aria-activedescendant",
+                    (await firstItem
+                        .locator('[role="menuitem"]')
+                        .getAttribute("id"))!
+                );
                 // SPACE on active menu item should close menu
                 await Helpers.pressKey("Space");
                 await menu.isMenuClosed();
@@ -418,10 +518,18 @@ test.describe("USERCONTROL Menu", () => {
                 await menu.getMenuButton().getLocator().focus();
                 await Helpers.pressKey("ArrowDown");
                 await menu.isMenuOpened();
+                const menuContent = await menuContentOf(menu);
+                await expect(menuContent).toBeFocused();
                 // First menu item should be active
+                const firstItem = menu.getMenuItemByIndex(0).getLocator();
+                await expect(firstItem).toContainClass("nui-menu-item--active");
+                const activeDescendantId = await menuContent.getAttribute(
+                    "aria-activedescendant"
+                );
+                expect(activeDescendantId).toBeTruthy();
                 await expect(
-                    menu.getMenuItemByIndex(0).getLocator()
-                ).toContainClass("nui-menu-item--active");
+                    menuContent.locator(`[id="${activeDescendantId}"]`)
+                ).toHaveCount(1);
                 await menu.toggleMenu(); // cleanup
             });
 
@@ -430,11 +538,21 @@ test.describe("USERCONTROL Menu", () => {
                 await menu.getMenuButton().getLocator().focus();
                 await Helpers.pressKey("ArrowUp");
                 await menu.isMenuOpened();
+                const menuContent = await menuContentOf(menu);
+                await expect(menuContent).toBeFocused();
                 // Last menu item should be active
                 const itemCount = await menu.getAllMenuItems().count();
+                const lastItem = menu
+                    .getMenuItemByIndex(itemCount - 1)
+                    .getLocator();
+                await expect(lastItem).toContainClass("nui-menu-item--active");
+                const activeDescendantId = await menuContent.getAttribute(
+                    "aria-activedescendant"
+                );
+                expect(activeDescendantId).toBeTruthy();
                 await expect(
-                    menu.getMenuItemByIndex(itemCount - 1).getLocator()
-                ).toContainClass("nui-menu-item--active");
+                    menuContent.locator(`[id="${activeDescendantId}"]`)
+                ).toHaveCount(1);
                 await menu.toggleMenu(); // cleanup
             });
 
@@ -503,7 +621,15 @@ test.describe("USERCONTROL Menu", () => {
                     );
                 });
 
-                test("should select and close menu when selecting menu action item", async () => {
+                test("should activate and close menu when selecting menu action item", async ({
+                    page,
+                }) => {
+                    const actions: string[] = [];
+                    page.on("console", message => {
+                        if (message.text() === "Action Done") {
+                            actions.push(message.text());
+                        }
+                    });
                     await menu.isMenuOpened();
                     await Helpers.pressKey("ArrowDown");
                     await expect(
@@ -511,6 +637,7 @@ test.describe("USERCONTROL Menu", () => {
                     ).toContainClass("nui-menu-item--active");
                     await Helpers.pressKey("Enter");
                     await menu.isMenuClosed();
+                    expect(actions).toHaveLength(1);
                 });
 
                 test("should check and uncheck checkbox and properly handle disabled menu items", async () => {
@@ -578,10 +705,11 @@ test.describe("USERCONTROL Menu", () => {
                 await expect(option).toHaveAttribute("aria-checked", "true");
                 await expect(option.getByRole("checkbox")).toHaveCount(0);
                 await Helpers.switchDarkTheme("on");
-                await expect(option).not.toHaveCSS("box-shadow", "none");
+                await expect(option).toHaveCSS("box-shadow", "none");
 
                 await Helpers.pressKey("Space");
                 await expect(option).toHaveAttribute("aria-checked", "false");
+                await expect(option).not.toHaveCSS("box-shadow", "none");
                 await Helpers.pressKey("ArrowDown");
                 await expect(nextOption).toContainClass(
                     "nui-menu-item--active"

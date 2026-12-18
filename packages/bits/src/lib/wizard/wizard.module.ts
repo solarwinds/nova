@@ -20,6 +20,7 @@
 
 import { NgModule } from "@angular/core";
 
+import { WizardFooterActionDirective } from "./wizard-footer-action.directive";
 import { WizardStepComponent } from "./wizard-step.component";
 import { WizardComponent } from "./wizard.component";
 import { NuiCommonModule } from "../../common/common.module";
@@ -33,6 +34,7 @@ import { NuiSpinnerModule } from "../spinner/spinner.module";
  */
 @NgModule({
     imports: [
+        WizardFooterActionDirective,
         NuiCommonModule,
         NuiButtonModule,
         NuiBusyModule,
@@ -40,7 +42,11 @@ import { NuiSpinnerModule } from "../spinner/spinner.module";
         NuiSpinnerModule,
     ],
     declarations: [WizardComponent, WizardStepComponent],
-    exports: [WizardComponent, WizardStepComponent],
+    exports: [
+        WizardComponent,
+        WizardStepComponent,
+        WizardFooterActionDirective,
+    ],
     providers: [],
 })
 export class NuiWizardModule {}

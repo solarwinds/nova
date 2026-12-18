@@ -14,7 +14,7 @@
                     *ngIf="!item.removed"
                     [hidden]="item.hidden"
                     [type]="item.itemClass"
-                    (click)="handleClick(item)">
+                    (actionDone)="handleClick(item)">
                     <ng-container>
                         {{ getDisplayValue(item) }}
                     </ng-container>
