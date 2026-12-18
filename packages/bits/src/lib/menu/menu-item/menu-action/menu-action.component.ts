@@ -115,7 +115,9 @@ export class MenuActionComponent extends MenuItemBaseComponent {
         return this.type === "destructive" ? "red" : "";
     }
 
-    public doAction(): void {
-        this.menuItem.nativeElement.click();
+    public doAction(event?: MouseEvent | KeyboardEvent): void {
+        if (event) {
+            this.handleClick(event);
+        }
     }
 }

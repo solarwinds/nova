@@ -54,6 +54,20 @@ describe("components >", () => {
                 expect(mockEvent.preventDefault).toHaveBeenCalled();
                 expect(mockEvent.stopPropagation).not.toHaveBeenCalled();
             });
+
+            it("should preserve the keyboard event when activated by the key control service", () => {
+                const event = new KeyboardEvent("keydown", {
+                    key: "Enter",
+                    code: "Enter",
+                });
+                const activated = spyOn(menuAction.activated, "emit");
+                const actionDone = spyOn(menuAction.actionDone, "emit");
+
+                menuAction.doAction(event);
+
+                expect(activated).toHaveBeenCalledOnceWith(event);
+                expect(actionDone).toHaveBeenCalledTimes(1);
+            });
         });
     });
 });
