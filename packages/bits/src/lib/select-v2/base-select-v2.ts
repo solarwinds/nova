@@ -142,7 +142,10 @@ export abstract class BaseSelectV2
 
     /** Input to set aria label text */
     @Input() public get ariaLabel(): string {
-        return this._ariaLabel || this.formFieldCaption || "";
+        if (this._ariaLabel?.trim()) {
+            return this._ariaLabel;
+        }
+        return this.formFieldCaption?.trim() ? this.formFieldCaption : "";
     }
 
     // changing the value with regular @Input doesn't trigger change detection
