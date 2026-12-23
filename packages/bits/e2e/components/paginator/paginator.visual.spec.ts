@@ -112,7 +112,7 @@ test.describe(`Visual tests: ${name}`, () => {
             .getAttribute("id");
         await expect(
             Helpers.page.locator(
-                `.nui-overlay[role="listbox"][aria-labelledby="${selectTriggerId}"]`
+                `.nui-overlay[role="listbox"][data-nui-overlay-owner="${selectTriggerId}"]`
             )
         ).toBeVisible();
 

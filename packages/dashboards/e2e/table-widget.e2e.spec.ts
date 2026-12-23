@@ -77,7 +77,7 @@ test("selects a table data source by mouse inside the configurator", async ({
 
     const triggerId = await trigger.getAttribute("id");
     const listbox = page.locator(
-        `[role="listbox"][aria-labelledby="${triggerId}"]`
+        `[role="listbox"][data-nui-overlay-owner="${triggerId}"]`
     );
     await trigger.click();
     await listbox
