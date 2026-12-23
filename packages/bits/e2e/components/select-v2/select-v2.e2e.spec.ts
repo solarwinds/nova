@@ -236,7 +236,7 @@ test.describe("USERCONTROL Select V2 >", () => {
                 }
 
                 const popup = Helpers.page.locator(
-                    `.nui-overlay[aria-labelledby="${triggerId}"]`
+                    `.nui-overlay[data-nui-overlay-owner="${triggerId}"]`
                 );
                 await popup.evaluate(element => {
                     const button = document.createElement("button");
@@ -289,6 +289,8 @@ test.describe("Select V2 custom display examples", () => {
             { button: "Caption: Icon", name: "Icon" },
             { button: "Caption: Color", name: "Color" },
             { button: "Use explicit label", name: "Color icon choice" },
+            // Clearing the explicit label restores the caption.
+            { button: "Caption: Color", name: "Color" },
         ]) {
             await section
                 .getByRole("button", { name: button, exact: true })
@@ -300,21 +302,34 @@ test.describe("Select V2 custom display examples", () => {
             await expect(listbox).toBeHidden();
         }
 
+        await expect(section.locator("nui-form-field label")).toHaveText(
+            "Color"
+        );
+        const custom = section.getByRole("combobox", {
+            name: "Color",
+            exact: true,
+        });
+        await custom.click();
+        const customListbox = page.getByRole("listbox", {
+            name: "Color",
+            exact: true,
+        });
+        await customListbox.getByRole("option", { name: "One" }).click();
+        await expect(custom).toHaveText("One");
+        await custom.click();
+        await expect(customListbox).toBeVisible();
+        await page.keyboard.press("Escape");
+
         const standard = section.getByRole("combobox", {
             name: "Standard choice",
             exact: true,
         });
         await standard.focus();
-        const standardListbox = page.getByRole("listbox");
+        const standardListbox = page.getByRole("listbox", {
+            name: "Standard choice",
+            exact: true,
+        });
         await expect(standardListbox).toBeVisible();
-        const triggerId = await standard.getAttribute("id");
-        if (!triggerId) {
-            throw new Error("The standard select has no trigger ID");
-        }
-        await expect(standardListbox).toHaveAttribute(
-            "aria-labelledby",
-            triggerId
-        );
     });
 
     test("opens the corresponding named popup for each custom select", async ({

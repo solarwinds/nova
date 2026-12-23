@@ -238,7 +238,7 @@ describe("components >", () => {
             wrapper.detectChanges();
             tick();
             const listbox = document.querySelector<HTMLElement>(
-                ".nui-overlay[role='listbox']"
+                `.nui-overlay[role='listbox'][data-nui-overlay-owner='${select.triggerId}']`
             );
             expect(listbox?.getAttribute("aria-label")).toBe("Icon");
             expect(listbox?.hasAttribute("aria-labelledby")).toBeFalse();
@@ -256,7 +256,7 @@ describe("components >", () => {
             wrapper.destroy();
         }));
 
-        it("uses an explicit label for a custom listbox and preserves the default trigger fallback", fakeAsync(() => {
+        it("uses an explicit label and preserves the legacy fallback when no label is supplied", fakeAsync(() => {
             const wrapper = TestBed.createComponent(
                 SelectV2WrapperWithCustomTriggerComponent
             );
@@ -269,7 +269,7 @@ describe("components >", () => {
             wrapper.detectChanges();
             tick();
             const listbox = document.querySelector<HTMLElement>(
-                ".nui-overlay[role='listbox']"
+                `.nui-overlay[role='listbox'][data-nui-overlay-owner='${select.triggerId}']`
             );
             expect(listbox?.getAttribute("aria-label")).toBe("Icon");
             expect(listbox?.hasAttribute("aria-labelledby")).toBeFalse();
@@ -288,7 +288,52 @@ describe("components >", () => {
             ).toBeTruthy();
 
             wrapper.componentInstance.useCustomTrigger = false;
+            wrapper.detectChanges();
+            expect(listbox?.getAttribute("aria-labelledby")).toBe(
+                select.triggerId
+            );
+            wrapper.componentInstance.caption = "Fill";
+            wrapper.detectChanges();
+            tick();
+            wrapper.detectChanges();
+            expect(listbox?.getAttribute("aria-label")).toBe("Fill");
+            expect(listbox?.hasAttribute("aria-labelledby")).toBeFalse();
+
+            wrapper.componentInstance.label = "   ";
+            wrapper.detectChanges();
+            expect(listbox?.getAttribute("aria-label")).toBe("Fill");
+            expect(
+                wrapper.nativeElement
+                    .querySelector("[role='combobox']")
+                    .getAttribute("aria-label")
+            ).toBe("Fill");
+
             wrapper.componentInstance.label = "Icon";
+            wrapper.detectChanges();
+            expect(listbox?.getAttribute("aria-label")).toBe("Icon");
+            expect(listbox?.hasAttribute("aria-labelledby")).toBeFalse();
+
+            wrapper.componentInstance.label = "";
+            wrapper.detectChanges();
+            expect(listbox?.getAttribute("aria-label")).toBe("Fill");
+            wrapper.componentInstance.caption = "";
+            wrapper.detectChanges();
+            tick();
+            wrapper.detectChanges();
+            expect(listbox?.hasAttribute("aria-label")).toBeFalse();
+            expect(listbox?.getAttribute("aria-labelledby")).toBe(
+                select.triggerId
+            );
+            wrapper.componentInstance.label = "   ";
+            wrapper.detectChanges();
+            expect(listbox?.hasAttribute("aria-label")).toBeFalse();
+            expect(listbox?.getAttribute("aria-labelledby")).toBe(
+                select.triggerId
+            );
+            wrapper.componentInstance.label = "";
+            wrapper.componentInstance.caption = "   ";
+            wrapper.detectChanges();
+            tick();
             wrapper.detectChanges();
             expect(listbox?.hasAttribute("aria-label")).toBeFalse();
             expect(listbox?.getAttribute("aria-labelledby")).toBe(
