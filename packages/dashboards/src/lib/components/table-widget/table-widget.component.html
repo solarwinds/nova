@@ -11,6 +11,8 @@
     <div class="mr-2 mb-2 flex-row" *ngIf="isSearchEnabled">
         <nui-search
             class="unlimited-width d-flex justify-content-end flex-grow-1"
+            [inputId]="searchInputId"
+            [attr.aria-labelledby]="searchLandmarkLabelledBy"
             [value]="searchValue"
             (inputChange)="onSearchInputChanged($event)"
             (cancel)="onSearchInputChanged($event)">

@@ -26,6 +26,14 @@ import { DeveloperQuickLinksComponent } from "./prototype-index.component";
 
 const appRoutes: Routes = [
     {
+        path: "accessibility-playground",
+        loadComponent: async () =>
+            import(
+                "../accessibility-playground/accessibility-playground.component"
+            ).then(m => m.AccessibilityPlaygroundComponent),
+        data: { srlc: { hideIndicator: true } },
+    },
+    {
         path: "",
         component: DeveloperQuickLinksComponent,
         data: {

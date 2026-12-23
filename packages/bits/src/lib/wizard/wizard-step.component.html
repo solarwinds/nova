@@ -4,7 +4,11 @@
     nui-busy
     [busy]="busyConfig.busy">
     <div>
+        @if (title?.trim()) {
         <h2 class="nui-wizard__step-title">{{ title }}</h2>
+        } @else {
+        <div class="h2 nui-wizard__step-title"></div>
+        }
         <ng-container *ngTemplateOutlet="stepTemplate"></ng-container>
     </div>
     <nui-spinner

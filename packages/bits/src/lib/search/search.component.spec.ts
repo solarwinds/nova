@@ -60,6 +60,35 @@ describe("components >", () => {
             );
         });
 
+        it("can name the landmark without changing the search input name", () => {
+            fixture.componentRef.setInput("ariaLabel", "Search entries");
+            fixture.detectChanges();
+
+            const host = fixture.nativeElement as HTMLElement;
+            const input = host.querySelector("input");
+            const label = host.querySelector("label");
+            expect(host.getAttribute("aria-label")).toBe("Search entries");
+            expect(label?.textContent?.trim()).toBe("Search entries");
+            expect(label?.htmlFor).toBe(input?.id);
+            expect(input?.getAttribute("aria-labelledby")).toBe(label?.id);
+
+            fixture.componentRef.setInput("landmarkAriaLabel", "Filter search");
+            fixture.detectChanges();
+
+            expect(host.getAttribute("aria-label")).toBe("Filter search");
+            expect(label?.textContent?.trim()).toBe("Search entries");
+            expect(label?.htmlFor).toBe(input?.id);
+            expect(input?.getAttribute("aria-labelledby")).toBe(label?.id);
+
+            fixture.componentRef.setInput("landmarkAriaLabel", "");
+            fixture.detectChanges();
+            expect(host.getAttribute("aria-label")).toBe("Search entries");
+
+            fixture.componentRef.setInput("landmarkAriaLabel", "   ");
+            fixture.detectChanges();
+            expect(host.getAttribute("aria-label")).toBe("Search entries");
+        });
+
         it("should set 'captureFocus' and emit 'focusChange' with true passed on cancel", () => {
             subject.captureFocus.set(false);
             spyOn(subject.focusChange, "emit");

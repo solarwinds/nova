@@ -183,6 +183,30 @@ describe("WidgetHeaderComponent", () => {
         });
     });
 
+    describe("title", () => {
+        it("exposes a heading only when the title has text", () => {
+            const getHeading = (): HTMLElement | null =>
+                bannerElement.querySelector(
+                    "h2.nui-widget__header__content-title"
+                );
+
+            component.title = "  ";
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(getHeading()).toBeNull();
+
+            component.title = "CPU usage";
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(getHeading()?.textContent?.trim()).toBe("CPU usage");
+
+            component.title = "";
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(getHeading()).toBeNull();
+        });
+    });
+
     describe("title icon", () => {
         it("shows the title icon on the right side of the title when provided", () => {
             component.title = "Widget title";
@@ -401,13 +425,45 @@ describe("WidgetHeaderComponent titleId", () => {
         );
     });
 
-    it("returns null and omits the h2 id when the title is empty", () => {
+    it("preserves the title id when the title is empty", () => {
         component.title = "";
         fixture.detectChanges();
 
-        const titleElement = fixture.nativeElement.querySelector("h2");
+        const titleElement = fixture.nativeElement.querySelector(
+            ".nui-widget__header__content-title"
+        );
 
-        expect(component.titleId).toBeNull();
-        expect(titleElement.hasAttribute("id")).toBeFalse();
+        expect(component.titleId).toBe(widgetConfigurationService.titleId);
+        expect(titleElement.getAttribute("id")).toBe(
+            widgetConfigurationService.titleId
+        );
+    });
+
+    it("preserves the title id for a whitespace-only title", () => {
+        component.title = " ";
+        fixture.detectChanges();
+
+        const titleElement = fixture.nativeElement.querySelector(
+            ".nui-widget__header__content-title"
+        );
+
+        expect(titleElement.getAttribute("id")).toBe(
+            widgetConfigurationService.titleId
+        );
+    });
+
+    it("preserves a hidden title target when a linked widget has no title", () => {
+        component.title = "";
+        component.url = "https://example.com";
+        component.editMode = false;
+        fixture.detectChanges();
+
+        const titleElement = fixture.nativeElement.querySelector(
+            `#${widgetConfigurationService.titleId}`
+        ) as HTMLElement;
+
+        expect(titleElement).toBeTruthy();
+        expect(titleElement.hidden).toBeTrue();
+        expect(titleElement.textContent?.trim()).toBe("");
     });
 });

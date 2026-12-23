@@ -77,6 +77,8 @@ export class SearchComponent implements IFilterPub {
     public inputId = input<string>();
     /** Accessible label for the search input. */
     public ariaLabel = input<string>($localize`Search`);
+    /** Accessible label for the search landmark; defaults to the input label. */
+    public landmarkAriaLabel = input<string>();
     /** Value of the input field. */
     public value = model<string>("");
 
@@ -132,7 +134,7 @@ export class SearchComponent implements IFilterPub {
 
     /** Accessible label applied to the host search landmark. */
     public get inputAriaLabel(): string {
-        return this.ariaLabel();
+        return this.landmarkAriaLabel()?.trim() || this.ariaLabel();
     }
 
     public getFilters(): IFilter<string> {

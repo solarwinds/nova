@@ -142,7 +142,10 @@ export abstract class BaseSelectV2
 
     /** Input to set aria label text */
     @Input() public get ariaLabel(): string {
-        return this._ariaLabel || this.formFieldCaption || "";
+        if (this._ariaLabel?.trim()) {
+            return this._ariaLabel;
+        }
+        return this.formFieldCaption?.trim() ? this.formFieldCaption : "";
     }
 
     // changing the value with regular @Input doesn't trigger change detection
@@ -223,7 +226,7 @@ export abstract class BaseSelectV2
         );
     }
 
-    /** Unique ID for the trigger element, used for aria-labelledby on the overlay */
+    /** Unique ID for the trigger element */
     public readonly triggerId = `nui-select-trigger-${BaseSelectV2._counter++}`;
     private virtualScrollResizeObserver: ResizeObserver;
 

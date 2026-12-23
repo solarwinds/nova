@@ -146,8 +146,9 @@ export class WidgetHeaderComponent implements OnInit, OnDestroy, AfterViewInit {
         { optional: true }
     );
 
+    /** Keep a stable target for widget label references, including empty titles. */
     public get titleId(): string | null {
-        return (this.title && this.widgetConfigurationService?.titleId) || null;
+        return this.widgetConfigurationService?.titleId || null;
     }
 
     constructor(

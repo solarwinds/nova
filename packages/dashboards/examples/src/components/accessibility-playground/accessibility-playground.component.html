@@ -1,0 +1,31 @@
+<main class="container py-4">
+    <h1>Dashboard accessibility playground</h1>
+    <p>
+        Inspect each widget title and its search landmark. These isolated
+        examples do not demonstrate filtering table data.
+    </p>
+    <div>
+        <button type="button" (click)="firstTitle = 'Active nodes'"
+            >Set title</button
+        >
+        <button type="button" (click)="firstTitle = 'Updated nodes'"
+            >Update title</button
+        >
+        <button type="button" (click)="firstTitle = ''">Clear title</button>
+        <button type="button" (click)="firstTitle = '   '"
+            >Whitespace title</button
+        >
+        <button type="button" (click)="firstLinked = !firstLinked"
+            >Toggle title link</button
+        >
+        <button type="button" (click)="editMode = !editMode"
+            >Toggle edit mode</button
+        >
+    </div>
+    <nui-playground-table-widget
+        [title]="firstTitle"
+        [linked]="firstLinked"
+        [editMode]="editMode"></nui-playground-table-widget>
+    <nui-playground-table-widget
+        title="Inactive nodes"></nui-playground-table-widget>
+</main>

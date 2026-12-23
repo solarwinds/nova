@@ -94,6 +94,11 @@ export interface IConfirmationDialogOptions extends IDialogOptions {
     title?: string;
 
     /**
+     * Heading level for the dialog title. Defaults to 1.
+     */
+    headingLevel?: 1 | 2;
+
+    /**
      * Confirmation message
      */
     message: string;

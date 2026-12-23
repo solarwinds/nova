@@ -177,6 +177,7 @@ export class TableWidgetComponent
     public isSearchLimitWarningDisplayed = signal(false);
     private readonly defaultMaxSearchLength: number = 2000;
     public readonly tableId = `nui-table-widget-table-${TableWidgetComponent.nextId++}`;
+    public readonly searchInputId = `${this.tableId}-search`;
 
     constructor(
         @Inject(PIZZAGNA_EVENT_BUS) public eventBus: EventBus<IEvent>,
@@ -200,6 +201,13 @@ export class TableWidgetComponent
     public get scrollRegionLabelledBy(): string {
         const titleId = this.widgetConfigurationService?.titleId;
         return titleId ? `${titleId} ${this.tableId}` : this.tableId;
+    }
+
+    public get searchLandmarkLabelledBy(): string {
+        // Reference the live title so the landmark follows title changes.
+        const searchLabelId = `${this.searchInputId}-label`;
+        const titleId = this.widgetConfigurationService?.titleId;
+        return titleId ? `${searchLabelId} ${titleId}` : searchLabelId;
     }
 
     public get headerTooltipsEnabled(): boolean {

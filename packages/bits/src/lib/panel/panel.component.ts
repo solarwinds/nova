@@ -128,6 +128,12 @@ export class PanelComponent
     @Input() heading: string;
 
     /**
+     * Heading level for the default title. Defaults to 4; use [headingLevel]="2"
+     * when the panel is directly under a page heading.
+     */
+    @Input() headingLevel: 2 | 4 = 4;
+
+    /**
      * Set this to true in order to set the collapsed state of the side pane
      */
     @Input() set isCollapsed(value: boolean) {

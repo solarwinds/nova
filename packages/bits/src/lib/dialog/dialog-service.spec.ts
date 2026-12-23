@@ -1015,6 +1015,63 @@ describe("nui-dialog", () => {
         });
     });
 
+    describe("confirmation dialog heading", () => {
+        it("uses a level-one heading by default", () => {
+            const dialog = fixture.componentInstance.dialogService.confirm({
+                title: "Confirm action",
+                message: "Proceed?",
+            });
+            fixture.detectChanges();
+
+            const confirmation = document.querySelector<HTMLElement>(
+                "nui-confirmation-dialog-window"
+            )!;
+            expect(confirmation.querySelector("h1")?.textContent).toBe(
+                "Confirm action"
+            );
+            expect(confirmation.querySelector("h2")).toBeNull();
+            expect(confirmation.getAttribute("aria-label")).toBe(
+                "Confirm action"
+            );
+
+            dialog.close();
+            fixture.detectChanges();
+        });
+
+        it("uses the requested level-two heading without changing confirmation behavior", async () => {
+            const dialog = fixture.componentInstance.dialogService.confirm({
+                title: "Confirm action",
+                message: "Proceed?",
+                confirmText: "Proceed",
+                headingLevel: 2,
+            });
+            fixture.detectChanges();
+
+            const confirmation = document.querySelector<HTMLElement>(
+                "nui-confirmation-dialog-window"
+            )!;
+            expect(confirmation.querySelector("h1")).toBeNull();
+            expect(confirmation.querySelector("h2")?.textContent).toBe(
+                "Confirm action"
+            );
+            expect(confirmation.getAttribute("aria-label")).toBe(
+                "Confirm action"
+            );
+            expect(
+                confirmation.querySelector(".dialog-body")?.textContent
+            ).toContain("Proceed?");
+
+            const buttons = confirmation.querySelectorAll<HTMLButtonElement>(
+                "nui-dialog-footer button"
+            );
+            const confirmButton = buttons[buttons.length - 1];
+            expect(confirmButton.textContent.trim()).toBe("Proceed");
+            confirmButton.click();
+            fixture.detectChanges();
+            await expectAsync(dialog.result).toBeResolvedTo(true);
+        });
+    });
+
     describe("afterOpened$", () => {
         it("should emit when dialogService.open is called", () => {
             const subjectSpy = spyOn(

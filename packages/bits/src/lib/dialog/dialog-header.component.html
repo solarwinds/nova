@@ -5,8 +5,11 @@
             [icon]="severityIcon"
             [decorative]="false"
             [ariaLabel]="severityLabel"></nui-icon>
-        }
+        } @if (headingLevel === 2) {
+        <h2 class="h1 dialog-title">{{ title }}</h2>
+        } @else {
         <h1 class="dialog-title">{{ title }}</h1>
+        }
     </div>
     <div class="btn-group">
         <ng-content></ng-content>

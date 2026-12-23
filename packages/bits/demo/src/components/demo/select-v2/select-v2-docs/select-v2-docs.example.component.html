@@ -107,6 +107,15 @@
     Also, it's possible to use custom template instead of default select input.
     For that <code>[displayValueTemplate]</code> input is used.
 </p>
+<p>
+    A custom display template replaces the default trigger. Provide an
+    accessible, keyboard-operable trigger and name it separately. Set
+    <code>ariaLabel</code> or a <code>nui-form-field</code> caption to give the
+    listbox a stable name; this does not automatically name the custom trigger.
+    Without either, the legacy fallback may not describe the listbox's purpose.
+    Provide a visible label or instructions when input is required. Ensure
+    visible labels are descriptive and included in the accessible name.
+</p>
 <nui-message type="info" [allowDismiss]="false">
     <p>
         <strong>Note:</strong> In this example

@@ -133,6 +133,27 @@ describe("components >", () => {
             expect(component).toBeTruthy();
         });
 
+        it("uses the form-field caption when the explicit label is whitespace", () => {
+            component.setFormFieldLabel("caption", "Search devices");
+            component.ariaLabel = "   ";
+            fixture.detectChanges();
+
+            const input = fixture.nativeElement.querySelector(
+                "input[role='combobox']"
+            );
+            expect(input.getAttribute("aria-label")).toBe("Search devices");
+        });
+
+        it("uses the default combobox name when the explicit label is whitespace", () => {
+            component.ariaLabel = "   ";
+            fixture.detectChanges();
+
+            const input = fixture.nativeElement.querySelector(
+                "input[role='combobox']"
+            );
+            expect(input.getAttribute("aria-label")).toBe("Combobox");
+        });
+
         describe("ngAfterContentInit", () => {
             const df = (value: IOptionValueObject) => value.name;
 
