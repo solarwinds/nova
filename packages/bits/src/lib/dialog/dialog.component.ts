@@ -225,6 +225,7 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     public ngOnDestroy(): void {
+        this.titleObserver?.disconnect();
         // DOM order can differ from opening order when dialogs use different containers.
         const wasActive =
             this.focusStack.activeDialog === this.elRef.nativeElement;

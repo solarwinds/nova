@@ -374,7 +374,7 @@ describe("nui-dialog", () => {
             first.close();
         });
 
-        it("should update the dialog name when its removed and recreated", async () => {
+        it("should update the dialog name when its heading is removed and recreated", async () => {
             const ref = fixture.componentInstance.dialogService.open(
                 TitledDialogComponent
             );
@@ -424,7 +424,7 @@ describe("nui-dialog", () => {
             ref.close();
         });
 
-        it("should use an explicit ariaLabelledby instead of the visisble heading", async () => {
+        it("should use an explicit ariaLabelledby instead of the visible heading", async () => {
             fixture.detectChanges();
             const ref = fixture.componentInstance.dialogService.open(
                 TitledDialogComponent,
