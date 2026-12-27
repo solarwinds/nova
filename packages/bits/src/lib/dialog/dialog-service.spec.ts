@@ -350,7 +350,7 @@ describe("nui-dialog", () => {
             await fixture.whenStable();
 
             const windows = Array.from(
-                document.querySelectorAll('nui-dialog-window[role="dialog"]')
+                document.querySelectorAll("nui-dialog-window[role=\"dialog\"]")
             );
             const titles = windows.map(window => {
                 const title = document.getElementById(
@@ -378,7 +378,7 @@ describe("nui-dialog", () => {
             await fixture.whenStable();
 
             const window = document.querySelector(
-                'nui-dialog-window[role="dialog"]'
+                "nui-dialog-window[role=\"dialog\"]"
             );
             expect(window?.getAttribute("aria-label")).toBe("Explicit name");
             expect(window?.hasAttribute("aria-labelledby")).toBeFalse();
@@ -395,7 +395,7 @@ describe("nui-dialog", () => {
             await fixture.whenStable();
 
             const window = document.querySelector(
-                'nui-dialog-window[role="dialog"]'
+                "nui-dialog-window[role=\"dialog\"]"
             );
             expect(window?.getAttribute("aria-labelledby")).toBe(
                 "testContainer"
