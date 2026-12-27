@@ -21,6 +21,7 @@
 import { Component, EventEmitter, Input, OnInit, Output } from "@angular/core";
 
 import { getSeverityLabel } from "../../functions/a11y-graphics.util";
+import { _uniqueId } from "../../functions/unique-id";
 import { SeverityLevels } from "./public-api";
 
 /**
@@ -48,6 +49,7 @@ export class DialogHeaderComponent implements OnInit {
 
     public severityClass = "";
     public severityIcon = "";
+    public readonly titleId = _uniqueId("nui-dialog-title-");
 
     public ngOnInit(): void {
         if (this.severity) {

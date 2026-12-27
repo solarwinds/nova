@@ -23,6 +23,7 @@ import { CdkScrollable, ScrollDispatcher } from "@angular/cdk/scrolling";
 import { DOCUMENT } from "@angular/common";
 import {
     AfterViewInit,
+    afterNextRender,
     Component,
     ElementRef,
     EventEmitter,
@@ -56,6 +57,8 @@ const FOCUSABLE_SELECTOR =
         "role": "dialog",
         "aria-modal": "true",
         "tabindex": "-1",
+        "[attr.aria-label]": "ariaLabel || null",
+        "[attr.aria-labelledby]": "ariaLabelledby || null",
         "(keyup.esc)": "escKey($event)",
         "(mousedown)": "backdropMouseDown($event)",
         "(mouseup)": "backdropMouseUp($event)",
@@ -91,6 +94,16 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
     @Input() windowClass: string;
 
     /**
+     * Explicit aria-label for screen readers.
+     */
+    @Input() ariaLabel?: string;
+
+    /**
+     * ID of the element that labels the dialog window.
+     */
+    @Input() ariaLabelledby?: string;
+
+    /**
      * Event fired on dismiss of the dialog window
      */
     @Output() dismissEvent = new EventEmitter();
@@ -105,6 +118,7 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
         private router: Router
     ) {
         this.focusStack.register(this.elRef.nativeElement);
+        afterNextRender(() => this.labelByHeaderTitle());
     }
 
     @HostListener("window:keydown.shift.tab", ["$event"])
@@ -171,6 +185,23 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
             this.elRef.nativeElement["focus"].apply(
                 this.elRef.nativeElement,
                 []
+            );
+        }
+    }
+
+    private labelByHeaderTitle(): void {
+        if (this.ariaLabel || this.ariaLabelledby) {
+            return;
+        }
+
+        const title = this.elRef.nativeElement.querySelector(
+            "nui-dialog-header .dialog-title[id]"
+        );
+        if (title) {
+            this.renderer.setAttribute(
+                this.elRef.nativeElement,
+                "aria-labelledby",
+                title.id
             );
         }
     }

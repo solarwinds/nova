@@ -92,6 +92,14 @@ export class WithActiveDialogComponent {
 }
 
 @Component({
+    template: `<nui-dialog-header [title]="title"></nui-dialog-header>`,
+    standalone: false,
+})
+class TitledDialogComponent {
+    title = "Default dialog title";
+}
+
+@Component({
     selector: "nui-test-cmpt",
     template: `
         <div id="testContainer"></div>
@@ -178,6 +186,7 @@ class TestComponent {
         CustomInjectorComponent,
         DestroyableComponent,
         WithActiveDialogComponent,
+        TitledDialogComponent,
     ],
     exports: [TestComponent, DestroyableComponent],
     imports: [CommonModule, NuiDialogModule],
@@ -330,6 +339,68 @@ describe("nui-dialog", () => {
             dialogInstance.close("some result");
             fixture.detectChanges();
             expect(fixture.nativeElement).not.toHaveDialog();
+        });
+
+        it("should name stacked dialogs from their own headings, including a title assigned after open", async () => {
+            const service = fixture.componentInstance.dialogService;
+            const first = service.open(TitledDialogComponent);
+            const second = service.open(TitledDialogComponent);
+            second.componentInstance.title = "Title assigned after open";
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const windows = Array.from(
+                document.querySelectorAll('nui-dialog-window[role="dialog"]')
+            );
+            const titles = windows.map(window => {
+                const title = document.getElementById(
+                    window.getAttribute("aria-labelledby") ?? ""
+                );
+                return title && window.contains(title)
+                    ? title.textContent
+                    : null;
+            });
+            expect(titles).toEqual([
+                "Default dialog title",
+                "Title assigned after open",
+            ]);
+
+            second.close();
+            first.close();
+        });
+
+        it("should use an explicit ariaLabel instead of the visible heading", async () => {
+            const ref = fixture.componentInstance.dialogService.open(
+                TitledDialogComponent,
+                { ariaLabel: "Explicit name" }
+            );
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const window = document.querySelector(
+                'nui-dialog-window[role="dialog"]'
+            );
+            expect(window?.getAttribute("aria-label")).toBe("Explicit name");
+            expect(window?.hasAttribute("aria-labelledby")).toBeFalse();
+            ref.close();
+        });
+
+        it("should use an explicit ariaLabelledby instead of the visisble heading", async () => {
+            fixture.detectChanges();
+            const ref = fixture.componentInstance.dialogService.open(
+                TitledDialogComponent,
+                { ariaLabelledby: "testContainer" }
+            );
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const window = document.querySelector(
+                'nui-dialog-window[role="dialog"]'
+            );
+            expect(window?.getAttribute("aria-labelledby")).toBe(
+                "testContainer"
+            );
+            ref.close();
         });
 
         it("should properly destroy TemplateRef content", () => {
