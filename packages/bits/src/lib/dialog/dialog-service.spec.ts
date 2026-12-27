@@ -40,6 +40,7 @@ import { NuiActiveDialog, NuiDialogRef } from "./dialog-ref";
 import { DialogStackService } from "./dialog-stack.service";
 import { NuiDialogModule } from "./dialog.module";
 import { DialogService } from "./dialog.service";
+import { resolve } from "path";
 
 @Injectable()
 class SpyService {
@@ -92,11 +93,16 @@ export class WithActiveDialogComponent {
 }
 
 @Component({
-    template: `<nui-dialog-header [title]="title"></nui-dialog-header>`,
+    template: `
+        @if (showHeader) {
+            <nui-dialog-header [title]="title"></nui-dialog-header>
+        }
+    `,
     standalone: false,
 })
 class TitledDialogComponent {
     title = "Default dialog title";
+    showHeader = true;
 }
 
 @Component({
@@ -368,6 +374,40 @@ describe("nui-dialog", () => {
             second.close();
             first.close();
         });
+
+        it("should update the dialog name when its removed and recreated", async () => {
+            const ref = fixture.componentInstance.dialogService.open(
+                TitledDialogComponent
+            );
+            const content: TitledDialogComponent = ref.componentInstance;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const window = document.querySelector(
+                "nui-dialog-window[role=\"dialog\"]"
+            )!;
+            const headingId = window.getAttribute("aria-labelledby") ?? "";
+            expect(headingId).toBeTruthy();
+
+            content.showHeader = false;
+            fixture.detectChanges();
+            await new Promise<void>(resolve =>
+                requestAnimationFrame(() => resolve())
+            );
+            expect(window.hasAttribute("aria-labelledby")).toBeFalse();
+
+            content.showHeader = true;
+            fixture.detectChanges();
+            await new Promise<void>(resolve =>
+                requestAnimationFrame(() => resolve())
+            );
+            const heading = window.querySelector("h1")!;
+            expect(heading.id).not.toBe(headingId);
+            expect(window.getAttribute("aria-labelledby")).toBe(heading.id);
+            expect(heading.textContent).toBe(content.title);
+
+            ref.close();
+        }); 
 
         it("should use an explicit ariaLabel instead of the visible heading", async () => {
             const ref = fixture.componentInstance.dialogService.open(

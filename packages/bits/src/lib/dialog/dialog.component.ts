@@ -31,6 +31,7 @@ import {
     Inject,
     inject,
     Input,
+    NgZone,
     OnDestroy,
     OnInit,
     Output,
@@ -72,6 +73,8 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
     private elWithFocus: Element | null = null;
     private readonly interactivityChecker = inject(InteractivityChecker);
     private readonly focusStack = inject(DialogFocusStackService);
+    private readonly zone = inject(NgZone);
+    private titleObserver?: MutationObserver;
     /**
      * Whether a backdrop element should be created for a given dialog (true by default).
      * Alternatively, specify 'static' for a backdrop which doesn't close the dialog on click.
@@ -118,7 +121,20 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
         private router: Router
     ) {
         this.focusStack.register(this.elRef.nativeElement);
-        afterNextRender(() => this.labelByHeaderTitle());
+        afterNextRender(() => {
+            this.labelByHeaderTitle();
+            if (!this.ariaLabel && !this.ariaLabelledby) {
+                this.zone.runOutsideAngular(() => {
+                    this.titleObserver = new MutationObserver(() => 
+                        this.labelByHeaderTitle()
+                    );
+                    this.titleObserver.observe(this.elRef.nativeElement, {
+                        childList: true,
+                        subtree: true,
+                    });
+                });
+            }
+        });
     }
 
     @HostListener("window:keydown.shift.tab", ["$event"])
@@ -194,15 +210,17 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
             return;
         }
 
-        const title = this.elRef.nativeElement.querySelector(
-            "nui-dialog-header .dialog-title[id]"
-        );
+        const window: HTMLElement = this.elRef.nativeElement;
+        const title = Array.from(
+            window.querySelectorAll("nui-dialog-header .dialog-title[id]")
+        ).find(heading => heading.closest("nui-dialog-window") === window);
+        const currentId = window.getAttribute("aria-labelledby");
         if (title) {
-            this.renderer.setAttribute(
-                this.elRef.nativeElement,
-                "aria-labelledby",
-                title.id
-            );
+            if (currentId !== title.id) {
+                this.renderer.setAttribute(window, "aria-labelledby", title.id);
+            }
+        } else if (currentId !== null) {
+            this.renderer.removeAttribute(window, "aria-labelledby");
         }
     }
 

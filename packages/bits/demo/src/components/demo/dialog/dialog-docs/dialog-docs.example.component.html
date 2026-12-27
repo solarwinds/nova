@@ -182,6 +182,19 @@
     <nui-dialog-with-keyboard-example></nui-dialog-with-keyboard-example>
 </nui-example-wrapper>
 
+<h2>Accessible Naming</h2>
+<p>
+    Unless you provide an explicit name with <code>ariaLabel</code> or
+    <code>ariaLabelledby</code>, the dialog uses the title of its
+    <code>nui-dialog-header</code> as its accessible name. The name
+    follows changes to the heading text and is linked again if the header is recreated.
+</p>
+<p>
+    If the dialog opens before the header is available, pass a localized
+    <code>ariaLabel</code> to <code>DialogService.open()</code> so it has a name
+    from the start.
+</p>
+
 <h2>Restoring Focus</h2>
 <p>
     Closing restores focus to a usable opener. If the opener is removed,
