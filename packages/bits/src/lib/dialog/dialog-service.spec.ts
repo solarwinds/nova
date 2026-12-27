@@ -40,7 +40,6 @@ import { NuiActiveDialog, NuiDialogRef } from "./dialog-ref";
 import { DialogStackService } from "./dialog-stack.service";
 import { NuiDialogModule } from "./dialog.module";
 import { DialogService } from "./dialog.service";
-import { resolve } from "path";
 
 @Injectable()
 class SpyService {
@@ -356,7 +355,7 @@ describe("nui-dialog", () => {
             await fixture.whenStable();
 
             const windows = Array.from(
-                document.querySelectorAll("nui-dialog-window[role=\"dialog\"]")
+                document.querySelectorAll("nui-dialog-window[role=dialog]")
             );
             const titles = windows.map(window => {
                 const title = document.getElementById(
@@ -384,7 +383,7 @@ describe("nui-dialog", () => {
             await fixture.whenStable();
 
             const window = document.querySelector(
-                "nui-dialog-window[role=\"dialog\"]"
+                "nui-dialog-window[role=dialog]"
             )!;
             const headingId = window.getAttribute("aria-labelledby") ?? "";
             expect(headingId).toBeTruthy();
@@ -407,7 +406,7 @@ describe("nui-dialog", () => {
             expect(heading.textContent).toBe(content.title);
 
             ref.close();
-        }); 
+        });
 
         it("should use an explicit ariaLabel instead of the visible heading", async () => {
             const ref = fixture.componentInstance.dialogService.open(
@@ -418,7 +417,7 @@ describe("nui-dialog", () => {
             await fixture.whenStable();
 
             const window = document.querySelector(
-                "nui-dialog-window[role=\"dialog\"]"
+                "nui-dialog-window[role=dialog]"
             );
             expect(window?.getAttribute("aria-label")).toBe("Explicit name");
             expect(window?.hasAttribute("aria-labelledby")).toBeFalse();
@@ -435,7 +434,7 @@ describe("nui-dialog", () => {
             await fixture.whenStable();
 
             const window = document.querySelector(
-                "nui-dialog-window[role=\"dialog\"]"
+                "nui-dialog-window[role=dialog]"
             );
             expect(window?.getAttribute("aria-labelledby")).toBe(
                 "testContainer"

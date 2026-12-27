@@ -125,7 +125,7 @@ export class DialogComponent implements OnInit, AfterViewInit, OnDestroy {
             this.labelByHeaderTitle();
             if (!this.ariaLabel && !this.ariaLabelledby) {
                 this.zone.runOutsideAngular(() => {
-                    this.titleObserver = new MutationObserver(() => 
+                    this.titleObserver = new MutationObserver(() =>
                         this.labelByHeaderTitle()
                     );
                     this.titleObserver.observe(this.elRef.nativeElement, {
