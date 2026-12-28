@@ -6,7 +6,7 @@
             [decorative]="false"
             [ariaLabel]="severityLabel"></nui-icon>
         }
-        <h1 class="dialog-title">{{ title }}</h1>
+        <h1 class="dialog-title" [id]="titleId">{{ title }}</h1>
     </div>
     <div class="btn-group">
         <ng-content></ng-content>
