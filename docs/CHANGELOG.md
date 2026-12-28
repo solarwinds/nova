@@ -4,6 +4,7 @@
 
 ### Fixes
 
+- `@nova-ui/bits` | The automatic dialog name from `nui-dialog-header` is now linked again when the header is added later or recreated, and is no longer taken from other elements with the `dialog title` class or from nested dialogs.
 - `@nova-ui/dashboards` | Improved link accessibility in widget headers (WCAG 2.4.4).
 - `@nova-ui/bits` | Respect the toast `maxOpened` limit for synchronously created notifications, preserve queued toasts when another queued toast is removed, and cancel activation of removed toasts. Clearing notifications skips closing queue entries and cancels pending fade-in callbacks, so dismissed toasts are not shown again.
 - `@nova-ui/bits` | Render the open popup state before emitting `opened`, so keyboard-opened menus can receive focus immediately. Initialize menu keyboard selection synchronously to avoid resetting subsequent navigation. Keep adapter popup content visible and correctly positioned when deprecated popup styles are also loaded.

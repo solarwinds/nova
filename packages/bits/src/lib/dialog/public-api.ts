@@ -68,6 +68,8 @@ export interface IDialogOptions {
 
     /**
      * Explicit aria-label for screen readers.
+     * Pass a localized name when the dialog opens before its header is
+     * available, so it has a name from the start.
      */
     ariaLabel?: string;
 

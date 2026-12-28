@@ -193,6 +193,12 @@
     to the element with the main message, so screen readers announce it when the
     dialog opens.
 </p>
+<p>
+    The automatic name follows changes to the heading text and is linked again
+    if the header is recreated. If the dialog opens before the header is
+    available, pass a localized <code>ariaLabel</code> so it has a name from the
+    start.
+</p>
 <nui-example-wrapper
     filenamePrefix="dialog-accessibility"
     exampleTitle="Dialog Accessibility">
