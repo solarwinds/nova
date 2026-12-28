@@ -29,6 +29,7 @@ import {
     Injector,
     NgModule,
     OnDestroy,
+    signal,
     ViewChild,
 } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
@@ -98,6 +99,19 @@ export class WithActiveDialogComponent {
     imports: [NuiDialogModule],
 })
 class WithDialogHeaderComponent {}
+
+@Component({
+    template: `
+        @if (showHeader()) {
+            <nui-dialog-header [title]="title"></nui-dialog-header>
+        }
+    `,
+    standalone: false,
+})
+class TitledDialogComponent {
+    title = "Default dialog title";
+    readonly showHeader = signal(true);
+}
 
 @Component({
     selector: "nui-test-cmpt",
@@ -197,6 +211,7 @@ class TestComponent {
         CustomInjectorComponent,
         DestroyableComponent,
         WithActiveDialogComponent,
+        TitledDialogComponent,
     ],
     exports: [TestComponent, DestroyableComponent],
     imports: [CommonModule, NuiDialogModule, WithDialogHeaderComponent],
@@ -415,6 +430,40 @@ describe("nui-dialog", () => {
             componentDialogRef.close();
             templateDialogRef.close();
             fixture.detectChanges();
+        });
+
+        it("should update the dialog name when its heading is removed and recreated", async () => {
+            const ref = fixture.componentInstance.dialogService.open(
+                TitledDialogComponent
+            );
+            const content: TitledDialogComponent = ref.componentInstance;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const window = document.querySelector(
+                "nui-dialog-window[role=dialog]"
+            )!;
+            const headingId = window.getAttribute("aria-labelledby") ?? "";
+            expect(headingId).toBeTruthy();
+
+            content.showHeader.set(false);
+            fixture.detectChanges();
+            await new Promise<void>(resolve =>
+                requestAnimationFrame(() => resolve())
+            );
+            expect(window.hasAttribute("aria-labelledby")).toBeFalse();
+
+            content.showHeader.set(true);
+            fixture.detectChanges();
+            await new Promise<void>(resolve =>
+                requestAnimationFrame(() => resolve())
+            );
+            const heading = window.querySelector("h1")!;
+            expect(heading.id).not.toBe(headingId);
+            expect(window.getAttribute("aria-labelledby")).toBe(heading.id);
+            expect(heading.textContent).toBe(content.title);
+
+            ref.close();
         });
 
         it("should not reference a missing title when the dialog has no header", async () => {
