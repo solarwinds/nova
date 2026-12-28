@@ -20,9 +20,9 @@
 
 import { Component, EventEmitter, Input, OnInit, Output } from "@angular/core";
 
-import { SeverityLevels } from "./public-api";
 import { getSeverityLabel } from "../../functions/a11y-graphics.util";
 import { _uniqueId } from "../../functions/unique-id";
+import { SeverityLevels } from "./public-api";
 
 /**
  * @ignore
